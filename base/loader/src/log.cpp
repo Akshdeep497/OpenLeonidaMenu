@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include <unistd.h>
+
 #include <ps5/klog.h>
 
 #include "ol_version.hpp"
@@ -25,6 +27,8 @@ void logLine(const char *line) {
     klog_printf("%s\n", line);
     if (FILE *file = std::fopen(files::log, "a")) {
         std::fprintf(file, "%s\n", line);
+        std::fflush(file);
+        fsync(fileno(file)); /* the last line has to be there also when the console goes down */
         std::fclose(file);
     }
 }

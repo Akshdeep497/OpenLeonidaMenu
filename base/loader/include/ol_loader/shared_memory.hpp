@@ -28,6 +28,9 @@ class SharedMemory {
 
     [[nodiscard]] std::span<uint8_t> bytes() const { return bytes_; }
 
+    /* Nobody else can open it from now on. */
+    static void removeName();
+
     /* The number at its start. The game may change it at any time. */
     [[nodiscard]] uint64_t firstNumber() const;
 

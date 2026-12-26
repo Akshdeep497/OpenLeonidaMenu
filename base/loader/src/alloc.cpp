@@ -60,9 +60,19 @@ bool runStub(const Process &process, uint64_t hook, const CallCode &original, ui
     return isMapped;
 }
 
-} // namespace
+std::optional<uint64_t> choosePlace(const Game &game, size_t size) {
+    const std::vector<MemoryRange> used = game.process.memory();
+    if (!isInside(used, game.base)) {
+        log("alloc: cannot tell what memory pid ", game.process.id(), " uses, trying ", Hex{usualRegion});
+    }
+    const std::optional<uint64_t> place = chooseRegion(game.base, size, used);
+    if (!place) {
+        log("alloc: no free place near the game at ", Hex{game.base});
+    }
+    return place;
+}
 
-bool mapInGame(const Game &game, const SharedMemory &memory, uint64_t place) {
+bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
     const Process &process = game.process;
     const uint64_t hook = game.address(addresses::frameHook);
     const uint64_t lockAcquire = game.address(addresses::lockAcquire);
@@ -114,6 +124,13 @@ bool mapInGame(const Game &game, const SharedMemory &memory, uint64_t place) {
         log("alloc: shared ", Hex{size}, " bytes at ", Hex{place});
     }
     return isMapped;
+}
+
+} // namespace
+
+std::optional<uint64_t> mapNearCode(const Game &game, const SharedMemory &memory) {
+    const std::optional<uint64_t> place = choosePlace(game, memory.bytes().size());
+    return place && mapAt(game, memory, *place) ? place : std::nullopt;
 }
 
 } // namespace ol::loader

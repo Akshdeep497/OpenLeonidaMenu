@@ -41,6 +41,10 @@ SharedMemory::~SharedMemory() {
     }
 }
 
+void SharedMemory::removeName() {
+    shm_unlink(name.text);
+}
+
 uint64_t SharedMemory::firstNumber() const {
     return *reinterpret_cast<const volatile uint64_t *>(bytes_.data());
 }

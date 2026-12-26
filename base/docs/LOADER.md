@@ -54,6 +54,33 @@ A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-
 the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
 puts a jump to it in place of the code. The trampoline keeps all registers.
 
+## A game that hides its code
+
+On firmware 14.40 and 14.42, the code of an official copy of the game can be run, but neither read nor changed. The
+debugger says that a read worked, but copies nothing. It does not write to the game's data either.
+
+`Process::lookAtCode` finds this out by reading some code twice. Then the loader uses only the game's data. On all other
+consoles nothing changes. This way needs kstuff, which makes system calls inside the game.
+
+| Step | File | What is different |
+|---|---|---|
+| Check the offsets | `game.cpp` | The code has the size of this version, and four slots in the data hold the known routines. The natives cannot be checked. |
+| Share memory | `remote.cpp` | kstuff opens the shared memory in the game, without the stub. |
+| Write to the game | `physical.cpp`, `page_tables.cpp` | Only for the hooks. Through the physical memory, one page at a time. |
+| Let the core run | `process.cpp` | Its code and the trampolines can be run but not written, and the rest the other way round. |
+| Place the hooks | `hooks.cpp` | Only those in the game's data. `script_slot` gives the frames instead of the calls inside two natives. |
+| Hooks of a menu | `code_hooks.cpp` | Refused. The options that need a [`CodeHook`](api/code-hooks.md) do nothing. |
+
+**Never touch hidden code through the physical memory, not even to read it: the whole console goes down.**
+`writeDataPage` looks at the page tables first and refuses every page that can be run. The functions `kernel_proc_copyin`
+and `kernel_proc_copyout` of the SDK do not, so they may not be used here.
+
+The tick comes right after a script had its turn, on the same thread. It may not come from the controller's hook: that one
+runs on another thread than the scripts, and a player who was put into a vehicle there could not walk any more.
+
+To try this way on a console that shows the code, run `make clean` and then `make HIDE_CODE=1`. The loader then acts as if
+it could not read it. Run `make clean` again before a normal build.
+
 ## When the menu appears
 
 The HUD is already on during the flyover after the loading screen. `base/core/src/play.cpp` tells it from
@@ -94,7 +121,7 @@ one side only.
 The game has only 3 to 4 MB left, so the menu does not use the game's memory. The loader creates shared memory, which the
 console counts as the loader's, and the game opens it. Gigabytes are free there: a menu of 131 MB loaded and ran next to
 the game. The console frees the memory when the game closes. The core with all its arrays, the two images and the shared
-block are in it.
+block are in it. The loader has the same memory, so it reads and writes there directly while the menu runs.
 
 Code in the game that asks the console for memory still gets it from those 3 to 4 MB. Use an array in the core instead.
 
@@ -115,4 +142,8 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
 | `no shared memory` | the console did not give the loader memory; the number is the error |
 | `the game did not open the shared memory` | the game was not allowed to open or map it, or its frame hook did not run |
+| `the code is hidden, its size MISMATCH` | the game has another version than its files say |
+| `routines 3/4` | the game is still starting, or an address is wrong for this version; the next lines say which |
+| `kstuff does not answer` | this copy of the game needs it; load it first |
+| `does not let its code at … be changed` | only the option that needs this hook does not work |
 | `another loader is already running` | it was sent twice; the first one goes on |
