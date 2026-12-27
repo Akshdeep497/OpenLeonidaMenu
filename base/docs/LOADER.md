@@ -25,7 +25,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Pick the offsets | `game.cpp`, `builds.cpp` | By title id and the version in the game's `param.json`. If that cannot be read, by which file fits the code. |
 | Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Only reads. |
 | Wait for story mode | `wait.cpp`, `story.cpp` | The player exists, the HUD is loaded and frames advance. Loading earlier can leave a black screen. |
-| Map memory | `alloc.cpp` | Close to the game's code, so a 5-byte call reaches it. The game's own thread runs `mmap` once, through a small stub that is removed again. |
+| Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte call reaches it. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
 | Stay | `main.cpp`, `music_player.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, and places the hooks that a menu asks for. |
@@ -91,9 +91,14 @@ one side only.
 
 ## Memory
 
-The game has 3.4 to 4 MB left for the menu, depending on its version, and an allocation above that fails. The core with
-all its arrays, the two images and the shared block have to fit; `base/loader/src/map.cpp` checks it when the menu is
-built. The images get 256 colours each, which `base/tools/embed_images.py` chooses.
+The game has only 3 to 4 MB left, so the menu does not use the game's memory. The loader creates shared memory, which the
+console counts as the loader's, and the game opens it. Gigabytes are free there: a menu of 131 MB loaded and ran next to
+the game. The console frees the memory when the game closes. The core with all its arrays, the two images and the shared
+block are in it.
+
+Code in the game that asks the console for memory still gets it from those 3 to 4 MB. Use an array in the core instead.
+
+The images get 256 colours each, which `base/tools/embed_images.py` chooses.
 
 ## When it does not work
 
@@ -107,4 +112,6 @@ the game version and each step.
 | `another tool reads the controller` | it was there first, and both work |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
 | `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
+| `no shared memory` | the console did not give the loader memory; the number is the error |
+| `the game did not open the shared memory` | the game was not allowed to open or map it, or its frame hook did not run |
 | `another loader is already running` | it was sent twice; the first one goes on |

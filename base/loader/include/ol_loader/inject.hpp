@@ -5,17 +5,17 @@
 #include <optional>
 
 #include "ol_loader/game.hpp"
+#include "ol_loader/shared_memory.hpp"
 
 /* The steps that put the core into the game, in order. Each logs what it did or what went wrong. */
 
 namespace ol::loader {
 
 /*
- * Allocates memory in the game near `hint`, which must be close enough to the game's code for a call.
- * A small stub in unused code space makes the game's own thread run mmap once, through the frame
- * hook; both are restored afterwards. Returns the address.
+ * Maps shared memory in the game at `place`, which must be close enough to the game's code for a call. A small stub in
+ * unused code space makes the game's own thread do it through the frame hook; both are restored afterwards.
  */
-std::optional<uint64_t> allocateInGame(const Game &game, uint64_t hint, size_t size);
+bool mapInGame(const Game &game, const SharedMemory &memory, uint64_t place);
 
 /* Where the parts of the core are in the game. */
 struct LoadedCore {

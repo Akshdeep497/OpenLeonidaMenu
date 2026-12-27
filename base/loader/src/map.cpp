@@ -18,14 +18,6 @@ namespace ol::loader {
 
 namespace {
 
-/* The game has 3.4 to 4 MB left for this, depending on its version. Some of it stays free, for the settings file and
- * for the game. */
-constexpr size_t mostMemory = 0x350000;
-static_assert(image::memorySize + sizeof(Host) + sizeof(SharedBlock) + sizeof artwork::headerData +
-                      sizeof artwork::footerData <
-                  mostMemory,
-              "the menu needs more memory than the game has: make its arrays or images smaller");
-
 /* Gives out parts of the region one after the other. */
 class RegionPlan {
   public:
@@ -76,13 +68,18 @@ struct Layout {
     }
 };
 
-/* The core is linked at 0. This is a copy for the region that it goes to. */
-std::vector<uint8_t> coreFor(uint64_t region) {
-    std::vector<uint8_t> core(std::begin(image::bytes), std::end(image::bytes));
+/* Puts bytes at a place in the region. */
+void put(const SharedMemory &memory, size_t place, Bytes bytes) {
+    std::ranges::copy(bytes, memory.bytes().subspan(place).begin());
+}
+
+/* The core is linked at 0, and gets the addresses for the region here. */
+void putCore(const SharedMemory &memory, uint64_t region) {
+    const std::span<uint8_t> core = memory.bytes().first(std::size(image::bytes));
+    std::ranges::copy(image::bytes, core.begin());
     std::vector<uint64_t> places((image::relocationsEnd - image::relocationsStart) / sizeof(uint64_t));
     std::memcpy(places.data(), image::bytes + image::relocationsStart, places.size() * sizeof(uint64_t));
     moveAddresses(core, places, region);
-    return core;
 }
 
 /* With the zero at its end. */
@@ -90,8 +87,9 @@ Bytes bytesOfText(const char *text) {
     return {reinterpret_cast<const uint8_t *>(text), std::strlen(text) + 1};
 }
 
-/* Writes the host table and what it points to. */
-bool writeHost(const Game &game, const std::string &settings, uint64_t region, const Layout &at) {
+/* Puts the host table there, and what it points to. */
+void putHost(const Game &game, const std::string &settings, const SharedMemory &memory, uint64_t region,
+             const Layout &at) {
     const Process &process = game.process;
     const uint64_t clock = process.systemFunction("sceKernelGetProcessTime");
     if (clock == 0) {
@@ -120,11 +118,13 @@ bool writeHost(const Game &game, const std::string &settings, uint64_t region, c
     shared->magic = SharedBlock::expectedMagic;
 
     log("map: core at ", Hex{region}, ", settings ", settings.size(), " bytes");
-    return process.write(region + at.version, bytesOfText(game.build->version)) &&
-           process.write(region + at.title, bytesOfText(game.title.c_str())) &&
-           process.write(region + at.shared, bytesOf(*shared)) &&
-           process.write(region + at.settings, {reinterpret_cast<const uint8_t *>(settings.data()), settings.size()}) &&
-           process.writeVerified(region + at.host, bytesOf(*host));
+    put(memory, at.version, bytesOfText(game.build->version));
+    put(memory, at.title, bytesOfText(game.title.c_str()));
+    put(memory, at.shared, bytesOf(*shared));
+    put(memory, at.settings, {reinterpret_cast<const uint8_t *>(settings.data()), settings.size()});
+    put(memory, at.header, artwork::headerData);
+    put(memory, at.footer, artwork::footerData);
+    put(memory, at.host, bytesOf(*host));
 }
 
 } // namespace
@@ -143,31 +143,20 @@ std::optional<LoadedCore> loadCore(const Game &game) {
         log("map: no free place near the game at ", Hex{game.base});
         return std::nullopt;
     }
-    const std::optional<uint64_t> allocated = allocateInGame(game, *place, at.size);
-    if (!allocated) {
-        log("map: could not allocate ", Hex{at.size}, " bytes in pid ", process.id());
+    const std::optional<SharedMemory> memory = SharedMemory::create(at.size);
+    if (!memory || !mapInGame(game, *memory, *place)) {
+        log("map: could not share ", Hex{at.size}, " bytes with pid ", process.id());
         return std::nullopt;
     }
-    const uint64_t region = *allocated;
+    const uint64_t region = *place;
     if (!process.makeExecutable(region, at.size)) {
         log("map: could not make ", Hex{region}, " executable");
         return std::nullopt;
     }
-    if (!process.writeVerified(region, coreFor(region))) {
-        log("map: could not write the core at ", Hex{region});
-        return std::nullopt;
-    }
-    if (!process.writeVerified(region + at.header, artwork::headerData) ||
-        !process.writeVerified(region + at.footer, artwork::footerData)) {
-        log("map: could not write the menu images");
-        return std::nullopt;
-    }
+    putCore(*memory, region);
+    putHost(game, settings, *memory, region, at);
     /* The core starts by itself on the first hooked call once it sees the host table. */
-    const uint64_t host = region + at.host;
-    if (!writeHost(game, settings, region, at) || !process.writeVerified(region + image::bootHost, bytesOf(host))) {
-        log("map: could not write the host table");
-        return std::nullopt;
-    }
+    put(*memory, image::bootHost, bytesOf(uint64_t{region + at.host}));
     log("map: ", Hex{at.size}, " bytes at ", Hex{region});
     return LoadedCore{
         .trampolines = region + at.trampolines,
