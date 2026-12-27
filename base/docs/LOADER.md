@@ -102,8 +102,9 @@ The images get 256 colours each, which `base/tools/embed_images.py` chooses.
 
 ## When it does not work
 
-Read `/data/<id>/loader.log`. The first line has the versions of the menu and the base, the next ones
-the game version and each step.
+Read `/data/<id>/loader.log`. The first line has the versions of the menu and the base and the Build ID, which is the
+commit that the menu was built from. The next ones have the game version and each step. The log starts anew each time
+the menu is sent, and the one before stays as `loader.prev.log`.
 
 | Log | Meaning |
 |---|---|

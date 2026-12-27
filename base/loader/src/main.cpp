@@ -5,8 +5,10 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/file.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
+#include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/inject.hpp"
@@ -135,6 +137,7 @@ class CoreMailbox {
 /* A waiting loader is easy to send twice, and two of them would both patch the game. The lock goes
  * away with the process that holds it. */
 bool isOnlyLoader() {
+    mkdir(files::folder, 0777);
     const int file = open(files::lock, O_CREAT | O_RDWR, 0666);
     return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
 }
@@ -142,8 +145,13 @@ bool isOnlyLoader() {
 } // namespace
 
 int main() {
-    log(version::menuName, " ", version::menu, " (base ", version::base, ")");
-    if (!isOnlyLoader()) {
+    const bool isOnly = isOnlyLoader();
+    /* Otherwise the log is still in use by the other loader. */
+    if (isOnly) {
+        startNewLog();
+    }
+    log(version::menuName, " ", version::menu, " (base ", version::base, "), Build ID ", version::build);
+    if (!isOnly) {
         log("another loader is already running; exiting");
         notify("Already running.");
         return 0;
