@@ -25,6 +25,7 @@
 #include "ol/feature.hpp"
 #include "ol/game.hpp"
 #include "ol/log.hpp"
+#include "ol/script.hpp"
 #include "ol_version.hpp"
 
 namespace ol {
@@ -324,6 +325,8 @@ void updatePace() {
 }
 
 void runFrame() {
+    /* Many natives need a running script: what they make is that script's, and some crash without one. */
+    const ScriptScope script;
     frames++;
     updatePace();
     readInput();

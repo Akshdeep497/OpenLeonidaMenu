@@ -92,18 +92,15 @@ TEST(takesPartInTheOldestScript) {
     CHECK(isClean());
 }
 
-/* Or the game forgets the request again. */
-TEST(modelsAreAskedForByAScript) {
-    static uint32_t asked;
-    static uint32_t released;
+TEST(theMenuRunsAsPartOfAScript) {
+    static uint32_t running;
     start();
-    asked = released = 0;
-    test::put(natives::modelRequest, +[](NativeContext * /*context*/) { asked = runningScript(); });
-    test::put(natives::modelRelease, +[](NativeContext * /*context*/) { released = runningScript(); });
-    requestModel(5);
-    releaseModel(5);
-    CHECK_EQUAL(asked, 52U);
-    CHECK_EQUAL(released, 52U);
+    running = 0;
+    test::put(natives::modelRequest, +[](NativeContext * /*context*/) { running = runningScript(); });
+    Scheduler::later({.frames = 1}, [] { requestModel(5); });
+    test::frames(3);
+    CHECK_EQUAL(running, 52U);
+    CHECK_EQUAL(runningScript(), 0U);
     CHECK(isClean());
 }
 

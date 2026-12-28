@@ -38,8 +38,13 @@ another native, as the frame hook does, is therefore fine. The lock does not mak
 use from other threads. Natives that work on "the current script" see whichever script the hook
 interrupted, and entities made that way may be removed when that script ends.
 
-In a game that hides its code, the menu runs right after a script had its turn, so there may be no current script. Then
-some natives crash, and the game forgets a model that was asked for. Take part in the game's main script for those:
+Some natives crash without a script, such as the one that makes a camera, and the game forgets a model that was asked for
+without one. The base's own hooks run while a script does. Should the menu ever run at another time, such as from a hook
+of your own, it takes part in the game's main script for that frame, so features need not think about it. The log then
+says once whether it works: `script: takes part in number …`.
+
+That is not possible while the game has no script at all, such as while a save loads. Check for it before a native that
+crashes without one:
 
 ```cpp
 void explodeCar() {
@@ -49,10 +54,6 @@ void explodeCar() {
     }
 }
 ```
-
-Keep it short, and only call natives in it. It is off when the game has no script, such as while a save loads. The base
-already does this for models, objects, explosions of vehicles and people who follow the player. The log says once
-whether it works: `script: takes part in number …`.
 
 ## Finding one
 

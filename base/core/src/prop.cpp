@@ -7,7 +7,6 @@
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
 #include "ol/nearby.hpp"
-#include "ol/script.hpp"
 
 namespace ol {
 
@@ -135,7 +134,6 @@ bool PropSpawner::create() {
     if (!make || !nextNumber || !queue || isQueueFull(queue)) {
         return false;
     }
-    const ScriptScope script; /* the game may drop an object that is no script's */
     rememberAlike();
     const Vec3 &position = request_.position;
     const Vec3 ahead = request_.forward;

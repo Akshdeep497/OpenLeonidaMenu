@@ -3,15 +3,15 @@
 #include "ol/offsets.hpp"
 
 /*
- * Some of the game's functions belong to a script: what they make is that script's, and they crash when none is
- * running. The menu may run at a time when none is. For those functions, take part in the game's main script:
+ * Some of the game's functions belong to a script: what they make is that script's, and some crash when none is
+ * running. Usually one is when the menu runs. When none is, the menu takes part in the game's main script for that
+ * frame. Only while the game itself has none, such as while a save loads, is there no script. To check for that before
+ * such a function:
  *
  *     const ScriptScope script;
  *     if (script) {
  *         menu::natives::cameraCreate.call(...);
  *     }
- *
- * Keep it short, and only call natives in it.
  */
 
 namespace ol {
