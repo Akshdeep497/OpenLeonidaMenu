@@ -22,7 +22,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Step | File | |
 |---|---|---|
 | Wait for the game | `wait.cpp` | Up to five minutes for it to start, then a minute for its modules to load. If it closes before story mode, this starts again. A lock file stops a second loader. |
-| Pick the offsets | `game.cpp`, `builds.cpp` | By title id and the version in the game's `param.json`. If that cannot be read, by which file fits the code. |
+| Pick the offsets | `game.cpp`, `builds.cpp` | By the addresses of functions in the game's data, see [OFFSETS.md](OFFSETS.md). The version in the game's `param.json` is only used while there are none yet. |
 | Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Only reads. |
 | Wait for story mode | `wait.cpp`, `story.cpp` | The player exists, the HUD is loaded and frames advance. Loading earlier can leave a black screen. |
 | Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte call reaches it. |

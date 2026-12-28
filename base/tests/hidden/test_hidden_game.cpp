@@ -30,6 +30,7 @@ class HiddenGame {
                        .version = build.version,
                        .base = base};
         game_ = {.process = Process(1), .title = build.titleIds[0], .build = &build, .base = base};
+        fillPointers(build.pointers.size());
         put(addresses::acquireSlot, game_.address(addresses::acquireRoutine));
         put(addresses::scriptSlot, game_.address(addresses::scriptRoutine));
         put(addresses::imageSlot, game_.address(addresses::imageRoutine));
@@ -43,6 +44,22 @@ class HiddenGame {
     [[nodiscard]] const Game &game() const { return game_; }
     [[nodiscard]] uint64_t get(AddressId slot) const { return *at(slot); }
     void put(AddressId slot, uint64_t routine) const { *at(slot) = routine; }
+
+    /* The first of those that tell the version, `moved` by some bytes; the others are empty. Where another version has
+     * them there is some other function, as in the real game. */
+    void fillPointers(int32_t count, uint64_t moved = 0) const {
+        const Build &build = *game_.build;
+        for (const Build &other : builds) {
+            for (const KnownPointer &pointer : other.pointers) {
+                *reinterpret_cast<uint64_t *>(game_.base + (pointer.place - other.imageBase)) = game_.base;
+            }
+        }
+        for (int32_t i = 0; i < build.pointers.size(); i++) {
+            const KnownPointer &pointer = build.pointers.begin()[i];
+            const uint64_t target = game_.base + (pointer.target - build.imageBase) + moved;
+            *reinterpret_cast<uint64_t *>(game_.base + (pointer.place - build.imageBase)) = i < count ? target : 0;
+        }
+    }
 
   private:
     static constexpr size_t size = 0xe880000;
@@ -76,11 +93,40 @@ TEST(knowsEachVersionWithoutItsCode) {
     for (const Build &build : builds) {
         const HiddenGame hidden(build);
         CHECK(checkGame().state == GameState::Ready);
-        fakeProcess.version.clear(); /* then the size of the code has to tell */
-        const GameCheck guessed = checkGame();
-        CHECK(guessed.state == GameState::Ready);
-        CHECK(guessed.game.build == &build);
+        for (const char *version : {"", "01.002.001", "01.003.001", "01.003.002"}) { /* a patch can say anything */
+            fakeProcess.version = version;
+            const GameCheck check = checkGame();
+            CHECK(check.state == GameState::Ready);
+            CHECK(check.game.build == &build);
+        }
     }
+}
+
+TEST(waitsForTheDataOfAnUnknownVersion) {
+    const HiddenGame hidden(builds[1]);
+    fakeProcess.version = "01.003.002";
+    for (const int32_t count : {0, 128}) {
+        hidden.fillPointers(count);
+        CHECK(checkGame().state == GameState::NotReady);
+    }
+    hidden.fillPointers(250); /* other tools replaced the rest */
+    CHECK(checkGame().state == GameState::Ready);
+}
+
+TEST(goesByTheVersionNumberWhenTheDataDoesNotTell) {
+    const HiddenGame hidden(builds[1]);
+    hidden.fillPointers(0);
+    const GameCheck check = checkGame();
+    CHECK(check.state == GameState::Ready);
+    CHECK(check.game.build == &builds[1]);
+}
+
+TEST(refusesAnUpdateWhateverItsNumber) {
+    const HiddenGame hidden(builds[1]);
+    hidden.fillPointers(256, 16);
+    CHECK(checkGame().state == GameState::Unsupported);
+    fakeProcess.version = "01.004.000";
+    CHECK(checkGame().state == GameState::Unsupported);
 }
 
 TEST(waitsUntilTheSlotsAreFilled) {

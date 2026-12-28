@@ -80,7 +80,7 @@ std::optional<Game> waitForGame() {
         case GameState::Unsupported:
             log("probe: ", check.detail, "; nothing was written");
             logSupported();
-            notify("Game version ", check.version, " is not supported.");
+            notify("This game version (", check.version, ") is not supported.");
             return std::nullopt;
 
         case GameState::Missing:
