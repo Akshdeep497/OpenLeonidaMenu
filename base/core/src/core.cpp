@@ -81,6 +81,9 @@ int32_t lastFrameCount;
 float nextStickPart = wholeStick; /* what the features want in this frame */
 Stick nextPretendedStick;
 uint32_t frames;
+uint32_t paced;
+uint64_t pacedAt;   /* on the clock */
+uint64_t pacedPart; /* microseconds towards the next one */
 bool greeted;
 bool openedOnce;
 bool featuresReady;
@@ -308,8 +311,21 @@ bool updateNavigation(bool canShow) {
     return closed;
 }
 
+void updatePace() {
+    constexpr uint64_t each = 33'333; /* microseconds */
+    const uint64_t now = clockMicroseconds();
+    const uint64_t passed = now - pacedAt;
+    pacedAt = now;
+    pacedPart += passed == 0 || passed > each ? each : passed; /* without a clock, frames are counted */
+    if (pacedPart >= each) {
+        pacedPart -= each;
+        paced++;
+    }
+}
+
 void runFrame() {
     frames++;
+    updatePace();
     readInput();
     updatePlay();
     updateKeyboard();
@@ -385,6 +401,10 @@ uint32_t frameNumber() {
     return frames;
 }
 
+uint32_t pacedFrames() {
+    return paced;
+}
+
 bool isMenuOpen() {
     return menuOpen.load();
 }
@@ -415,6 +435,9 @@ void startCore(const Host *host) {
     activeHost = host;
     lastFrameCount = -1;
     frames = 0;
+    paced = 0;
+    pacedAt = 0;
+    pacedPart = 0;
     tickGate.reset();
     pad.held.store(0);
     pad.pressed.store(0);

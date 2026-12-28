@@ -47,7 +47,7 @@ class PropSpawner {
         }
         ready_ = ready;
         step_ = Step::LoadingModel;
-        started_ = frameNumber();
+        started_ = pacedFrames();
         requestModel(request.model);
         return true;
     }
@@ -56,7 +56,7 @@ class PropSpawner {
         if (step_ == Step::Idle) {
             return;
         }
-        if (frameNumber() - started_ > waitFrames) {
+        if (pacedFrames() - started_ > waitFrames) {
             finish({});
         } else if (step_ == Step::LoadingModel && isModelLoaded(request_.model)) {
             if (create()) {
