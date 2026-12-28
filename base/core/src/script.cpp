@@ -25,8 +25,7 @@ constexpr uintptr_t handlerAt = 0x380;
 constexpr uint8_t ended = 7;
 
 alignas(16) Context context;
-uintptr_t distance; /* from the end of a thread's variables back to the one with the script, the same in each thread */
-bool hasFailed;
+bool hasLogged;
 
 uintptr_t endOfThread() {
 #ifdef __x86_64__
@@ -63,31 +62,17 @@ volatile uintptr_t &slotAt(uintptr_t address) {
     return *reinterpret_cast<volatile uintptr_t *>(address);
 }
 
-/* Puts the context into one empty variable of this thread after the other, until the game says that the script is
- * running. The first thing that the game does there is to read that one variable, so a wrong one changes nothing. */
-void findSlot(uintptr_t end, uint32_t number) {
-    constexpr uintptr_t most = 0x1800;
-    for (uintptr_t back = sizeof(uintptr_t); back <= most; back += sizeof(uintptr_t)) {
-        volatile uintptr_t &slot = slotAt(end - back);
-        if (slot != 0) {
-            continue;
-        }
-        slot = reinterpret_cast<uintptr_t>(&context);
-        const uint32_t running = runningScript();
-        slot = 0;
-        if (running == number) {
-            distance = back;
-            break;
-        }
+void logOnce(bool works, uint32_t number) {
+    if (hasLogged) {
+        return;
     }
-    hasFailed = distance == 0;
+    hasLogged = true;
     char text[96];
     TextWriter out(text);
-    if (hasFailed) {
-        out.append("script: no way to take part in one was found");
+    if (works) {
+        out.append("script: takes part in number ", static_cast<int32_t>(number));
     } else {
-        out.append("script: takes part in number ", static_cast<int32_t>(number), ", at ",
-                   static_cast<int32_t>(distance));
+        out.append("script: the game does not let the menu take part in one");
     }
     log(text);
 }
@@ -97,8 +82,7 @@ void findSlot(uintptr_t end, uint32_t number) {
 uintptr_t (*threadEnd)() = endOfThread;
 
 void resetScriptSlot() {
-    distance = 0;
-    hasFailed = false;
+    hasLogged = false;
 }
 
 uint32_t runningScript() {
@@ -114,8 +98,9 @@ ScriptScope::ScriptScope() {
         isOn_ = true;
         return;
     }
-    if (hasFailed || !addresses::objectNumber.isKnown() || !addresses::scriptThreads.isKnown() ||
-        !addresses::scriptThreadClass.isKnown() || !addresses::scriptContextClass.isKnown()) {
+    if (!addresses::objectNumber.isKnown() || !addresses::scriptThreads.isKnown() ||
+        !addresses::scriptThreadClass.isKnown() || !addresses::scriptContextClass.isKnown() ||
+        !values::scriptVariable.isKnown()) {
         return;
     }
     const uintptr_t script = mainScript();
@@ -123,16 +108,20 @@ ScriptScope::ScriptScope() {
     if (end == 0) {
         return;
     }
-    context = {.functions = addresses::scriptContextClass.get(), .script = script, .unknown = {}};
-    if (distance == 0) {
-        findSlot(end, memory::read<uint32_t>(script + numberAt));
-    }
-    if (distance == 0 || slotAt(end - distance) != 0) {
+    const uintptr_t slot = end - values::scriptVariable.get();
+    if (slotAt(slot) != 0) {
         return;
     }
-    slot_ = end - distance;
-    slotAt(slot_) = reinterpret_cast<uintptr_t>(&context);
-    isOn_ = true;
+    context = {.functions = addresses::scriptContextClass.get(), .script = script, .unknown = {}};
+    slotAt(slot) = reinterpret_cast<uintptr_t>(&context);
+    const auto number = memory::read<uint32_t>(script + numberAt);
+    isOn_ = runningScript() == number;
+    logOnce(isOn_, number);
+    if (isOn_) {
+        slot_ = slot;
+    } else {
+        slotAt(slot) = 0;
+    }
 }
 
 ScriptScope::~ScriptScope() {

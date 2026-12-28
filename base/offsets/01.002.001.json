@@ -271,6 +271,7 @@
     "vehicle_seats":     { "value": "0x84", "note": "who sits where, the driver first" },
     "entity_id":         "0x9c",
     "look_parts":        { "value": "0x304", "note": "how many, then where the list is" },
+    "script_variable":   { "value": "0x180", "note": "from the end of a thread's variables back to its script" },
 
     "cash_reward":       { "value": 2, "note": "dollars in each item of cash that is given" },
     "bank_reward":       { "value": 2, "note": "the same for the bank" }

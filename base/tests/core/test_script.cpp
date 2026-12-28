@@ -14,8 +14,9 @@ using namespace ol;
 
 namespace {
 
-constexpr int32_t slotCount = 0x1800 / 8;
-constexpr int32_t right = 700; /* the variable that the game looks at */
+constexpr int32_t slotCount = 64;
+constexpr int32_t fromTheEnd = 48;
+constexpr int32_t right = slotCount - fromTheEnd; /* the variable that the game looks at */
 uintptr_t variables[slotCount + 1];
 alignas(8) uint8_t older[0x400];
 alignas(8) uint8_t newer[0x400];
@@ -24,11 +25,9 @@ const void *scripts[16];
 const void *list = scripts;
 uint8_t scriptClass;
 uint8_t contextClass;
-int32_t questions;
 
 /* As in the game: from the variable to the context, to the script, to its number. */
 void number(uint32_t *out) {
-    questions++;
     *out = 0;
     if (const uintptr_t context = variables[right]; context != 0) {
         uintptr_t script = 0;
@@ -50,7 +49,6 @@ void start() {
     resetScriptSlot();
     std::memset(variables, 0, sizeof variables);
     variables[slotCount - 1] = 5; /* one that is in use */
-    questions = 0;
     fill(older, 52, 2);
     fill(newer, 258, 2);
     fill(ended, 11, 7);
@@ -62,6 +60,7 @@ void start() {
     test::put(addresses::scriptThreads, &list);
     test::put(addresses::scriptThreadClass, &scriptClass);
     test::put(addresses::scriptContextClass, &contextClass);
+    test::put(values::scriptVariable, fromTheEnd * sizeof(uintptr_t));
     threadEnd = [] { return reinterpret_cast<uintptr_t>(&variables[slotCount]); };
 }
 
@@ -90,12 +89,6 @@ TEST(takesPartInTheOldestScript) {
         CHECK_EQUAL(runningScript(), 52U);
     }
     CHECK_EQUAL(runningScript(), 0U);
-    CHECK(isClean());
-    questions = 0;
-    {
-        const ScriptScope again;
-    }
-    CHECK(questions < 3); /* it knows the place now */
     CHECK(isClean());
 }
 
@@ -154,25 +147,26 @@ TEST(tellsThePlayerWithoutAScript) {
     CHECK(isClean());
 }
 
-TEST(givesUpWhenTheGameNeverAgrees) {
+TEST(staysOutWhenTheGameDoesNotAgree) {
     start();
-    test::put(
-        addresses::objectNumber, +[](uint32_t *out) {
-            questions++;
-            *out = 0;
-        });
+    test::put(addresses::objectNumber, +[](uint32_t *out) { *out = 0; });
     {
         const ScriptScope script;
         CHECK(!script);
+        CHECK(isClean());
     }
     CHECK(isClean());
-    questions = 0;
+}
+
+TEST(leavesAVariableThatIsInUse) {
+    start();
+    test::put(addresses::objectNumber, +[](uint32_t *out) { *out = 0; });
+    variables[right] = 9;
     {
         const ScriptScope script;
         CHECK(!script);
     }
-    CHECK(questions < 3); /* it does not look again */
-    resetScriptSlot();
+    CHECK_EQUAL(variables[right], 9U);
 }
 
 TEST(leavesARunningScriptAlone) {
