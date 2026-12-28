@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/api_box.hpp"
 #include "core/code_hook_box.hpp"
 #include "core/music_box.hpp"
 #include "ol/text.hpp"
@@ -31,6 +32,7 @@ struct SharedBlock {
     volatile int32_t fanSpeed; /* in percent, 0 while not known */
     MusicBox music;
     CodeHookBox codeHooks;
+    ApiBox api;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

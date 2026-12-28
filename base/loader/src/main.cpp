@@ -222,12 +222,7 @@ int main() {
     CoreMailbox mailbox(game->process, core->shared);
     const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
     MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
-    MenuApi api;
-    if (const uint16_t port = api.server().port(); port != 0) {
-        log("api: open on port ", port);
-    } else {
-        log("api: the port could not be opened");
-    }
+    MenuApi api(game->process, core->shared + offsetof(SharedBlock, api));
     constexpr uint32_t stepsBetweenPolls = 5;
     bool hasController = true;
     for (uint32_t step = 0; !game->process.isGone(); step++) {
