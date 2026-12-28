@@ -7,6 +7,7 @@
 #include "core/music.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
+#include "core/outfit_keeper.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/preview.hpp"
@@ -132,6 +133,7 @@ void runFeatures() {
     if (isInPlay()) {
         updatePersonSpawning();
         updateClothes();
+        updateOutfits();
         updatePropSpawning();
         updateVehicleSpawning();
         updateTeleport();
@@ -446,6 +448,7 @@ void startCore(const Host *host) {
     forgetMade();
     resetPersonSpawning();
     resetClothes();
+    resetOutfits();
     resetPropSpawning();
     resetVehicleSpawning();
     resetTeleport();
