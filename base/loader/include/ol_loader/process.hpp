@@ -97,9 +97,6 @@ class Process {
     /* A function of the system's own library, or 0. */
     [[nodiscard]] uint64_t systemFunction(const char *name) const;
 
-    /* A function of another library by its name or, if that is not found, by its NID. */
-    [[nodiscard]] uint64_t libraryFunction(const char *library, const char *name, const char *nid) const;
-
   private:
     [[nodiscard]] bool holds(uint64_t address, Bytes bytes) const;
     [[nodiscard]] bool patchOpened(uint64_t address, Bytes bytes) const;
