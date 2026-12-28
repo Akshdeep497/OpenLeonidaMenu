@@ -66,12 +66,17 @@ Gate tickGate;
 Gate renderGate;
 Atomic<bool> renderSeen;
 
+/* How far the player's buttons get, for the log. Another tool that reads the controller can stop them on the way. */
+enum class ButtonsSeen : uint8_t { Nothing, Controller, Combo };
+Atomic<ButtonsSeen> buttonsSeen;
+
 const Host *activeHost;
 int32_t lastFrameCount;
 float nextStickPart = wholeStick; /* what the features want in this frame */
 Stick nextPretendedStick;
 uint32_t frames;
 bool greeted;
+bool openedOnce;
 bool featuresReady;
 Input controller; /* all of it */
 Input input;      /* what the quick wheel leaves for the features and the menu */
@@ -243,6 +248,10 @@ bool updateNavigation(bool canShow) {
     }
     if (canShow) {
         const NavigationEvents events = navigation.update(input);
+        if (events.opened && !openedOnce) {
+            openedOnce = true;
+            log("[ol] menu opened");
+        }
         if (events.searched) {
             typeText("Search", lastSearch(),
                      [](const char *text) { navigation.show(search(navigation.searchedPage(), text)); });
@@ -300,6 +309,16 @@ void runFrame() {
     updatePreview(navigation, config.theme);
     publishView(navigation, config.theme);
     setSceneBlur(navigation.isOpen());
+}
+
+void noteButtons(uint32_t held) {
+    const uint32_t combo = openCombo.load();
+    const bool isCombo = combo != 0 && (held & combo) == combo;
+    const ButtonsSeen seen = isCombo ? ButtonsSeen::Combo : ButtonsSeen::Controller;
+    if (startup.load() == Startup::Done && buttonsSeen.load() < seen) {
+        buttonsSeen.store(seen);
+        log(isCombo ? "[ol] the buttons that open the menu were pressed" : "[ol] controller read");
+    }
 }
 
 /* The tick and the render hook run on different threads and may both get here first. The one that
@@ -368,6 +387,7 @@ void startCore(const Host *host) {
     pad.wheelCombo.store(0);
     pad.wheelButtons.store(0);
     pad.wheelStick.store(false);
+    buttonsSeen.store(ButtonsSeen::Nothing);
     menuOpen.store(false);
     menuButtons.store(navigationButtons);
     renderSeen.store(false);
@@ -395,6 +415,7 @@ void startCore(const Host *host) {
     resetWheel();
     waitsForRelease = false;
     greeted = false;
+    openedOnce = false;
     featuresReady = false;
     navigation = Navigation(menuDefinition.firstPage, Panel::fittingRows(config.theme), openComboButtons());
     openCombo.store(navigation.openCombo());
@@ -444,6 +465,7 @@ void ol_core_sound(void *sound, bool hasSamples) {
 }
 
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
+    noteButtons(held);
     const uint32_t previous = pad.held.exchange(held);
     pad.pressed.fetchOr(held & ~previous);
     const Stick right = {.x = rightX, .y = rightY};

@@ -46,4 +46,7 @@ bool installHooks(const Game &game, const LoadedCore &core);
  * scripts give the frames. */
 bool installDataHooks(const Game &game, const LoadedCore &core);
 
+/* Whether the game still reads the controller through the menu. Another tool may have changed that. */
+bool isPadHookInPlace(const Game &game, const LoadedCore &core);
+
 } // namespace ol::loader

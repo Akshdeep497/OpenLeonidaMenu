@@ -222,11 +222,16 @@ int main() {
     const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
     MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
     constexpr uint32_t stepsBetweenPolls = 5;
+    bool hasController = true;
     for (uint32_t step = 0; !game->process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
         if (isPollDue) {
             mailbox.poll();
             codeHooks.poll();
+            if (hasController && !isPadHookInPlace(*game, *core)) {
+                hasController = false;
+                log("hooks: another tool now reads the controller before the menu");
+            }
         }
         if (isPollDue || music.isPlaying()) {
             music.poll();

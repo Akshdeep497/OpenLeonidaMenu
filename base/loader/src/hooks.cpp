@@ -232,4 +232,10 @@ bool installDataHooks(const Game &game, const LoadedCore &core) {
     return true;
 }
 
+bool isPadHookInPlace(const Game &game, const LoadedCore &core) {
+    const auto routine = game.process.read<uint64_t>(game.address(addresses::padSlot));
+    const MemoryRange trampolines = {.start = core.trampolines, .end = core.trampolines + LoadedCore::trampolinesSize};
+    return !routine || isInside({&trampolines, 1}, *routine); /* a game that is closing cannot be read */
+}
+
 } // namespace ol::loader
