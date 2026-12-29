@@ -26,12 +26,14 @@ struct ViewRow {
     bool section = false;
     bool disabled = false;
     Control control = Control::None;
-    bool on = false;      /* the switch */
-    bool changed = false; /* a number or a choice that is not at its normal value */
-    float fill = 0.0F;    /* the slider, 0 to 1 */
-    int32_t position = 0; /* the choice, from 1 */
-    int32_t choices = 0;  /* how many there are, or 0 to show only the name */
-    RowAnswer answer;     /* to the player who used it */
+    bool on = false;         /* the switch */
+    bool changed = false;    /* a number or a choice that is not at its normal value */
+    float fill = 0.0F;       /* the slider, 0 to 1 */
+    int32_t position = 0;    /* the choice, from 1 */
+    int32_t choices = 0;     /* how many there are, or 0 to show only the name */
+    bool isPart = false;     /* of the row above it */
+    bool isIndented = false; /* as far as with an icon */
+    RowAnswer answer;        /* to the player who used it */
 };
 
 /* What a button does right now. */
@@ -61,7 +63,7 @@ struct Overlay {
 struct View {
     bool menuOpen = false;
     char title[136]; /* may be a text that was searched for */
-    char version[24];
+    char before[64]; /* the title of the page that this one was opened from, or empty */
     char position[32];
     char explanation[explanationCapacity]; /* of the selected row, or a message; empty for none */
     int32_t rowCount = 0;

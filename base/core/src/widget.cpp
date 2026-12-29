@@ -10,19 +10,15 @@ namespace ol {
 namespace {
 
 constexpr uint32_t outlineColor = 0x29282F;
-constexpr uint32_t offColor = 0x706F7B;
-
-uint32_t mixChannel(uint32_t from, uint32_t to, uint32_t shift, float amount) {
-    const auto a = static_cast<float>((from >> shift) & 0xFFU);
-    const auto b = static_cast<float>((to >> shift) & 0xFFU);
-    return static_cast<uint32_t>(a + ((b - a) * amount)) << shift;
-}
+constexpr uint32_t offColor = 0x55545E;
+constexpr uint32_t onKnobColor = 0xFFFFFF;
+constexpr uint32_t offKnobColor = 0xB4B3BE;
 
 /* The empty part of a slider: grey with some of the accent. */
 uint32_t trackColor(uint32_t accent) {
     constexpr uint32_t grey = 0x363C34;
     constexpr float tint = 0.25F;
-    return mixChannel(grey, accent, 16, tint) | mixChannel(grey, accent, 8, tint) | mixChannel(grey, accent, 0, tint);
+    return mixColors(grey, accent, tint);
 }
 
 } // namespace
@@ -61,7 +57,7 @@ void RowPainter::drawChoiceArrows(int32_t row) const {
 void RowPainter::drawSwitch(int32_t row, bool on) const {
     const float width = panel_.scale * 47.6F;
     const float height = panel_.content * 23.9F;
-    const float radius = panel_.content * 9.0F;
+    const float radius = height * 0.5F;
     const Box box = {
         .x = rightEdge(17.0F) - width,
         .y = middleOf(row) - (height * 0.5F),
@@ -74,6 +70,15 @@ void RowPainter::drawSwitch(int32_t row, bool on) const {
     } else {
         shape_.drawRound(box, radius, offColor);
     }
+    const float edge = panel_.content * 3.0F;
+    const float size = height - (2.0F * edge);
+    const Box knob = {
+        .x = on ? box.right() - edge - size : box.x + edge,
+        .y = box.y + edge,
+        .width = size,
+        .height = size,
+    };
+    shape_.drawRound(knob, size * 0.5F, on ? onKnobColor : offKnobColor);
 }
 
 float RowPainter::drawChangedDot(int32_t row, float labelEnd) const {
@@ -106,6 +111,11 @@ void RowPainter::drawSample(int32_t row, float distance, uint32_t color) const {
     shape_.drawRound(box, radius, color);
 }
 
+Box RowPainter::endOf(int32_t row, float size) const {
+    const float width = panel_.content * size;
+    return {.x = rightEdge(17.0F) - width, .y = middleOf(row) - (width * 0.5F), .width = width, .height = width};
+}
+
 void RowPainter::drawMark(int32_t row, float labelEnd, const ViewRow &look) const {
     constexpr float gap = 16.0F;
     const Mark mark = look.answer.mark;
@@ -113,13 +123,11 @@ void RowPainter::drawMark(int32_t row, float labelEnd, const ViewRow &look) cons
         return;
     }
     const bool isFree = look.control == Control::None && look.value[0] == '\0';
-    const float size = panel_.content * 28.0F;
-    const Box box = {
-        .x = isFree ? rightEdge(17.0F) - size : labelEnd + (panel_.scale * gap),
-        .y = middleOf(row) - (size * 0.5F),
-        .width = size,
-        .height = size,
-    };
+    Box box = endOf(row, 28.0F);
+    const float size = box.width;
+    if (!isFree) {
+        box.x = labelEnd + (panel_.scale * gap);
+    }
     const float thickness = panel_.content * 5.5F;
     if (mark == Mark::Done) {
         const auto alpha = static_cast<double>(look.answer.markAlpha);

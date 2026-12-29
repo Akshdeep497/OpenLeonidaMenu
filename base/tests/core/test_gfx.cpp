@@ -424,7 +424,7 @@ TEST(longPagesHaveAScrollbar) {
 }
 
 TEST(theScrollbarAndIconsCanBeSwitchedOff) {
-    static constexpr Item items[] = {Info("A", nullptr).icon(1), Info("B", nullptr), Info("C", nullptr)};
+    static constexpr Item items[] = {Info("A", nullptr).icon(1), Info("B", nullptr).icon(2), Info("C", nullptr)};
     static constexpr Page page = {.title = "Letters", .items = items};
     test::startWithoutHud();
     FakeMovie hud = makeHud();
@@ -451,6 +451,25 @@ TEST(iconsWithoutAColorGetTheOneOfTheTheme) {
     hud.render(ready + 1);
     CHECK_EQUAL(shownRow(0).icon.color, 0x010101U);
     CHECK_EQUAL(shownRow(1).icon.color, 0xff0033U);
+}
+
+TEST(eitherAllRowsLeaveRoomForAnIconOrNoneHasOne) {
+    static constexpr Item few[] = {Info("A", nullptr).icon(1), Info("B", nullptr), Info("C", nullptr)};
+    static constexpr Item half[] = {Section("Heading"), Info("A", nullptr).icon(1), Info("B", nullptr)};
+    static constexpr Item marked[] = {Info("A", nullptr).icon(1, 0x00ff00), Info("B", nullptr), Info("C", nullptr)};
+    static constexpr Page fewPage = {.title = "Few", .items = few};
+    static constexpr Page halfPage = {.title = "Half", .items = half};
+    static constexpr Page markedPage = {.title = "Marked", .items = marked};
+    test::startWithoutHud();
+    show(fewPage);
+    CHECK_EQUAL(shownRow(0).icon.texture, 0);
+    CHECK(!shownRow(0).isIndented);
+    show(halfPage);
+    CHECK_EQUAL(shownRow(1).icon.texture, 1);
+    CHECK(shownRow(2).isIndented);
+    show(markedPage);
+    CHECK_EQUAL(shownRow(0).icon.texture, 1);
+    CHECK(shownRow(1).isIndented);
 }
 
 TEST(aRowCanShowASampleOfAColor) {

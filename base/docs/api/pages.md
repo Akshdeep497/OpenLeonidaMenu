@@ -53,12 +53,17 @@ Add to an item what it needs, in any order:
 | `.with(&data)` | for the item's own functions, which get it back with `item.context<Data>()` |
 | `.needs(needs<...>)` | greys the item out in game versions without these: see [natives.md](natives.md) |
 | `.disabledWhile(isRandom, "The models are random")` | disables the item while this `bool` is on, for one that would do nothing then; who presses it is told the reason |
+| `.partOf(isOn)` | for a row that belongs to a switch above it: only shown while this `bool` is on, a step to the right. A function that returns a `bool` works too |
 
 An explanation is for a name that does not say it all: what the item needs, which button works it, what stays when it is
 switched off. It has room for two lines, about 90 characters, and gets smaller when it is longer. It stands above the menu
 when there is no room below, and is left out when there is none at all. The user can switch it off with
 `config.theme.showsExplanations`. An `Item` has the pointer in any case, so only the text itself takes memory. The text
 has to stay in memory, like the label.
+
+A row that is hidden by `partOf` keeps its value. A search, a hotkey, a pin and other programs still reach it.
+
+Names on a page line up: the icons are shown when at least half of its rows have one, or when one has a color.
 
 A sample is for a row that stands for a color, so that the player sees it before choosing. When it depends on the value,
 give `color` a function, which returns `noColor` where there is no single honest one:

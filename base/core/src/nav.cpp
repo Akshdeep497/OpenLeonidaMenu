@@ -142,6 +142,11 @@ void keepOnPage(Navigation::Level &level) {
     if (level.cursor >= count) {
         level.cursor = count > 0 ? count - 1 : 0;
     }
+    /* From a row that is hidden now, to the one that hid it. */
+    const RowOrder order = level.order();
+    while (level.cursor > 0 && !order.isShown(level.cursor)) {
+        level.cursor--;
+    }
     if (count > 0 && isSection(*level.page, level.cursor)) {
         moveCursor(level, 1);
     }

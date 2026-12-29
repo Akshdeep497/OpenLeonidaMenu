@@ -32,6 +32,9 @@ class RowPainter {
     /* What is drawn from now on is pushed to the side. */
     void push(float distance) { shift_ = panel_.scale * distance; }
 
+    /* Where a row without a control has a mark or a button. */
+    [[nodiscard]] Box endOf(int32_t row, float size) const;
+
     /* At the right end of a row without a control, or else after its label. */
     void drawMark(int32_t row, float labelEnd, const ViewRow &look) const;
 

@@ -343,7 +343,7 @@ bool updateNavigation(bool canShow) {
             endReadNotice();
         }
         const char *const message = currentNotice();
-        if (events.opened && message && sameText(message, greeting)) {
+        if (navigation.isOpen() && message && sameText(message, greeting)) {
             endNotice();
         }
         if (events.opened && !openedOnce) {

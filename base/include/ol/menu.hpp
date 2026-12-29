@@ -101,6 +101,7 @@ class Item {
   public:
     using WriteText = void (*)(TextWriter &out);
     using ReadColor = uint32_t (*)(const Item &item);
+    using IsShown = bool (*)();
 
     struct NumberValue {
         int32_t *value;
@@ -249,6 +250,23 @@ class Item {
         return item;
     }
 
+    /* For a row that belongs to a switch above it: it is only shown while that is on, a step further to the right. A
+     * search, a hotkey, a pin and other programs still reach it. */
+    [[nodiscard]] constexpr Item partOf(const bool &isOn) const {
+        Item item = *this;
+        item.partOf_ = &isOn;
+        return item;
+    }
+
+    /* The same for what is not a switch, such as one name of a choice. The function is asked in every frame. */
+    template <typename Function>
+        requires requires(Function function) { static_cast<IsShown>(function); }
+    [[nodiscard]] constexpr Item partOf(Function function) const {
+        Item item = *this;
+        item.isShown_ = function;
+        return item;
+    }
+
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
     /* What about() got, or nullptr. */
@@ -277,6 +295,12 @@ class Item {
     /* The icon for the current value. */
     [[nodiscard]] Icon currentIcon() const;
 
+    /* Whether it has an icon for some value, and whether that has a color of its own. */
+    [[nodiscard]] constexpr bool hasIcon() const {
+        return icon_.texture != 0 || (kind_ == ItemKind::Choice && choice_.icons);
+    }
+    [[nodiscard]] constexpr bool hasColoredIcon() const { return icon_.texture != 0 && icon_.color != 0; }
+
     /* The color of its sample, or noColor. */
     [[nodiscard]] uint32_t currentColor() const { return readColor_ ? readColor_(*this) : color_; }
 
@@ -285,6 +309,10 @@ class Item {
 
     /* Whether the switch that disabledWhile() got is on. */
     [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
+
+    /* Whether partOf() made it a part of another row, and whether it is hidden for that now. */
+    [[nodiscard]] constexpr bool isPart() const { return partOf_ || isShown_; }
+    [[nodiscard]] constexpr bool isHidden() const { return (partOf_ && !*partOf_) || (isShown_ && !isShown_()); }
 
     /* What disabledWhile() got, or nullptr. */
     [[nodiscard]] constexpr const char *disabledReason() const { return disabledReason_; }
@@ -331,6 +359,8 @@ class Item {
     const OffsetId *needs_ = nullptr;
     const bool *disabledWhile_ = nullptr;
     const char *disabledReason_ = nullptr;
+    const bool *partOf_ = nullptr;
+    IsShown isShown_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;

@@ -391,6 +391,56 @@ TEST(theCursorSkipsHeadings) {
     CHECK_EQUAL(menu.cursor(), 5);
 }
 
+TEST(rowsOfASwitchAreHiddenWhileItIsOff) {
+    static bool isOn;
+    static constexpr Item items[] = {
+        Toggle("Hole", isOn),
+        Number("Size", number, range).partOf(isOn),
+        Section("Only while on"),
+        Action("Move", act).partOf(isOn),
+        Section("Others"),
+        Action("Run", act),
+        Action("Last", act).partOf([] { return number == 3; }),
+    };
+    static constexpr Page page = {.title = "Holes", .items = items};
+    isOn = false;
+    number = 0;
+    const PinnedRows none;
+    const RowOrder off(page, none);
+    CHECK_EQUAL(off.size(), 3);
+    CHECK_EQUAL(off.rowAt(0), 0);
+    CHECK_EQUAL(off.rowAt(1), 4);
+    CHECK_EQUAL(off.rowAt(2), 5);
+    CHECK_EQUAL(off.placeOf(5), 2);
+    CHECK_EQUAL(off.positionOf(2), 2);
+    number = 3;
+    CHECK_EQUAL(RowOrder(page, none).size(), 4);
+    isOn = true;
+    const RowOrder all(page, none);
+    CHECK_EQUAL(all.size(), count(items));
+    for (int32_t row = 0; row < count(items); row++) {
+        CHECK_EQUAL(all.placeOf(row), row);
+        CHECK_EQUAL(all.rowAt(row), row);
+    }
+
+    /* A pinned row stays, and the cursor of one that is hidden goes to the row above it. */
+    isOn = false;
+    number = 0;
+    const PinnedRows pinned = {.rows = {1}, .count = 1};
+    const RowOrder withPin(page, pinned);
+    CHECK_EQUAL(withPin.rowAt(1), 1);
+    CHECK_EQUAL(withPin.size(), 6);
+    isOn = true;
+    Menu menu(page, 10);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 1);
+    isOn = false;
+    menu.tap(0);
+    CHECK_EQUAL(menu.cursor(), 0);
+    menu.tap(buttons::padDown);
+    CHECK_EQUAL(menu.cursor(), 5);
+}
+
 TEST(writesTheValuesOfItems) {
     toggle = true;
     number = 2;

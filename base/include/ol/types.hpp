@@ -86,6 +86,17 @@ constexpr uint32_t rgb(uint32_t red, uint32_t green, uint32_t blue) {
 }
 
 /* The same with parts from 0 to 1, as effects of the game have them. */
+/* From one color (0) to another (1). */
+constexpr uint32_t mixColors(uint32_t from, uint32_t to, float amount) {
+    uint32_t mixed = 0;
+    for (uint32_t shift = 0; shift < 24; shift += 8) {
+        const auto a = static_cast<float>((from >> shift) & 0xFFU);
+        const auto b = static_cast<float>((to >> shift) & 0xFFU);
+        mixed |= static_cast<uint32_t>(a + ((b - a) * amount)) << shift;
+    }
+    return mixed;
+}
+
 constexpr uint32_t rgbOf(float red, float green, float blue) {
     constexpr float most = 255.0F;
     return rgb(static_cast<uint32_t>(red * most), static_cast<uint32_t>(green * most),

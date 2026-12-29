@@ -28,6 +28,7 @@ constexpr float headingSize = 32.0F;
 constexpr float paddingLeft = 13.7F;
 constexpr float paddingRight = 17.1F;
 constexpr float labelAfterIcon = 72.5F;
+constexpr float partIndent = 30.0F;    /* of a row that belongs to the one above it */
 constexpr float edgeThickness = 2.45F; /* of a bar */
 
 /* Text for one text field. */
@@ -269,8 +270,9 @@ void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_
     const Panel &panel = painter.panel();
     const Box box = painter.rowBox(index);
     const int32_t size = fontSize(panel, textSize);
-    const float indent = panel.scale * (row.icon.texture != 0 ? labelAfterIcon : paddingLeft);
-    updateIcon(panel, box, row.icon);
+    const float before = row.isPart ? partIndent : 0.0F;
+    const float indent = panel.scale * (before + (row.isIndented ? labelAfterIcon : paddingLeft));
+    updateIcon(panel, box.moved(panel.scale * before, 0.0F), row.icon);
 
     Box text = textLine(box, size);
     text.x += indent;
@@ -310,6 +312,9 @@ struct TitleTexts {
 
     void place(const Panel &panel, const Theme &theme, const char *leftText, const char *middleText,
                const char *rightText) const;
+
+    /* Where the player is: the title, behind that of the page before it when there is room. */
+    void placePath(const Panel &panel, const Theme &theme, const View &view) const;
 };
 
 void TitleTexts::place(const Panel &panel, const Theme &theme, const char *leftText, const char *middleText,
@@ -326,6 +331,47 @@ void TitleTexts::place(const Panel &panel, const Theme &theme, const char *leftT
     left.place(html(Align::Left, leftText).text(), leftBox);
     middle.place(html(Align::Center, middleText).text(), line, middleText[0] != '\0');
     right.place(html(Align::Right, rightText).text(), rightBox);
+}
+
+void TitleTexts::placePath(const Panel &panel, const Theme &theme, const View &view) const {
+    constexpr float gap = 20.0F;
+    constexpr float sizes[] = {1.0F, 0.85F, 0.7F, 0.6F};
+    const Box line = textLine(panel.titleBar, fontSize(panel, textSize));
+    Box box = line;
+    box.x += panel.scale * paddingLeft;
+    box.width -= panel.scale * (paddingLeft + paddingRight);
+    right.place(Html(Align::Right, titleSpan(theme, view.position, fontSize(panel, textSize))).text(), box);
+    middle.setVisible(false);
+    const float room = box.width - right.textWidth() - (panel.scale * gap);
+
+    if (view.before[0] != '\0') {
+        TextSpan spans[] = {
+            titleSpan(theme, view.before, fontSize(panel, textSize)),
+            titleSpan(theme, "  \u203A  ", fontSize(panel, textSize)),
+            titleSpan(theme, view.title, fontSize(panel, textSize)),
+        };
+        spans[0].color = noteColor;
+        spans[1].color = noteColor;
+        char html[htmlCapacity];
+        TextWriter out(html);
+        writeHtmlLine(out, Align::Left, spans);
+        if (!out.isFull()) {
+            left.place(html, box);
+            if (left.textWidth() <= room) {
+                return;
+            }
+        }
+    }
+    for (const float part : sizes) {
+        const int32_t size = fontSize(panel, textSize * part);
+        Box title = textLine(panel.titleBar, size);
+        title.x = box.x;
+        title.width = box.width;
+        left.place(Html(Align::Left, titleSpan(theme, view.title, size)).text(), title);
+        if (left.textWidth() <= room) {
+            return;
+        }
+    }
 }
 
 /* What is cut to the shape of a panel. */
@@ -891,7 +937,7 @@ void MenuObjects::updateMenu(const View &view) {
     if (hasCategories) {
         drawPageEdges(panel, theme);
     }
-    title_.place(panel, theme, hasCategories ? "" : view.version, view.title, view.position);
+    title_.placePath(panel, theme, view);
     updateHints(panel, view);
     const Box explained = explanation_.show(view.explanation, panel, theme);
     if (explained.height > 0.0F) {

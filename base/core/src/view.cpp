@@ -6,7 +6,6 @@
 #include "core/store.hpp"
 #include "core/wheel.hpp"
 #include "ol/icons.hpp"
-#include "ol_version.hpp"
 
 namespace ol {
 
@@ -83,6 +82,7 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     writeItemValue(item, value);
     row.selected = selected;
     row.section = item.kind() == ItemKind::Section;
+    row.isPart = item.isPart();
     row.disabled = !item.isUsable();
     row.sample = row.disabled ? noColor : item.currentColor();
     if (!row.disabled) {
@@ -108,16 +108,33 @@ void colorIcon(Icon &icon, const Theme &theme) {
     }
 }
 
+/* Names line up, so either all rows leave room for an icon or none has one. A page has them when that is so for at
+ * least half of its rows, or when one says something by its color, such as a green check mark. */
+bool hasIcons(const Page &page) {
+    int32_t rows = 0;
+    int32_t icons = 0;
+    for (const Item &item : page.items) {
+        if (item.hasColoredIcon()) {
+            return true;
+        }
+        rows += item.kind() != ItemKind::Section ? 1 : 0;
+        icons += item.hasIcon() ? 1 : 0;
+    }
+    return icons > 0 && icons * 2 >= rows;
+}
+
 /* The part of a page that is in sight. Returns how many rows that is. */
 int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int32_t visibleRows, const Theme &theme) {
     const RowOrder order = level.order();
     const int32_t rowCount = clamp(order.size() - level.scroll, 0, clamp(visibleRows, 0, mostRows));
+    const bool showsIcons = hasIcons(*level.page);
     for (int32_t i = 0; i < rowCount; i++) {
         const int32_t row = order.rowAt(level.scroll + i);
         const Item &item = order.itemAt(level.scroll + i);
         fillRow(rows[i], item, row == level.cursor);
         fillAnswer(rows[i], answerOf(*level.page, row));
-        if (theme.showsIcons) {
+        if (theme.showsIcons && showsIcons) {
+            rows[i].isIndented = true;
             rows[i].icon = item.currentIcon();
             if (level.pinned.contains(row) && rows[i].icon.texture == 0) {
                 rows[i].icon = {.texture = icons::pin};
@@ -163,7 +180,10 @@ void fillMenu(View &view, const Navigation &navigation) {
     view.card = isPreviewVisible();
     view.hasPicture = lastPreviewDrawing(view.picture);
     TextWriter(view.title).append(page.title);
-    TextWriter(view.version).append("v", version::menu);
+    /* The first page is not worth the room, and the categories stand beside the menu anyway. */
+    if (const List<const Navigation::Level> levels = navigation.levels(); levels.size() > 2) {
+        TextWriter(view.before).append(levels[levels.size() - 2].page->title);
+    }
     const RowOrder order = level.order();
     TextWriter(view.position)
         .append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));

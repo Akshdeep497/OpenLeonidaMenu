@@ -85,6 +85,7 @@ features show up by themselves.
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
 | `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. Left out otherwise |
+| `hidden` | `true` while the menu does not show the row, because the switch it belongs to is off. It can be used all the same. Left out otherwise |
 | `decimals` | How many digits to show after the point |
 | `picture` | The name of its picture, such as `"0x1b9c4d02"`. Only on rows that have one |
 | `color` | The color that the row stands for now, such as `"#1E5BFF"`. Only on rows that have one |

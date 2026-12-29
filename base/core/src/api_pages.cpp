@@ -200,6 +200,9 @@ void writeRow(JsonWriter &json, const Page &page, const Item &item, const char *
     if (item.isDisabled()) {
         json.field("disabled", true);
     }
+    if (item.isHidden()) {
+        json.field("hidden", true);
+    }
     const bool hasValue = item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal ||
                           item.kind() == ItemKind::Choice || item.kind() == ItemKind::Toggle;
     if (hasValue && item.confirmFunction()) {
