@@ -5,6 +5,7 @@
 
 #include "core/image_abi.hpp"
 #include "core/render.hpp"
+#include "core/themes.hpp"
 #include "core/view.hpp"
 #include "ol/gfx.hpp"
 #include "ol/ol.hpp"
@@ -424,7 +425,7 @@ struct Texture {
 
 using Vec2 = detail::ImageVec2;
 
-uint8_t pixels[512 * 4 * 4];
+uint8_t pixels[ThemeBox::pictureWidth * ThemeBox::headerHeight * 4];
 Texture shownTexture;
 Vec2 blurSize;
 
@@ -475,6 +476,24 @@ TEST(servesOnlyItsOwnImages) {
     CHECK(requestImage("img://0/1869375489"));
     CHECK_EQUAL(pixelAt(0, 1), 0x070809);
     CHECK_EQUAL(pixelAt(1, 1), 0x0A0B0C);
+}
+
+TEST(servesThePicturesOfATheme) {
+    const OwnTheme themes[] = {{.name = "Beach"}};
+    test::startWithoutHud("accent=themes/Beach\n", themes);
+    test::put(addresses::gfxCreateImage, fakeCreateImage);
+    test::frame();
+    ThemeBox &box = test::game.host.shared->themes;
+    box.header[3] = 0x12;
+    box.header[4] = 0x34;
+    box.header[5] = 0x56;
+    box.answer = {.hasHeader = 1, .hasFooter = 0, .wanted = box.wanted};
+    test::frame();
+    CHECK(requestImage(artUrl(currentArt().header).text()));
+    CHECK_EQUAL(shownTexture.width, uint32_t{ThemeBox::pictureWidth});
+    CHECK_EQUAL(shownTexture.height, uint32_t{ThemeBox::headerHeight});
+    CHECK_EQUAL(pixelAt(1, 0), 0x123456U);
+    CHECK(!requestImage(artUrl(currentArt().header + 1).text())); /* it has no footer */
 }
 
 TEST(servesTheBlurredScene) {

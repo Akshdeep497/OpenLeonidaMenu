@@ -29,7 +29,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte call reaches it. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp`, `music_player.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, and places the hooks that a menu asks for. |
+| Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme, and places the hooks that a menu asks for. |
 
 ## Notifications
 
@@ -151,6 +151,17 @@ one side only.
 - `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
 - `base/third_party/` has the decoders for MP3, FLAC and Ogg Vorbis. They are not our code, are in the public domain,
   and stay as they came.
+
+## Themes of the player
+
+`ThemeBox` in `base/core/include/core/theme_box.hpp` is the part of the shared block for [these](THEMES.md). Nothing in the
+files is trusted, and the core only gets what was checked.
+
+- `readThemes` reads the text of up to 16 themes from `/data/<id>/themes/` before the core starts. So the list is there
+  when the settings are loaded, which keep the chosen theme by its name.
+- The core asks for the pictures of one theme at a time. The loader reads them, brings them to the size of the panel, and
+  answers. The answer says which of the two there are.
+- `png_reader.cpp` and `inflate.cpp` read the PNG files. They are our own, and only know what such a picture needs.
 
 ## Memory
 

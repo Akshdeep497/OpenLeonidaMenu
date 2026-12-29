@@ -11,6 +11,7 @@
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
+#include "ol_loader/themes.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_version.hpp"
 #include "ui_images.hpp"
@@ -125,6 +126,7 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     }
     const auto shared = std::make_unique<SharedBlock>();
     shared->magic = SharedBlock::expectedMagic;
+    readThemes(files::themes, shared->themes);
 
     log("map: core at ", Hex{region + at.core}, ", settings ", settings.size(), " bytes");
     put(memory, at.version, bytesOfText(game.build->version));

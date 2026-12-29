@@ -3,6 +3,7 @@
 #include "core/api_box.hpp"
 #include "core/code_hook_box.hpp"
 #include "core/music_box.hpp"
+#include "core/theme_box.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
 
@@ -47,6 +48,7 @@ struct SharedBlock {
     CodeHookBox codeHooks;
     ApiBox api;
     LeaveBox leave;
+    ThemeBox themes;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

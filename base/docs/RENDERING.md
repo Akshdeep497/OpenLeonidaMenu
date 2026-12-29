@@ -73,7 +73,12 @@ The engine asks for an image by a URL, and the image hook answers the menu's own
 |---|---|
 | `img://0/1869375489`, `...490` | header and footer, from `menu/assets/` |
 | `img://0/1869375491` | the blurred scene |
+| `img://0/1870000002` and higher | header and footer of a [theme of the player](THEMES.md), with a new number each time |
 | `img://7862371198674901435/<texture>` | a map icon the game has loaded, as a signed 32-bit number |
+
+A theme of the player can have other pictures. `themes.cpp` asks the loader for them when the theme changes, and the old
+ones stay until it answers. They have the size of the normal ones and only go into the panel that shows them, as the
+game's memory for images is small.
 
 ## The preview card
 

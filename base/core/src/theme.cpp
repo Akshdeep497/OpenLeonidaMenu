@@ -1,6 +1,7 @@
 #include "ol/theme.hpp"
 
 #include "core/controls.hpp"
+#include "core/themes.hpp"
 #include "ol/input.hpp"
 #include "ol/keyboard.hpp"
 #include "ol/overlay.hpp"
@@ -45,27 +46,7 @@ const char *const openRightNames[] = {"R3", "R1", "R2", "Square", "Triangle", nu
 const char *const menuStyleNames[] = {"Classic", "Categories", nullptr};
 const char *const anchorNames[] = {"Right", "Centre", "Left", nullptr};
 const char *const hintPlaceNames[] = {"Off", "Under menu", "Bottom of screen", nullptr};
-const char *const coloredPartNames[] = {
-    "Title bar, left",
-    "Title bar, right",
-    "Selected row, left",
-    "Selected row, right",
-    "Controls, left",
-    "Controls, right",
-    "Background",
-    "Titles",
-    "Headings",
-    "Options",
-    "Values",
-    "Icons",
-    nullptr,
-};
-const char *const fontNames[] = {
-    "Condensed", "Regular", "Bold", "Sans", "Sans bold", "Book", "Machine", "Headline", "Handwriting", nullptr,
-};
 
-static_assert(count(coloredPartNames) == coloredPartCount + 1, "every part needs a name");
-static_assert(count(fontNames) == static_cast<int32_t>(TextFont::Handwriting) + 2, "every font needs a name");
 static_assert(count(openLeftNames) == count(leftButtons) + 1, "every button needs a name");
 static_assert(count(openRightNames) == count(rightButtons) + 1, "every button needs a name");
 
@@ -76,7 +57,7 @@ constexpr Setting settings[] = {
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"other_programs", config.otherPrograms, false},
-    {"accent", config.theme.accent, accentNames, 0},
+    {"accent", config.theme.accent, themeText},
     {"menu_style", config.theme.style, menuStyleNames, 0},
     {"menu_scale", config.theme.scale, layout::scale},
     {"menu_width", config.theme.width, layout::width},
@@ -149,11 +130,10 @@ void resetColorsAndFonts() {
 
 uint32_t colorOf(const Theme &theme, ColoredPart part) {
     constexpr uint32_t white = 0xFFFFFF;
-    const uint32_t own = theme.colors[static_cast<int32_t>(part)];
-    if (own != noColor) {
-        return own;
+    if (const uint32_t special = specialColor(theme, part); special != noColor) {
+        return special;
     }
-    const Accent &accent = accents[theme.accent];
+    const Accent accent = accentAt(theme.accent);
     switch (part) {
     case ColoredPart::TitleBarLeft:
     case ColoredPart::SelectionLeft:

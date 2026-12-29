@@ -4,6 +4,7 @@
 #include "core/images.hpp"
 #include "core/nav.hpp"
 #include "core/play.hpp"
+#include "core/themes.hpp"
 #include "ol/angle.hpp"
 #include "ol/gfx.hpp"
 #include "ol/log.hpp"
@@ -251,7 +252,7 @@ void WheelObjects::drawSlice(const Slice &slice, const Item &item, bool isChosen
     constexpr double usual = 0.80;
     constexpr double chosen = 0.88;
     constexpr float edge = 14.0F;
-    const Theme &theme = config.theme;
+    const Theme theme = shownTheme();
     const gfx::RingPart part = slice.part(innerRadius);
     sheet_.drawRingPart(part, colorOf(theme, ColoredPart::Background), usual);
     if (isChosen) {
@@ -270,7 +271,7 @@ void WheelObjects::drawSlice(const Slice &slice, const Item &item, bool isChosen
 }
 
 void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const Item &item) {
-    const Theme &theme = config.theme;
+    const Theme theme = shownTheme();
     const Icon icon = item.currentIcon();
     const Box middle = slice.middle();
     const bool hasIcon = theme.showsIcons && icon.texture != 0;
@@ -331,7 +332,7 @@ void WheelObjects::updatePage() const {
 void WheelObjects::update() {
     constexpr double screenAlpha = 0.27;
     constexpr double discAlpha = 0.86;
-    const Theme &theme = config.theme;
+    const Theme theme = shownTheme();
     const int32_t size = wheelView.size.load();
     const int32_t chosen = wheelView.chosen.load();
     sheet_.clear();
@@ -382,7 +383,7 @@ void WheelObjects::showChanged(const Item &item) {
     constexpr float halfHeight = 44.0F;
     constexpr float padding = 40.0F;
     constexpr double alpha = 0.86;
-    const Theme &theme = config.theme;
+    const Theme theme = shownTheme();
     char text[144];
     TextWriter out(text);
     out.append(item.label(), ": ");

@@ -7,6 +7,7 @@
 #include "core/view.hpp"
 #include "ol/game.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 namespace ol::test {
@@ -86,7 +87,7 @@ void putRest(const OffsetId *needs) {
     }
 }
 
-void startWithoutHud(const char *settings) {
+void startWithoutHud(const char *settings, List<const OwnTheme> themes) {
     delete game.hud;
     game = {};
     game.player = &game;
@@ -94,6 +95,8 @@ void startWithoutHud(const char *settings) {
     fake::reset();
     shared = {};
     shared.magic = SharedBlock::expectedMagic;
+    shared.themes.count = themes.size();
+    std::copy(themes.begin(), themes.end(), shared.themes.themes);
 
     Host &host = game.host;
     putOffsets();
@@ -113,8 +116,8 @@ void startWithoutHud(const char *settings) {
     }
 }
 
-void start(const char *settings) {
-    startWithoutHud(settings);
+void start(const char *settings, List<const OwnTheme> themes) {
+    startWithoutHud(settings, themes);
     game.hud = new FakeMovie(FakeMovie::hudPath, 10);
     game.isHudVisible = true;
     game.hud->render(FakeMovie::readyRenders);

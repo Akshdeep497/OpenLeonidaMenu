@@ -210,6 +210,8 @@ bool Setting::isFor(const void *value) const {
         return decimal_.value == value;
     case Kind::Choice:
         return choice_.index == value;
+    case Kind::NamedChoice:
+        return named_.index == value;
     case Kind::Color:
         return color_ == value;
     case Kind::Numbers:
@@ -233,6 +235,8 @@ bool Setting::isNormal() const {
     }
     case Kind::Choice:
         return *choice_.index == initial_;
+    case Kind::NamedChoice:
+        return *named_.index == 0;
     case Kind::Color:
         return *color_ == noColor;
     case Kind::Numbers:
@@ -262,6 +266,9 @@ void Setting::reset() const {
     case Kind::Choice:
         *choice_.index = initial_;
         break;
+    case Kind::NamedChoice:
+        *named_.index = 0;
+        break;
     case Kind::Color:
         *color_ = noColor;
         break;
@@ -287,6 +294,9 @@ void Setting::write(TextWriter &out) const {
         break;
     case Kind::Choice:
         out.append(*choice_.index);
+        break;
+    case Kind::NamedChoice:
+        named_.text->write(out, *named_.index);
         break;
     case Kind::Color:
         if (*color_ == noColor) {
@@ -318,6 +328,10 @@ void Setting::read(const char *text, size_t length) const {
     }
     if (kind_ == Kind::Text) {
         copyText(text_.first, text_.size, text, length);
+        return;
+    }
+    if (kind_ == Kind::NamedChoice) {
+        named_.text->read(text, length, *named_.index);
         return;
     }
     if (kind_ == Kind::Color) {

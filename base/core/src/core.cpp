@@ -20,6 +20,7 @@
 #include "core/store.hpp"
 #include "core/tasks.hpp"
 #include "core/teleport.hpp"
+#include "core/themes.hpp"
 #include "core/view.hpp"
 #include "core/watcher.hpp"
 #include "core/wheel.hpp"
@@ -421,7 +422,8 @@ void runFrame() {
     navigation.setVisibleRows(Panel::fittingRows(config.theme),
                               Panel::rowsBeside(config.theme, navigation.firstPageRows()));
     updatePreview(navigation, config.theme);
-    publishView(navigation, config.theme);
+    updateArt();
+    publishView(navigation, shownTheme());
     setSceneBlur(navigation.isOpen());
     if (isLeaving() && continueLeaving()) {
         startup.store(Startup::Gone);
@@ -528,6 +530,7 @@ void startCore(const Host *host) {
     controller = {};
     input = {};
 
+    resetThemes();
     loadSettings(host->settings, host->settingsLength);
     fitOffsets(config.theme);
     resetView();

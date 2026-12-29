@@ -209,6 +209,7 @@ void publishView(const Navigation &navigation, const Theme &theme) {
     /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
     __builtin_memset(&next, 0, sizeof next);
     next.theme = theme;
+    next.art = currentArt();
     if (navigation.isOpen() && !isArrangingWheel()) {
         fillMenu(next, navigation);
     }

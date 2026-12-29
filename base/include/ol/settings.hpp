@@ -25,6 +25,13 @@ namespace ol {
 
 class TextWriter;
 
+/* How a choice is saved whose names are not always the same ones, so that its number would not do. `read` changes
+ * nothing when the text is not a value. */
+struct ChoiceText {
+    void (*write)(TextWriter &out, int32_t index);
+    void (*read)(const char *text, size_t length, int32_t &index);
+};
+
 class Setting {
   public:
     constexpr Setting(const char *key, bool &value, bool initial)
@@ -38,6 +45,10 @@ class Setting {
 
     constexpr Setting(const char *key, int32_t &index, Names names, int32_t initial)
         : key_(key), kind_(Kind::Choice), initial_(initial), choice_{.index = &index, .names = names} {}
+
+    /* A choice that is the first one at first. */
+    constexpr Setting(const char *key, int32_t &index, const ChoiceText &text)
+        : key_(key), kind_(Kind::NamedChoice), named_{.index = &index, .text = &text} {}
 
     /* A color, which is noColor at first. */
     constexpr Setting(const char *key, uint32_t &color) : key_(key), kind_(Kind::Color), color_(&color) {}
@@ -72,7 +83,7 @@ class Setting {
     void read(const char *text, size_t length) const;
 
   private:
-    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, Color, Numbers, Text };
+    enum class Kind : uint8_t { Toggle, Number, Decimal, Choice, NamedChoice, Color, Numbers, Text };
 
     const char *key_;
     Kind kind_;
@@ -91,6 +102,10 @@ class Setting {
             int32_t *index;
             Names names;
         } choice_;
+        struct {
+            int32_t *index;
+            const ChoiceText *text;
+        } named_;
         uint32_t *color_;
         struct {
             uint32_t *first;

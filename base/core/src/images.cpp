@@ -2,6 +2,7 @@
 #include "core/image_abi.hpp"
 
 #include "core/host.hpp"
+#include "core/themes.hpp"
 #include "ol/log.hpp"
 #include "ol/text.hpp"
 
@@ -31,11 +32,13 @@ void releaseImage(void *image) {
 }
 
 void write(const Picture &picture, uint8_t *data, uint64_t pitch) {
-    const uint8_t *color = picture.data + (Picture::colors * 3);
+    constexpr uint64_t colorSize = 3;
+    const bool hasPalette = picture.format == Picture::Format::Palette;
+    const uint8_t *next = picture.data + (hasPalette ? Picture::colors * colorSize : 0);
     for (int32_t y = 0; y < picture.height; y++) {
         uint8_t *pixel = data + (static_cast<uint64_t>(y) * pitch);
-        for (int32_t x = 0; x < picture.width; x++, pixel += 4, color++) {
-            __builtin_memcpy(pixel, picture.data + (uint64_t{*color} * 3), 3);
+        for (int32_t x = 0; x < picture.width; x++, pixel += 4, next += hasPalette ? 1 : colorSize) {
+            __builtin_memcpy(pixel, hasPalette ? picture.data + (*next * colorSize) : next, colorSize);
             pixel[3] = 255;
         }
     }
@@ -50,7 +53,7 @@ Picture pictureAt(const char *url) {
     if (sameText(url, urls::header)) {
         return host()->header;
     }
-    return sameText(url, urls::footer) ? host()->footer : Picture{};
+    return sameText(url, urls::footer) ? host()->footer : artAt(url);
 }
 
 void *blurredScene(const void *creator, const void *args) {

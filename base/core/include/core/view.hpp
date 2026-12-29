@@ -4,6 +4,7 @@
 #include "core/html.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
+#include "core/themes.hpp"
 #include "ol/gfx.hpp"
 #include "ol/overlay.hpp"
 #include "ol/theme.hpp"
@@ -72,6 +73,7 @@ struct View {
     Drawing picture = {};
     Overlay overlay;
     Theme theme = {};
+    Art art;
 };
 
 /* What the buttons do right now, for an open menu. */

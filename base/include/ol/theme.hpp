@@ -49,8 +49,8 @@ struct Theme {
     int32_t anchor; /* index into anchorNames */
     int32_t offsetX;
     int32_t offsetY;
-    int32_t accent;                    /* index into accents */
-    uint32_t colors[coloredPartCount]; /* by ColoredPart, or noColor for the one of the accent */
+    int32_t accent;                    /* index into themeNames */
+    uint32_t colors[coloredPartCount]; /* by ColoredPart, or noColor for the one of the theme */
     int32_t barOpacity;                /* percent, like the other */
     int32_t backgroundOpacity;
     int32_t titleFont; /* index into fontNames */
@@ -104,7 +104,7 @@ extern const char *const openRightNames[];
 /* Sizes, position and what is shown, without the colors and buttons. */
 void resetLayout();
 
-/* Back to the colors of the accent. */
+/* Back to the colors of the theme. */
 void resetColorsAndFonts();
 
 /* The color a part has now. */
@@ -122,5 +122,9 @@ struct Accent {
 /* Provided by menu/theme.cpp: the color themes to choose from, in the same order. The names end with nullptr. */
 extern const Accent accents[];
 extern const char *const accentNames[];
+
+/* For the choice of a theme: accentNames, and then the themes that the player put on the console. The list only changes
+ * when the menu starts. */
+extern const char *themeNames[];
 
 } // namespace ol

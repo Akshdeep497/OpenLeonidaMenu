@@ -18,6 +18,7 @@
 #include "ol_loader/menu_api.hpp"
 #include "ol_loader/music_player.hpp"
 #include "ol_loader/remote.hpp"
+#include "ol_loader/themes.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -213,6 +214,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
     CoreMailbox mailbox(process, shared);
     const CodeHooks codeHooks(process, shared + offsetof(SharedBlock, codeHooks), menu.core.codeHooks);
     MusicPlayer music(process, shared + offsetof(SharedBlock, music), files::music);
+    ThemePictures themes(process, shared + offsetof(SharedBlock, themes), files::themes);
     MenuApi api(process, shared + offsetof(SharedBlock, api));
     Handover handover(lock, process, shared + offsetof(SharedBlock, leave), menu.hooks, codeHooks);
     constexpr uint32_t stepsBetweenPolls = 5;
@@ -222,6 +224,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
         if (isPollDue) {
             mailbox.poll();
             codeHooks.poll();
+            themes.poll();
             if (hasController && !isPadHookInPlace(game, menu.core)) {
                 hasController = false;
                 log("hooks: another tool now reads the controller before the menu");

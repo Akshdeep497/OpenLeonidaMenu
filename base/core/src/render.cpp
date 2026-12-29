@@ -302,23 +302,26 @@ struct PanelArt {
     gfx::Shape bars; /* behind the title and the selected row */
     gfx::Image header;
     gfx::Image footer;
+    bool isReady = false;
 
     bool create(const gfx::Object &menu) {
-        if (!layer.create(menu) || !bars.create(layer) || !header.create(layer) || !footer.create(layer)) {
-            return false;
-        }
-        header.show(urls::header);
-        footer.show(urls::footer);
-        return true;
+        return layer.create(menu) && bars.create(layer) && header.create(layer) && footer.create(layer);
     }
 
-    bool load() {
+    /* Returns whether the panel can be shown. That only waits for the pictures of the menu, and only the first time:
+     * after that, a theme with others may change them while the panel is on the screen. */
+    bool load(const Art &art) {
+        header.show(art.header != 0 ? artUrl(art.header).text() : urls::header, art.header);
+        footer.show(art.footer != 0 ? artUrl(art.footer).text() : urls::footer, art.footer);
         header.poll();
         footer.poll();
-        return header.isLoaded() && footer.isLoaded();
+        const bool areLoaded = header.isLoaded() && footer.isLoaded();
+        isReady = isReady || areLoaded || art.header != 0 || art.footer != 0;
+        return isReady;
     }
 
     void release() {
+        isReady = false;
         header.release();
         footer.release();
         bars.releaseShape();
@@ -364,7 +367,7 @@ class MenuObjects {
     void leave();
 
     /* Loads what is not there yet. Returns whether the menu can be shown. */
-    bool loadImages();
+    bool loadImages(const View &view);
 
     void updateOverlay(const Overlay &overlay);
     void updateMenu(const View &view);
@@ -562,9 +565,11 @@ bool MenuObjects::buildCard() {
            cardTexts_[1].create(menu_, textShadow_);
 }
 
-bool MenuObjects::loadImages() {
-    const bool hasArt = art_.load();
-    const bool hasCategoriesArt = categoriesArt_.load();
+bool MenuObjects::loadImages(const View &view) {
+    /* The game has little memory for images, so only the panel that shows them gets those of the player. */
+    const bool hasCategories = view.theme.style == static_cast<int32_t>(MenuStyle::Categories);
+    const bool hasArt = art_.load(hasCategories ? Art{} : view.art);
+    const bool hasCategoriesArt = categoriesArt_.load(hasCategories ? view.art : Art{});
     blur_.poll();
     return hasArt && hasCategoriesArt && blur_.isLoaded();
 }
@@ -933,7 +938,7 @@ void renderMenu(const void *holder) {
     renderFeatures();
     /* The game clears its GFx display list every frame, so everything is set again on every render,
      * not only when it changes. Otherwise it flashes for a single frame and disappears. */
-    const bool loaded = objects.loadImages();
+    const bool loaded = objects.loadImages(view);
     if (loaded) {
         lastRender.store(frameNumber());
         if (!complete.exchange(true)) {

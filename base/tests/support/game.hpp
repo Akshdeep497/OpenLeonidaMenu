@@ -19,11 +19,11 @@ class FakeMovie;
 
 namespace test {
 
-/* Starts over with the given text in settings.ini, and runs until the menu can be shown. */
-void start(const char *settings = nullptr);
+/* Starts over with the given text in settings.ini and themes of the player, and runs until the menu can be shown. */
+void start(const char *settings = nullptr, List<const OwnTheme> themes = {});
 
 /* The same without a HUD, for tests that render one themselves. */
-void startWithoutHud(const char *settings = nullptr);
+void startWithoutHud(const char *settings = nullptr, List<const OwnTheme> themes = {});
 
 /* One game frame: the controller, the tick, then the render of the HUD. Returns the buttons hidden
  * from the game. */
