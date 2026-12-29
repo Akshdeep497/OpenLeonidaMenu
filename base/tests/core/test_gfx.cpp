@@ -370,6 +370,28 @@ TEST(aSubmenuCanShowWhatIsChosenOnItsPage) {
     CHECK(shows(">Fox</font>"));
 }
 
+TEST(aRowIsDisabledWhileAnotherTakesItsPlace) {
+    static bool isRandom = true;
+    static bool isUsed = false;
+    static constexpr Page inner = {.title = "Inner"};
+    static constexpr Item items[] = {
+        Submenu("Model", inner).shows([](TextWriter &out) { out.append("Fox"); }).disabledWhile(isRandom),
+        Toggle("Used", isUsed).disabledWhile(isRandom),
+    };
+    static constexpr Page page = {.title = "Guards", .items = items};
+    test::startWithoutHud();
+    show(page);
+    CHECK(shownRow(0).disabled);
+    CHECK_EQUAL(shownRow(0).control, Control::None);
+    CHECK_EQUAL(std::string(shownRow(0).value), "Fox");
+    CHECK(shownRow(1).disabled);
+    isRandom = false;
+    show(page);
+    CHECK(!shownRow(0).disabled);
+    CHECK_EQUAL(shownRow(0).control, Control::Submenu);
+    CHECK(!shownRow(1).disabled);
+}
+
 TEST(aChoiceShowsItsPositionWhenThereIsRoom) {
     static const char *const names[] = {"Clear", "Rain", nullptr};
     static int32_t choice = 1;

@@ -209,6 +209,14 @@ class Item {
         return item;
     }
 
+    /* Disables the item while this switch is on, for one that would do nothing then. That is for the menu only: a
+     * search, a hotkey and other programs still reach it. */
+    [[nodiscard]] constexpr Item disabledWhile(const bool &isOn) const {
+        Item item = *this;
+        item.disabledWhile_ = &isOn;
+        return item;
+    }
+
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
     /* What about() got, or nullptr. */
@@ -242,6 +250,12 @@ class Item {
 
     /* False for one that the running game version has no offsets for. */
     [[nodiscard]] bool isAvailable() const { return areKnown(needs_); }
+
+    /* Whether the switch that disabledWhile() got is on. */
+    [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
+
+    /* Whether the player can use it in the menu now. */
+    [[nodiscard]] bool isUsable() const { return isAvailable() && !isDisabled(); }
 
     /* What it holds, for the kinds that have it. */
     [[nodiscard]] constexpr const ItemFunction &action() const { return action_; }
@@ -280,6 +294,7 @@ class Item {
     ItemFunction onConfirm_;
     const void *context_ = nullptr;
     const OffsetId *needs_ = nullptr;
+    const bool *disabledWhile_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;

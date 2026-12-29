@@ -84,6 +84,7 @@ features show up by themselves.
 | `value` | What it is set to, or the text of an `info`. A `page` only has one when its row shows a text, such as what is chosen there |
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
+| `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. Left out otherwise |
 | `decimals` | How many digits to show after the point |
 | `picture` | The name of its picture, such as `"0x1b9c4d02"`. Only on rows that have one |
 | `color` | The color that the row stands for now, such as `"#1E5BFF"`. Only on rows that have one |
