@@ -74,6 +74,7 @@ struct State {
     int32_t helpCalls = 0;
     void (*onHelp)() = nullptr;
 
+    Stick leftStick;
     Stick rightStick; /* as the player holds it */
     Stick seenStick;  /* what the game got to see of it in the last frame */
 
