@@ -61,7 +61,7 @@ new one.
 
 ## How a row is found again
 
-By the names of the rows that lead to it, such as `self_menu/god_mode`. [Other programs](../HTTP_API.md#how-rows-are-found)
+By the names of the rows that lead to it, such as `player/god_mode`. [Other programs](../HTTP_API.md#how-rows-are-found)
 use the same ones. A row that got another label or moved to another page is gone, unless it keeps its name with
 `Item::id`. The menu takes such a row off everything when it starts, and the player can add it again.
 
@@ -71,9 +71,9 @@ Call these from the `init` of a feature of yours:
 
 ```cpp
 void init() {
-    constexpr const char *rows[] = {"self_menu/god_mode", "self_menu/full_heal"};
+    constexpr const char *rows[] = {"player/god_mode", "player/full_heal"};
     startQuickAccessWith(rows); /* only the first time, so that rows the player took off stay away */
-    offerHotkey(buttons::padUp, "self_menu/god_mode"); /* only when the button is free */
+    offerHotkey(buttons::padUp, "player/god_mode"); /* only when the button is free */
 }
 ```
 

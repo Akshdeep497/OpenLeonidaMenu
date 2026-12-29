@@ -3,13 +3,13 @@
 Phone apps, web pages, scripts and payloads on the console can read and use the whole menu over HTTP, with JSON. It works
 in every fork, and new pages and rows are there by themselves.
 
-The player has to switch it on first: *Settings Menu > Allow external apps (HTTP API)*. Then the menu listens on port 8114, for the
+The player has to switch it on first: *Allow external apps (HTTP API)*, in the settings. Then the menu listens on port 8114, for the
 whole local network and for programs on the console, which use `127.0.0.1`. There is no code to type in.
 
 ```sh
 curl http://<console>:8114/v1/info
 curl "http://<console>:8114/v1/page?path=settings_menu"
-curl -d '{"path": "self_menu", "row": "god_mode", "value": true}' http://<console>:8114/v1/set
+curl -d '{"path": "player", "row": "god_mode", "value": true}' http://<console>:8114/v1/set
 curl -N http://<console>:8114/v1/events
 ```
 
@@ -63,14 +63,14 @@ curl -N http://<console>:8114/v1/events
     {"button": "cross", "does": "Open"}, {"button": "circle", "does": "Close"}, {"button": "r3", "does": "Search"},
     {"button": "l1"}, {"button": "r1"}
   ],
-  "path": "self_menu",
-  "title": "Self Menu",
+  "path": "player",
+  "title": "Player",
   "selected": "god_mode",
   "rows": [
     {"id": "god_mode", "kind": "toggle", "label": "God mode", "about": "Nothing can hurt you", "value": true},
     {"id": "speed", "kind": "number", "label": "Speed", "value": 3, "min": 0, "max": 10, "step": 1, "decimals": 0, "unit": "x"},
     {"id": "style", "kind": "choice", "label": "Style", "value": 1, "names": ["Normal", "Fast"]},
-    {"id": "health_body", "kind": "page", "label": "Health & body", "path": "self_menu/health_body"}
+    {"id": "health_needs", "kind": "page", "label": "Health & needs", "path": "player/health_needs"}
   ]
 }
 ```
@@ -119,7 +119,7 @@ Server-Sent Events, a web standard.
 
 ```
 event: value
-data: {"path": "self_menu", "row": "god_mode", "label": "God mode", "value": true}
+data: {"path": "player", "row": "god_mode", "label": "God mode", "value": true}
 
 ```
 
@@ -161,7 +161,7 @@ A browser connects again by itself. Other programs have to do that themselves.
 ## Using a row
 
 ```json
-{"path": "self_menu", "row": "god_mode", "value": true}
+{"path": "player", "row": "god_mode", "value": true}
 {"x": -1200.5, "y": 700, "z": 30.25}
 ```
 
@@ -182,25 +182,25 @@ program sends the press again when the user agrees.
 ```json
 {
   "quick_access": [
-    {"path": "self_menu", "row": "god_mode", "kind": "toggle", "label": "God mode", "value": true}
+    {"path": "player", "row": "god_mode", "kind": "toggle", "label": "God mode", "value": true}
   ],
   "wheel": [
-    {"path": "self_menu", "row": "full_heal", "kind": "action", "label": "Full heal", "wheelPage": 1}
+    {"path": "player", "row": "full_heal", "kind": "action", "label": "Full heal", "wheelPage": 1}
   ],
   "hotkeys": [
-    {"button": "up", "path": "self_menu", "row": "full_heal", "kind": "action", "label": "Full heal"},
+    {"button": "up", "path": "player", "row": "full_heal", "kind": "action", "label": "Full heal"},
     {"button": "down"}
   ],
-  "pins": [{"path": "self_menu", "row": "old_row", "gone": true}]
+  "pins": [{"path": "player", "row": "old_row", "gone": true}]
 }
 ```
 
 `path` and `row` work in every other request too. `gone` is `true` for a row that the menu no longer has.
 
 ```json
-{"list": "wheel", "path": "self_menu", "row": "god_mode", "place": 0}
-{"list": "wheel", "path": "self_menu", "row": "god_mode", "wheelPage": 2}
-{"list": "hotkeys", "path": "self_menu", "row": "god_mode", "button": "up"}
+{"list": "wheel", "path": "player", "row": "god_mode", "place": 0}
+{"list": "wheel", "path": "player", "row": "god_mode", "wheelPage": 2}
+{"list": "hotkeys", "path": "player", "row": "god_mode", "button": "up"}
 ```
 
 - `place` counts from 0. Without it, a new row comes last. With it, a row that is there already moves.
@@ -244,7 +244,7 @@ a count does not matter.
 | Label | ID |
 |---|---|
 | God mode | `god_mode` |
-| Health & body | `health_body` |
+| Health & needs | `health_needs` |
 | Warn below (%, 0 = never) | `warn_below` |
 | Spoilers (12) | `spoilers` |
 

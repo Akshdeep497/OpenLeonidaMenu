@@ -21,7 +21,7 @@ extern const Feature quickAccessFeature;
 extern Page quickAccessPage;
 
 /* What is on it until the player changes that. Call it from a feature's `init` with their paths, such as
- * "self_menu/god_mode", which are the names of the rows: see Item::id. */
+ * "player/god_mode", which are the names of the rows: see Item::id. */
 void startQuickAccessWith(List<const char *const> first);
 
 /* Rows that the player uses while the menu is closed, with R3 and R1 held and one more button. */

@@ -4,7 +4,7 @@
 #include "ol/text.hpp"
 
 /*
- * Where a row is in the menu: the names of the rows that lead to it and its own, such as `self_menu/god_mode`. See
+ * Where a row is in the menu: the names of the rows that lead to it and its own, such as `player/god_mode`. See
  * row_id.hpp for the names. It stays the same when rows are added or moved, and in every language.
  */
 
