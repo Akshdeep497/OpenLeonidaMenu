@@ -40,6 +40,25 @@ The page needs the same rows each time. One without `opened` has them. One with 
 
 Without either, as for people nearby, the player is told that its rows cannot be added.
 
+## A row for what is chosen now
+
+Some rows use what is chosen on their page, such as "Wear outfit" for the outfit of the slot above it. On the wheel it
+would wear another one whenever the player chooses another slot. Give each slot a row of its own, on a page with
+`hasFixedRows`, and tell with `addedAs` which one the player gets:
+
+```cpp
+int32_t slot;
+
+void writeSlotRow(TextWriter &out) {
+    out.append("all_outfits/slot_", slot);
+}
+
+const Item wearItem = Action("Wear outfit", [] { showHelp("Dressed."); }).addedAs(writeSlotRow);
+```
+
+The label of a row on such a page may change, such as when the player names the slot. The wheel and the others show the
+new one. Whoever added "Wear outfit" itself before keeps it, and can still take it off.
+
 ## How a row is found again
 
 By the names of the rows that lead to it, such as `self_menu/god_mode`. [Other programs](../HTTP_API.md#how-rows-are-found)

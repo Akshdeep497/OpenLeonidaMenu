@@ -29,6 +29,9 @@ bool (*onStop)();
 void (*onLeaveHud)();
 bool plainSwitch;
 uint64_t car;
+int32_t slot;
+const char *slotNames[2] = {"", ""};
+int32_t usedSlot;
 
 namespace {
 
@@ -128,6 +131,36 @@ Page harborPage = {
 
 constexpr Page nearbyPage = {.title = "Nearby", .items = innerItems, .opened = [](const Page & /*page*/) {}};
 
+constexpr IntRange slotRange = {.min = 1, .max = 2, .step = 1, .initial = 1};
+char slotLabels[2][16];
+void useSlot(const Item &item) {
+    usedSlot = item.context<int32_t>();
+}
+constexpr int32_t slotNumbers[] = {1, 2};
+constexpr Item allSlotItems[] = {
+    Action(slotLabels[0], useSlot).with(&slotNumbers[0]).id("slot_1"),
+    Action(slotLabels[1], useSlot).with(&slotNumbers[1]).id("slot_2"),
+};
+constexpr Page allSlotsPage = {
+    .title = "All slots",
+    .items = allSlotItems,
+    .opened =
+        [](const Page & /*page*/) {
+            for (int32_t i = 0; i < count(slotLabels); i++) {
+                TextWriter(slotLabels[i]).append(slotNames[i]);
+            }
+        },
+    .hasFixedRows = true,
+};
+constexpr Item slotItems[] = {
+    Number("Slot", slot, slotRange),
+    Action("Use the slot", [] { usedSlot = slot; }).addedAs([](TextWriter &out) {
+        out.append("all_slots/slot_", slot);
+    }),
+    Submenu("All slots", allSlotsPage),
+};
+constexpr Page slotsPage = {.title = "Slots", .items = slotItems};
+
 constexpr Item mainItems[] = {
     Submenu("Inner", innerPage),
     Number("Scale", config.theme.scale, layout::scale, "%"),
@@ -138,6 +171,7 @@ constexpr Item mainItems[] = {
     Submenu("Garage", garagePage),
     Submenu("Harbor", harborPage),
     Submenu("Nearby", nearbyPage),
+    Submenu("Slots", slotsPage),
 };
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 

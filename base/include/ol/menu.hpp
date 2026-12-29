@@ -159,6 +159,15 @@ class Item {
         return item;
     }
 
+    /* For an item that uses what is chosen on its page, such as a slot. The player who adds it to something (see
+     * shortcuts.hpp) gets another one in its place, which stays with what is chosen now. `write` writes the way there
+     * from the item's page, such as "all_slots/slot_3". */
+    [[nodiscard]] constexpr Item addedAs(WriteText write) const {
+        Item item = *this;
+        item.addedAs_ = write;
+        return item;
+    }
+
     /* Something for the item's own functions, which get it back with context<T>(). */
     [[nodiscard]] constexpr Item with(const void *context) const {
         Item item = *this;
@@ -183,6 +192,9 @@ class Item {
 
     /* What foundBy() got, or nullptr. */
     [[nodiscard]] constexpr const char *searchWords() const { return searchWords_; }
+
+    /* What addedAs() got, or nullptr. */
+    [[nodiscard]] constexpr WriteText addedItem() const { return addedAs_; }
 
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
     [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
@@ -221,6 +233,7 @@ class Item {
     const char *explanation_ = nullptr;
     const char *id_ = nullptr;
     const char *searchWords_ = nullptr;
+    WriteText addedAs_ = nullptr;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     Icon icon_;

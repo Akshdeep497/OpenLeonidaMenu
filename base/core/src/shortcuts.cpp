@@ -24,6 +24,9 @@ void RowCopy::update(const RowPath &from) {
         if (looksUp) {
             openUnseen(*looksUp);
         }
+        if (own.item && !sameText(label, own.item->label())) {
+            TextWriter(label).append(own.item->label()); /* such as the name of a slot */
+        }
         return;
     }
     path = from;
@@ -110,6 +113,30 @@ void changeList(RowPaths &paths, bool isOn, const char *full) {
     } else if (!paths.add(added)) {
         showNotice(full);
     }
+}
+
+bool isAddedSomewhere(const RowPath &path) {
+    return quickAccessPaths().find(path) >= 0 || pinnedPaths().find(path) >= 0 || findHotkey(path) >= 0 ||
+           wheelRows.find(path);
+}
+
+/* Some rows have another one added in their place. One that was added itself stays, so that it can be taken off. */
+OpenedRow openAddedRow() {
+    const OpenedRow row = openRow(added);
+    const Item::WriteText writeWay = row ? row.item->addedItem() : nullptr;
+    if (!writeWay || isAddedSomewhere(added)) {
+        return row;
+    }
+    char way[RowPath::capacity];
+    TextWriter out(way);
+    writeWay(out);
+    const RowPath path = added.parent().with(way);
+    const OpenedRow other = openRow(path);
+    if (!other || !other.on.isSteady) {
+        return openRow(added);
+    }
+    added = path;
+    return other;
 }
 
 void showsHotkey(TextWriter &out) {
@@ -200,7 +227,7 @@ void showAddTo(Navigation &navigation) {
     {
         const ShownRows shown(navigation);
         added = navigation.selectedPath();
-        const OpenedRow row = openRow(added);
+        const OpenedRow row = openAddedRow();
         if (!row) {
             /* One on quick access that the menu no longer has can still be taken off. */
             if (const int32_t place = quickAccessPaths().find(added); added && place >= 0) {

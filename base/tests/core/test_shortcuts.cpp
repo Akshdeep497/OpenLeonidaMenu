@@ -9,6 +9,7 @@
 #include "core/pins.hpp"
 #include "core/shortcuts.hpp"
 #include "core/wheel.hpp"
+#include "core/wheel_rows.hpp"
 
 #include <string>
 #include <string_view>
@@ -355,4 +356,103 @@ TEST(aSliderFitsQuickAccessOnly) {
     test::frame();
     CHECK(test::shows(">Add to: Speed<"));
     CHECK(test::shows(">Not for a number<"));
+}
+
+/* --- Rows for what is chosen ------------------------------------------------------------------ */
+
+namespace {
+
+/* Two slots with names, of which the first one is chosen. */
+class Slots : public Shortcuts {
+  public:
+    explicit Slots(const char *settings = "") : Shortcuts(settings) {
+        test::slot = 1;
+        test::slotNames[0] = "Blue";
+        test::slotNames[1] = "Red";
+        test::usedSlot = 0;
+    }
+};
+
+const RowPath blueSlot("slots/all_slots/slot_1");
+
+} // namespace
+
+TEST(aRowForAChosenSlotStaysWithThatSlot) {
+    const Slots slots;
+    openAddTo({"Slots", "Use the slot"});
+    CHECK(test::shows(">Add to: Blue<"));
+    CHECK(test::choose("Quick access"));
+    CHECK(test::choose("Pin to top of All slots"));
+    CHECK(test::choose("Hotkey"));
+    CHECK(test::choose("Square"));
+    CHECK(test::choose("Quick wheel"));
+    test::press(buttons::cross);
+    CHECK_EQUAL(quickAccessPaths().at(0), blueSlot);
+    CHECK_EQUAL(pinnedPaths().at(0), blueSlot);
+    CHECK(findHotkey(blueSlot) >= 0);
+    CHECK_EQUAL(wheelRows.on(0).at(0), blueSlot);
+    goToFirstPage();
+    test::press(test::openCombo);
+
+    test::slot = 2; /* whatever is chosen later */
+    pressHotkey(buttons::square);
+    CHECK_EQUAL(test::usedSlot, 1);
+    test::usedSlot = 0;
+    test::frame(buttons::r3);
+    test::frame(buttons::r3 | buttons::padLeft);
+    CHECK(test::shows(">Blue<"));
+    test::frame(buttons::padLeft, {.x = 0, .y = -128});
+    test::frame();
+    CHECK_EQUAL(test::usedSlot, 1);
+    test::usedSlot = 0;
+    test::openMenu();
+    CHECK(test::choose("Quick access"));
+    CHECK(test::choose("Blue"));
+    CHECK_EQUAL(test::usedSlot, 1);
+    goToFirstPage();
+    CHECK(test::choose("Slots"));
+    CHECK(test::choose("Use the slot"));
+    CHECK_EQUAL(test::usedSlot, 2);
+}
+
+TEST(aRowElsewhereFollowsTheNameOfItsSlot) {
+    const Slots slots("quick_access=slots/all_slots/slot_1\nquick_wheel_rows=slots/all_slots/slot_1\n"
+                      "hotkey_r1_up=slots/all_slots/slot_1\n");
+    const auto open = [] {
+        test::frame(buttons::r3);
+        test::frame(buttons::r3 | buttons::padLeft);
+    };
+    open();
+    CHECK(test::shows(">Blue<"));
+    test::frame(buttons::padLeft | buttons::circle);
+    test::frame();
+    test::slotNames[0] = "Green";
+    open();
+    CHECK(test::shows(">Green<"));
+    CHECK(!test::shows(">Blue<"));
+    test::frame(buttons::padLeft | buttons::circle);
+    test::frame();
+    for (const char *name : {"Pink", "Grey"}) {
+        test::slotNames[0] = name;
+        for (const char *page : {"Quick access", "Hotkeys"}) {
+            test::openMenu();
+            goToFirstPage();
+            CHECK(test::choose(page));
+            test::frame();
+            CHECK(test::shows(name));
+            goToFirstPage();
+            test::press(test::openCombo);
+        }
+    }
+}
+
+TEST(aRowForTheChosenSlotFromBeforeStaysAndComesOff) {
+    const Slots slots("quick_access=slots/use_the_slot\n");
+    openAddTo({"Quick access", "Use the slot"});
+    CHECK(test::shows(">Add to: Use the slot<"));
+    CHECK(test::choose("Quick access"));
+    CHECK_EQUAL(quickAccessPaths().size(), 0);
+    goToFirstPage();
+    openAddTo({"Slots", "Use the slot"});
+    CHECK(test::shows(">Add to: Blue<"));
 }
