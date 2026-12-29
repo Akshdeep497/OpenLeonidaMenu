@@ -23,6 +23,7 @@ row that it can reset, nor Triangle in a menu where rows can be [added to someth
 either. The game keeps the sticks and all other buttons.
 
 `hideWhileHeld(buttons::r3, buttons::padUp)` keeps a button of your own from the game while another one is held.
+`hideButtons(buttons::l1 | buttons::r1)` keeps buttons from the game in this frame, such as while they fly something.
 `slowRightStick(0.5F)` lets the game see the right stick moved half as far in this frame, such as near something that
 the player wants to look at. Small movements stay as they are. `pretendRightStick({.x = 60})` lets the game see the
 stick there in this frame, wherever the player holds it.

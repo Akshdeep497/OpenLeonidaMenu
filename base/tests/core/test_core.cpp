@@ -106,6 +106,36 @@ TEST(hidesAButtonWhileAnotherIsHeld) {
     CHECK_EQUAL(test::frame(buttons::r3 | buttons::padUp), 0);
 }
 
+TEST(aFeatureKeepsItsButtonsFromTheGame) {
+    test::start();
+    test::onFrame = [] {
+        hideButtons(buttons::l1);
+        hideButtons(buttons::r1);
+    };
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::l1 | buttons::r1 | buttons::r2), buttons::l1 | buttons::r1);
+    CHECK(padInput().isHeld(buttons::l1));
+
+    test::onFrame = nullptr;
+    test::frame(buttons::l1);
+    CHECK_EQUAL(test::frame(buttons::l1), buttons::l1); /* until it is released */
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::l1), 0);
+}
+
+TEST(theGameGetsItsButtonsBackWithoutFrames) {
+    test::start();
+    test::onFrame = [] { hideButtons(buttons::l1); };
+    test::frame();
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) {
+        answer = ol_core_pad(0, 0, 0, 0, 0);
+    }
+    answer = ol_core_pad(buttons::l1, 0, 0, 0, 0);
+    CHECK_EQUAL(answer.hidden, 0);
+    test::onFrame = nullptr;
+}
+
 TEST(savesChangesOnClose) {
     test::start("max_options=6\n");
     test::openMenu();
