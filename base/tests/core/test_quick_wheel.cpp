@@ -10,8 +10,13 @@
 #include "core/notice.hpp"
 #include "core/page_tree.hpp"
 #include "core/wheel.hpp"
+#include "core/wheel_rows.hpp"
 
+#include <algorithm>
+#include <random>
+#include <string>
 #include <string_view>
+#include <vector>
 
 using namespace ol;
 
@@ -75,6 +80,19 @@ class Wheel {
         test::frame();
     }
 };
+
+/* Settings with so many pages full of rows. None of them is in the menu. */
+std::string fullPages(int32_t count) {
+    std::string settings;
+    for (int32_t page = 1; page <= count; page++) {
+        settings += page == 1 ? "quick_wheel_rows=" : "quick_wheel_rows_" + std::to_string(page) + "=";
+        for (int32_t row = 1; row <= mostSlices; row++) {
+            settings += (row == 1 ? "row_" : "|row_") + std::to_string(page) + "_" + std::to_string(row);
+        }
+        settings += "\n";
+    }
+    return settings;
+}
 
 /* Whether the menu shows a message with this in it. */
 bool says(std::string_view text) {
@@ -322,7 +340,7 @@ TEST(theHintTellsWhatCanBeAdded) {
     CHECK_EQUAL(test::frame(buttons::triangle) & buttons::triangle, buttons::triangle);
     test::frames(2);
     CHECK(test::shows(">Add to: Flag<"));
-    CHECK(test::shows(">Off, 0 of 8 used<"));
+    CHECK(test::shows(">Off, 0 of 40 used<"));
     CHECK(!test::shows(">Hotkey<")); /* this menu only has the wheel */
     test::press(buttons::circle);
     CHECK(test::select("Speed"));
@@ -366,7 +384,7 @@ TEST(theRowsOfTheWheelCanBeArranged) {
     test::openMenu();
     CHECK(test::choose("Wheel"));
     test::frame();
-    CHECK(test::shows(">2 of 8<"));
+    CHECK(test::shows(">2 of 40<"));
     CHECK(test::choose("Arrange the wheel"));
     test::frame();
     CHECK(test::shows(">Left / Right: move it<"));
@@ -375,20 +393,20 @@ TEST(theRowsOfTheWheelCanBeArranged) {
     CHECK(!seesRightStick());
 
     test::press(buttons::padRight); /* the first one becomes the second */
-    CHECK_EQUAL(wheelPaths().at(0), RowPath("inner"));
-    CHECK_EQUAL(wheelPaths().at(1), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner"));
+    CHECK_EQUAL(wheelRows.on(0).at(1), RowPath("inner/flag"));
     test::press(buttons::padRight); /* and goes on at the top */
-    CHECK_EQUAL(wheelPaths().at(0), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner/flag"));
     test::press(buttons::padDown); /* the other one */
     test::press(buttons::square);
-    CHECK_EQUAL(wheelPaths().size(), 1);
+    CHECK_EQUAL(wheelRows.on(0).size(), 1);
     CHECK(isArrangingWheel());
     test::press(buttons::square);
-    CHECK_EQUAL(wheelPaths().size(), 0);
+    CHECK_EQUAL(wheelRows.on(0).size(), 0);
     CHECK(!isArrangingWheel());
     CHECK(isMenuOpen());
     test::frame();
-    CHECK(test::shows(">0 of 8<"));
+    CHECK(test::shows(">0 of 40<"));
     CHECK(test::choose("Arrange the wheel"));
     CHECK(says("The wheel is empty"));
 }
@@ -407,26 +425,31 @@ TEST(arrangingEndsWithTheMenu) {
 }
 
 TEST(aRowTakesThePlaceOfAnotherOnAFullWheel) {
-    const char *const rows = "quick_wheel_rows=inner|pictures|wheel|quick_access|hotkeys|garage|harbor|nearby\n";
-    const Wheel wheel(rows);
+    const Wheel wheel(fullPages(5).c_str());
     test::openMenu();
     CHECK(test::choose("Inner"));
     test::press(buttons::triangle);
     test::frame();
-    CHECK(test::shows(">Off, 8 of 8 used<"));
+    CHECK(test::shows(">Off, 40 of 40 used<"));
     CHECK(test::choose("Quick wheel"));
     test::frame();
     CHECK(test::shows(">Full: choose a place for<"));
+    CHECK(test::shows(">L1 / R1: page 1<"));
     test::press(buttons::cross); /* none is chosen yet */
-    CHECK_EQUAL(wheelPaths().find(RowPath("inner/flag")), RowPaths::none);
+    CHECK(!wheelRows.find(RowPath("inner/flag")));
+    test::press(buttons::r1);
+    CHECK(test::shows(">L1 / R1: page 2<"));
+    test::press(buttons::cross); /* nor on the other page */
+    CHECK(!wheelRows.find(RowPath("inner/flag")));
     test::press(buttons::padDown);
     test::press(buttons::padDown);
     CHECK(test::shows(">Cross: put here<"));
     test::press(buttons::cross);
-    CHECK_EQUAL(wheelPaths().at(1), RowPath("inner/flag"));
-    CHECK_EQUAL(wheelPaths().size(), 8);
-    CHECK_EQUAL(wheelPaths().find(RowPath("pictures")), RowPaths::none);
+    CHECK_EQUAL(wheelRows.on(1).at(1), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.size(), 40);
+    CHECK(!wheelRows.find(RowPath("row_2_2")));
     CHECK(test::shows(">Left / Right: move it<"));
+    CHECK(test::shows(">Flag<"));
     test::press(buttons::circle);
     CHECK(!isArrangingWheel());
 }
@@ -444,7 +467,7 @@ TEST(aRowThatIsGoneHasNoSlice) {
     test::frame();
     CHECK(test::shows("gone (gone)"));
     test::press(buttons::square);
-    CHECK_EQUAL(wheelPaths().size(), 1);
+    CHECK_EQUAL(wheelRows.on(0).size(), 1);
 }
 
 TEST(aWheelFromAnOlderVersionKeepsItsRows) {
@@ -460,8 +483,8 @@ TEST(aWheelFromAnOlderVersionKeepsItsRows) {
     const RowKey key = keyOf(page, page.items[0]);
     const std::string saved = textOf(key.page) + textOf(key.row) + "000001000001" + std::string(72, '0');
     const Wheel wheel(("quick_wheel=" + saved + "\n").c_str());
-    CHECK_EQUAL(wheelPaths().size(), 1);
-    CHECK_EQUAL(wheelPaths().at(0), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(0).size(), 1);
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner/flag"));
 }
 
 TEST(aRowFromASearchGoesOnTheWheel) {
@@ -473,7 +496,7 @@ TEST(aRowFromASearchGoesOnTheWheel) {
     test::press(buttons::triangle);
     CHECK(test::choose("Quick wheel"));
     test::press(buttons::cross);
-    CHECK_EQUAL(wheelPaths().at(0), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner/flag"));
     test::press(test::openCombo);
     Wheel::open();
     Wheel::pointAndLetGo(up);
@@ -500,6 +523,230 @@ TEST(aMenuWithoutTheWheelKeepsTheButtons) {
     test::frame();
     test::openMenu();
     CHECK_EQUAL(test::frame(buttons::triangle) & buttons::triangle, 0U);
+}
+
+/* --- Pages ----------------------------------------------------------------------------------- */
+
+namespace {
+
+const char *const twoPages = "quick_wheel_rows=inner/flag|garage/slow/truck\nquick_wheel_rows_3=harbor/small/canoe\n";
+
+} // namespace
+
+TEST(theWheelHasPages) {
+    const Wheel wheel(twoPages);
+    test::car = 0;
+    Wheel::open();
+    CHECK(test::shows(">L1 / R1: page 1<"));
+    CHECK(test::shows(">Truck<"));
+    test::frame(left | buttons::r1); /* skips the empty one */
+    test::frame(left);
+    CHECK(test::shows(">L1 / R1: page 3<"));
+    CHECK(test::shows(">Canoe<"));
+    CHECK(!test::shows(">Truck<"));
+    test::frame(left | buttons::r1); /* on to the first one */
+    test::frame(left);
+    CHECK(test::shows(">L1 / R1: page 1<"));
+    test::frame(left | buttons::l1); /* and back */
+    Wheel::pointAndLetGo(up);
+    CHECK_EQUAL(test::car, 1031U);
+
+    /* It opens where it was. */
+    Wheel::open();
+    CHECK(test::shows(">Canoe<"));
+}
+
+TEST(nothingIsChosenOnAnotherPage) {
+    const Wheel wheel(twoPages);
+    test::car = 0;
+    Wheel::open();
+    test::frame(left, down);
+    CHECK(test::shows(">Let go to use it<"));
+    test::frame(left | buttons::r1);
+    test::frame(left);
+    CHECK(test::shows(">Point with the right stick<"));
+    test::frame();
+    CHECK(!isQuickWheelOpen());
+    CHECK_EQUAL(test::car, 0U);
+
+    /* A stick that is still tilted chooses there. */
+    Wheel::open();
+    test::frame(left | buttons::r1, down);
+    test::frame(left, down);
+    CHECK(test::shows(">Truck<"));
+    test::frame();
+    CHECK_EQUAL(test::car, 22U);
+}
+
+TEST(lettingGoCountsForThePageThatWasShown) {
+    const Wheel wheel(twoPages);
+    test::car = 0;
+    Wheel::open();
+    test::frame(left, down);
+    test::frame(buttons::r1);
+    CHECK(!isQuickWheelOpen());
+    CHECK_EQUAL(test::car, 22U);
+}
+
+TEST(theGameDoesNotSeeTheButtonsForThePages) {
+    const Wheel wheel(twoPages);
+    constexpr uint32_t both = buttons::l1 | buttons::r1;
+    CHECK_EQUAL(test::frame(both) & both, 0U);
+    test::frame();
+    Wheel::open();
+    CHECK_EQUAL(test::frame(left | buttons::r1) & buttons::r1, buttons::r1);
+    CHECK(!padInput().isHeld(buttons::r1));
+    CHECK(!padInput().isPressed(buttons::r1));
+    CHECK_EQUAL(test::frame(left | buttons::l1) & buttons::l1, buttons::l1);
+    CHECK(!padInput().isPressed(buttons::l1));
+
+    /* One that is still held when the wheel closes stays hidden until it is let go of. */
+    test::frame(left | buttons::circle | buttons::r1);
+    CHECK(!isQuickWheelOpen());
+    CHECK_EQUAL(test::frame(buttons::r1) & both, buttons::r1);
+    CHECK(!padInput().isHeld(buttons::r1));
+    test::frame();
+    CHECK_EQUAL(test::frame(buttons::r1) & both, 0U);
+    CHECK(padInput().isPressed(buttons::r1));
+}
+
+TEST(aSinglePageHasNoNumber) {
+    const Wheel wheel("quick_wheel_rows=inner/flag\nquick_wheel_rows_2=inner/gone\n");
+    Wheel::open();
+    CHECK(!test::shows("L1 / R1"));
+    test::frame(left, up);
+    test::frame(left | buttons::r1); /* there is nowhere to go, so the choice stays */
+    test::frame(left);
+    CHECK(test::shows(">Let go to switch it off<"));
+    test::frame(left | buttons::circle);
+    test::frame();
+    CHECK(test::flag);
+}
+
+TEST(theWheelOpensOnAPageWithRows) {
+    const Wheel wheel("quick_wheel_rows=inner/gone\nquick_wheel_rows_4=inner/flag\n");
+    Wheel::open();
+    CHECK(test::shows(">Flag<"));
+    Wheel::pointAndLetGo(up);
+    CHECK(!test::flag);
+}
+
+TEST(aNewRowGoesToTheNextPageWithRoom) {
+    const Wheel wheel(fullPages(2).c_str());
+    Wheel::add("Flag");
+    CHECK_EQUAL(wheelRows.on(2).at(0), RowPath("inner/flag"));
+    CHECK(test::game.saved.find("quick_wheel_rows_3=inner/flag\n") != std::string::npos);
+    CHECK(test::game.saved.find("quick_wheel_rows=row_1_1|row_1_2|") != std::string::npos);
+
+    /* That page was shown last. */
+    Wheel::add("Inner", false);
+    CHECK_EQUAL(wheelRows.on(2).at(1), RowPath("inner"));
+}
+
+TEST(aNewRowGoesToTheShownPage) {
+    const Wheel wheel("quick_wheel_rows=inner\n");
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    CHECK(test::choose("Arrange the wheel"));
+    test::press(buttons::l1);
+    CHECK(test::shows(">Nothing on this page<"));
+    CHECK(test::shows(">L1 / R1: page 5<"));
+    for (const uint32_t button : {buttons::padDown, buttons::padRight, buttons::square}) {
+        test::press(button);
+    }
+    test::frame(0, up);
+    CHECK(isArrangingWheel());
+    test::press(buttons::cross);
+    CHECK(!isArrangingWheel());
+    test::press(test::openCombo);
+    test::openMenu();
+    test::press(buttons::circle);
+    test::press(test::openCombo);
+    Wheel::add("Flag");
+    CHECK_EQUAL(wheelRows.on(4).at(0), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(0).size(), 1);
+}
+
+TEST(rowsAreArrangedOnEveryPage) {
+    const Wheel wheel("quick_wheel_rows=inner\nquick_wheel_rows_2=inner/flag|garage/slow/truck|harbor/small/canoe\n");
+    test::openMenu();
+    CHECK(test::choose("Wheel"));
+    test::frame();
+    CHECK(test::shows(">4 of 40<"));
+    CHECK(test::choose("Arrange the wheel"));
+    CHECK_EQUAL(test::frame(buttons::r1) & buttons::r1, buttons::r1);
+    test::frame();
+    CHECK(test::shows(">L1 / R1: page 2<"));
+    test::press(buttons::padRight);
+    CHECK_EQUAL(wheelRows.on(1).at(0), RowPath("garage/slow/truck"));
+    CHECK_EQUAL(wheelRows.on(1).at(1), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(1).at(2), RowPath("harbor/small/canoe"));
+    for (int32_t i = 0; i < 3; i++) {
+        test::press(buttons::square);
+    }
+    CHECK_EQUAL(wheelRows.on(1).size(), 0);
+    CHECK(isArrangingWheel()); /* the first page still has a row */
+    CHECK(test::shows(">Nothing on this page<"));
+    test::press(buttons::l1);
+    CHECK(test::shows(">Inner<"));
+    test::press(buttons::square);
+    CHECK_EQUAL(wheelRows.size(), 0);
+    CHECK(!isArrangingWheel());
+}
+
+TEST(aRowKeepsItsPageWhenItIsAddedAgain) {
+    const Wheel wheel("quick_wheel_rows=inner\nquick_wheel_rows_2=garage/slow/truck|inner/flag\n");
+    test::openMenu();
+    CHECK(test::choose("Inner"));
+    test::press(buttons::triangle);
+    test::frame();
+    CHECK(test::shows(">On, 3 of 40 used<"));
+    CHECK(test::choose("Quick wheel"));
+    test::frame();
+    CHECK(test::shows(">L1 / R1: page 2<"));
+    test::press(buttons::square); /* it is chosen at once */
+    CHECK(!wheelRows.find(RowPath("inner/flag")));
+    CHECK_EQUAL(wheelRows.size(), 2);
+}
+
+/* Moves rows as if they were in one list, and compares with one that is. */
+TEST(placesAmongAllPagesAreThoseOfOneList) {
+    const Wheel wheel;
+    const auto nameOf = [](uint32_t number) { return "row_" + std::to_string(number); };
+    std::minstd_rand random(7);
+    for (int32_t round = 0; round < 40; round++) {
+        std::vector<std::string> expected;
+        for (int32_t page = 0; page < wheelPageCount; page++) {
+            while (wheelRows.on(page).size() > 0) {
+                wheelRows.on(page).remove(0);
+            }
+            const uint32_t size = round == 0 ? mostSlices : random() % (mostSlices + 1);
+            for (uint32_t i = 0; i < size; i++) {
+                expected.push_back(nameOf(static_cast<uint32_t>(expected.size())));
+                wheelRows.on(page).add(RowPath(expected.back().c_str()));
+            }
+        }
+        for (int32_t step = 0; step < 60; step++) {
+            const std::string row = nameOf(random() % 50);
+            const uint32_t place = random() % 45;
+            const auto before = std::ranges::find(expected, row);
+            const bool fits = before != expected.end() || expected.size() < size_t{mostOnWheel};
+            CHECK_EQUAL(wheelRows.putAmongAll(RowPath(row.c_str()), static_cast<int32_t>(place)), fits);
+            if (fits) {
+                if (before != expected.end()) {
+                    expected.erase(before);
+                }
+                expected.insert(expected.begin() + std::min<ptrdiff_t>(place, std::ssize(expected)), row);
+            }
+            std::vector<std::string> now;
+            for (int32_t page = 0; page < wheelPageCount; page++) {
+                for (int32_t i = 0; i < wheelRows.on(page).size(); i++) {
+                    now.emplace_back(wheelRows.on(page).at(i).text);
+                }
+            }
+            CHECK(now == expected);
+        }
+    }
 }
 
 /* --- Finding rows ---------------------------------------------------------------------------- */

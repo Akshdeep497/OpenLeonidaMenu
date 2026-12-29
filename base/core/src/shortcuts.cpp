@@ -4,6 +4,7 @@
 #include "core/pins.hpp"
 #include "core/search.hpp"
 #include "core/wheel.hpp"
+#include "core/wheel_rows.hpp"
 
 namespace ol {
 
@@ -127,7 +128,7 @@ void showsWheel(TextWriter &out) {
         out.append(notForNumbers);
         return;
     }
-    out.append(wheelPaths().find(added) >= 0 ? "On" : "Off", ", ", wheelPaths().size(), " of 8 used");
+    out.append(wheelRows.find(added) ? "On" : "Off", ", ", wheelRows.size(), " of ", mostOnWheel, " used");
 }
 
 Item items[4];

@@ -121,12 +121,16 @@ TEST(passesOnWhatChangesTheShortcuts) {
     CHECK_EQUAL(std::string(core.last.list), "wheel");
     CHECK_EQUAL(core.last.hasPlace, 1U);
     CHECK_EQUAL(core.last.place, 2);
+    CHECK_EQUAL(core.last.wheelPage, 0U);
+    core.post("/v1/shortcuts/add", R"({"list":"wheel","path":"self","row":"god_mode","wheelPage":3})");
+    CHECK_EQUAL(core.last.hasPlace, 0U);
+    CHECK_EQUAL(core.last.wheelPage, 3U);
     core.post("/v1/shortcuts/remove", R"({"list":"hotkeys","button":"up"})");
     CHECK(core.last.call == ApiBox::Call::Remove);
     CHECK_EQUAL(std::string(core.last.button), "up");
     core.get("/v1/shortcuts");
     CHECK(core.last.call == ApiBox::Call::Shortcuts);
-    CHECK_EQUAL(core.calls, 3);
+    CHECK_EQUAL(core.calls, 4);
 }
 
 TEST(asksForAPictureByItsName) {
@@ -154,6 +158,8 @@ TEST(refusesARequestThatIsNotComplete) {
         {"/v1/shortcuts/add", R"({"path":"self","row":"a"})"},
         {"/v1/shortcuts/add", R"({"list":"wheel","row":"a","place":-1})"},
         {"/v1/shortcuts/add", R"({"list":"wheel","row":"a","place":"1"})"},
+        {"/v1/shortcuts/add", R"({"list":"wheel","row":"a","wheelPage":0})"},
+        {"/v1/shortcuts/add", R"({"list":"wheel","row":"a","wheelPage":"2"})"},
         {"/v1/shortcuts/remove", R"({"list":"wheel"})"},
         {"/v1/teleport", R"({"x":1})"},
         {"/v1/teleport", R"({"x":1,"y":1e9})"},

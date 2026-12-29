@@ -36,12 +36,12 @@ uint32_t wheelCombo();
 uint32_t wheelButtonsToHide();
 bool wheelTakesRightStick();
 
-/* The rows on it, clockwise from the top. They may only be changed while it is not on the screen. */
-RowPaths &wheelPaths();
+/* Its rows may only be changed while it is not: see wheel_rows.hpp. */
 bool isWheelShown();
 
 /* Shows the wheel in place of the open menu, for the player to move its rows and take them off. It gets this row first,
- * unless the path is empty or the row is on it already. */
+ * unless the path is empty or the row is on it already: on the page that was shown last, or on the next one with
+ * room. */
 void arrangeWheel(const RowPath &path);
 bool isArrangingWheel();
 

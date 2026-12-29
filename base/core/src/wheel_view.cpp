@@ -207,7 +207,7 @@ class WheelObjects {
                 return false;
             }
         }
-        if (!title_.create(wheel_, shadow_) || !note_.create(wheel_, shadow_)) {
+        if (!title_.create(wheel_, shadow_) || !note_.create(wheel_, shadow_) || !page_.create(wheel_, shadow_)) {
             return false;
         }
         note_.set("multiline", true);
@@ -218,6 +218,7 @@ class WheelObjects {
         for (SliceObjects &slice : slices_) {
             slice.release();
         }
+        page_.release();
         note_.release();
         title_.release();
         iconTint_.release();
@@ -230,6 +231,7 @@ class WheelObjects {
 
     void drawSlice(const Slice &slice, const Item &item, bool isChosen) const;
     void updateSlice(SliceObjects &objects, const Slice &slice, const Item &item);
+    void updatePage() const;
 
     gfx::Object root_;
     gfx::Object wheel_;
@@ -240,6 +242,7 @@ class WheelObjects {
     SliceObjects slices_[mostSlices];
     gfx::Text title_;
     gfx::Text note_;
+    gfx::Text page_;
     bool isReady_ = false;
     int32_t tries_ = 0;
 };
@@ -307,6 +310,23 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
     iconTint_.set(ofTheme != noColor ? ofTheme : white);
 }
 
+/* Which page it is, small at the bottom of the disc. */
+void WheelObjects::updatePage() const {
+    const int32_t page = wheelView.page.load();
+    if (page == 0) {
+        page_.setVisible(false);
+        return;
+    }
+    char text[32];
+    TextSpan line = {
+        .text = TextWriter(text).append("L1 / R1: page ", page).text(),
+        .size = sized(28.0F),
+        .color = quietColor,
+        .font = static_cast<TextFont>(config.theme.rowFont),
+    };
+    placeLines(page_, middleX, middleY + scaled(176.0F), scaled(400.0F), {&line, 1});
+}
+
 /* All of it on every render, or the engine does not show it. */
 void WheelObjects::update() {
     constexpr double screenAlpha = 0.27;
@@ -352,6 +372,7 @@ void WheelObjects::update() {
     const bool hasSecond = second.length() > 0;
     placeLines(title_, middleX, middleY - scaled(26.0F), scaled(490.0F), {&title, 1});
     placeLines(note_, middleX, middleY + scaled(hasSecond ? 62.0F : 40.0F), scaled(480.0F), {below, hasSecond ? 2 : 1});
+    updatePage();
     wheel_.setVisible(true);
 }
 
@@ -383,6 +404,7 @@ void WheelObjects::showChanged(const Item &item) {
     sheet_.clear();
     sheet_.drawRound(box, height * 0.5F, colorOf(theme, ColoredPart::Background), alpha);
     note_.setVisible(false);
+    page_.setVisible(false);
     for (const SliceObjects &slice : slices_) {
         slice.hide();
     }

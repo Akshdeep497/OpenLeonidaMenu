@@ -69,15 +69,14 @@ class Fields {
         return value && *value >= -mostAway && *value <= mostAway;
     }
 
-    /* In a list, from 0. It may be missing. */
+    /* A place in a list, from 0, and the number of a page of the wheel. Both may be missing. */
     bool placeInList(ApiBox::Request &out) const {
-        constexpr double most = 1000.0;
-        const auto found = fields_.find("place");
-        out.hasPlace = found != fields_.end() ? 1 : 0;
-        const auto *const value = out.hasPlace != 0 ? std::get_if<double>(&found->second) : nullptr;
-        const bool isGood = value && *value >= 0.0 && *value <= most;
-        out.place = isGood ? static_cast<int32_t>(*value) : 0;
-        return isGood || out.hasPlace == 0;
+        const std::optional<double> place = count("place", 0.0);
+        const std::optional<double> wheelPage = count("wheelPage", 1.0);
+        out.hasPlace = has("place") ? 1 : 0;
+        out.place = static_cast<int32_t>(place.value_or(0.0));
+        out.wheelPage = static_cast<uint32_t>(wheelPage.value_or(0.0));
+        return place.has_value() == has("place") && wheelPage.has_value() == has("wheelPage");
     }
 
     [[nodiscard]] bool has(const char *name) const { return fields_.contains(name); }
@@ -106,6 +105,14 @@ class Fields {
     }
 
   private:
+    /* Nothing for one that is missing, too small or of another kind. */
+    [[nodiscard]] std::optional<double> count(const char *name, double least) const {
+        constexpr double most = 1000.0;
+        const auto found = fields_.find(name);
+        const auto *const value = found != fields_.end() ? std::get_if<double>(&found->second) : nullptr;
+        return value && *value >= least && *value <= most ? std::optional(*value) : std::nullopt;
+    }
+
     JsonObject fields_;
 };
 

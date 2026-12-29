@@ -8,7 +8,7 @@
 
 namespace ol {
 
-inline constexpr int32_t mostSlices = 8;
+inline constexpr int32_t mostSlices = 8; /* on a page */
 
 enum class WheelMode : uint8_t {
     Closed,
@@ -21,6 +21,7 @@ enum class WheelMode : uint8_t {
 struct WheelView {
     Atomic<WheelMode> mode;
     Atomic<int32_t> chosen; /* a slice, or -1 */
+    Atomic<int32_t> page;   /* the number of the page, or 0 when there is no other one to go to */
     Atomic<int32_t> size;   /* the slices, clockwise with the first one in the middle at the top */
     Atomic<const Item *> slices[mostSlices];
     Atomic<const Item *> added;   /* the row that needs room, while replacing */

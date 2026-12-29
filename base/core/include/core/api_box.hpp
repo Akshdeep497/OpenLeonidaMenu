@@ -46,7 +46,8 @@ struct ApiBox {
         char button[buttonSize];
         char list[listSize]; /* such as "wheel" */
         uint32_t hasPlace;
-        int32_t place; /* in the list, from 0 */
+        int32_t place;      /* in the list, from 0 */
+        uint32_t wheelPage; /* its number, or 0 for a place in the whole list */
     };
 
     /* An event without text is about the whole menu, which the loader then asks for. */

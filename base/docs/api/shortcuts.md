@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Quick access | One page with rows from anywhere, which work there as in their own place | `quickAccessFeature` | `quickAccessPage` |
 | Hotkey | **R3 + R1** held, and one more button, while the menu is closed | `hotkeysFeature` | `hotkeysPage` |
-| [Quick wheel](quick-wheel.md) | Up to eight rows in a ring | `quickWheelFeature` | `quickWheelPage` |
+| [Quick wheel](quick-wheel.md) | A ring with five pages of eight rows | `quickWheelFeature` | `quickWheelPage` |
 | Pin to top | The row comes first on its own page | `pinsFeature` | |
 
 A menu has those whose features it lists. "Add to" leaves out the others:

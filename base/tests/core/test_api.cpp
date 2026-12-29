@@ -2,6 +2,7 @@
 #include "fake_natives.hpp"
 #include "game.hpp"
 #include "menu.hpp"
+#include "row_path_text.hpp"
 
 #include "core/api_box.hpp"
 #include "core/host.hpp"
@@ -10,6 +11,7 @@
 #include "core/row_id.hpp"
 #include "core/shared.hpp"
 #include "core/texture_abi.hpp"
+#include "core/wheel_rows.hpp"
 
 #include <string>
 #include <vector>
@@ -439,6 +441,51 @@ TEST(changesWhatThePlayerAdded) {
     CHECK(ask(inList(Call::Add, "quick_access", "nearby", "flag")).has("not_addable"));
 }
 
+/* As programs did it before the wheel had pages. */
+TEST(aProgramSeesTheWheelAsOneList) {
+    using Call = ApiBox::Call;
+    const Shortcuts shortcuts("quick_wheel_rows=a|b|c|d|e|f|g|h\nquick_wheel_rows_2=inner/flag\n");
+    CHECK(ask(request(Call::Shortcuts))
+              .has(R"({"path":"","row":"h","gone":true,"wheelPage":1},)"
+                   R"({"path":"inner","row":"flag","kind":"toggle","label":"Flag","value":true,"wheelPage":2}])"));
+    ApiBox::Request move = inList(Call::Add, "wheel", "inner", "flag");
+    move.hasPlace = 1;
+    move.place = 2;
+    CHECK_EQUAL(ask(move).status, 200U);
+    CHECK_EQUAL(wheelRows.on(0).at(2), RowPath("inner/flag"));
+    CHECK_EQUAL(wheelRows.on(1).at(0), RowPath("h"));
+
+    /* A new row comes where there is room. */
+    CHECK_EQUAL(ask(inList(Call::Add, "wheel", "garage/slow", "truck")).status, 200U);
+    CHECK_EQUAL(wheelRows.on(1).at(1), RowPath("garage/slow/truck"));
+    CHECK_EQUAL(ask(inList(Call::Remove, "wheel", "garage/slow", "truck")).status, 200U);
+    CHECK_EQUAL(wheelRows.size(), 9);
+}
+
+TEST(aProgramCanChooseThePageOfTheWheel) {
+    using Call = ApiBox::Call;
+    const Shortcuts shortcuts("quick_wheel_rows=a|b|c|d|e|f|g|h\n");
+    ApiBox::Request add = inList(Call::Add, "wheel", "inner", "flag");
+    add.wheelPage = 1;
+    CHECK(ask(add).has("full"));
+    add.wheelPage = 6;
+    CHECK(ask(add).has("bad_request"));
+    add.wheelPage = 3;
+    CHECK_EQUAL(ask(add).status, 200U);
+    CHECK_EQUAL(wheelRows.on(2).at(0), RowPath("inner/flag"));
+    ApiBox::Request second = inList(Call::Add, "wheel", "garage/slow", "truck");
+    second.wheelPage = 3;
+    second.hasPlace = 1;
+    CHECK_EQUAL(ask(second).status, 200U);
+    CHECK_EQUAL(ask(add).status, 200U); /* it is on that page, so it stays where it is */
+    CHECK_EQUAL(wheelRows.on(2).at(0), RowPath("garage/slow/truck"));
+    CHECK_EQUAL(wheelRows.on(2).at(1), RowPath("inner/flag"));
+    add.wheelPage = 5;
+    CHECK_EQUAL(ask(add).status, 200U);
+    CHECK_EQUAL(wheelRows.on(2).size(), 1);
+    CHECK_EQUAL(wheelRows.on(4).at(0), RowPath("inner/flag"));
+}
+
 TEST(theTvFollowsWhatAProgramAdds) {
     using Call = ApiBox::Call;
     const Shortcuts shortcuts;
@@ -467,6 +514,11 @@ TEST(tellsWhichListChanged) {
     test::frames(10);
     events();
     ask(inList(ApiBox::Call::Add, "wheel", "inner", "flag"));
+    test::frame();
+    CHECK_EQUAL(events(), "shortcuts {\"list\":\"wheel\"}\n");
+    ApiBox::Request move = inList(ApiBox::Call::Add, "wheel", "inner", "flag");
+    move.wheelPage = 2;
+    ask(move);
     test::frame();
     CHECK_EQUAL(events(), "shortcuts {\"list\":\"wheel\"}\n");
 }

@@ -180,7 +180,9 @@ program sends the press again when the user agrees.
   "quick_access": [
     {"path": "self_menu", "row": "god_mode", "kind": "toggle", "label": "God mode", "value": true}
   ],
-  "wheel": [],
+  "wheel": [
+    {"path": "self_menu", "row": "full_heal", "kind": "action", "label": "Full heal", "wheelPage": 1}
+  ],
   "hotkeys": [
     {"button": "up", "path": "self_menu", "row": "full_heal", "kind": "action", "label": "Full heal"},
     {"button": "down"}
@@ -193,10 +195,15 @@ program sends the press again when the user agrees.
 
 ```json
 {"list": "wheel", "path": "self_menu", "row": "god_mode", "place": 0}
+{"list": "wheel", "path": "self_menu", "row": "god_mode", "wheelPage": 2}
 {"list": "hotkeys", "path": "self_menu", "row": "god_mode", "button": "up"}
 ```
 
 - `place` counts from 0. Without it, a new row comes last. With it, a row that is there already moves.
+- The wheel has five pages of eight rows. Its list has them one after the other, and `wheelPage` is the number of the
+  page, from 1. With `wheelPage` in a request, the row comes on that page, last or at `place` on it. The answer is `full`
+  when the page has eight other rows. Without `wheelPage`, a new row comes on the first page with room, and `place` counts
+  through the whole list: the rows in between move by one, also from one page to the next.
 - A hotkey needs a `button`: `up`, `down`, `left`, `right`, `l1`, `l2`, `cross`, `circle`, `square` or `triangle`. **It
   replaces the row that was on it**, so ask the user first. The player holds R3 and R1 with it.
 - `remove` takes the same fields. For a hotkey, `list` and `button` are enough.

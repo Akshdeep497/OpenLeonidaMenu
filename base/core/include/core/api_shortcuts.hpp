@@ -11,7 +11,17 @@ namespace ol {
 /* All lists that the menu has, as fields of an object. */
 void writeShortcuts(JsonWriter &json);
 
-enum class ShortcutResult : uint8_t { Done, UnknownList, UnknownButton, RowGone, NotAddable, NotListed, Full, Busy };
+enum class ShortcutResult : uint8_t {
+    Done,
+    UnknownList,
+    UnknownButton,
+    UnknownWheelPage,
+    RowGone,
+    NotAddable,
+    NotListed,
+    Full,
+    Busy,
+};
 
 /* Adds a row, or moves one that is there already. */
 ShortcutResult addShortcut(const ApiBox::Request &request);

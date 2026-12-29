@@ -4,6 +4,7 @@
 #include "core/pins.hpp"
 #include "core/shortcuts.hpp"
 #include "core/wheel.hpp"
+#include "core/wheel_rows.hpp"
 #include "ol/hash.hpp"
 
 namespace ol {
@@ -15,16 +16,20 @@ using Request = ApiBox::Request;
 struct NamedList {
     const char *name;
     const Feature &feature;
-    RowPaths &(*paths)(); /* nullptr for the hotkeys, which have a button each */
+    RowPaths &(*paths)(); /* nullptr for the wheel, which has pages, and the hotkeys, which have a button each */
     bool isUsedAtOnce;    /* it only takes rows that one press is enough for */
 };
 
 const NamedList lists[] = {
     {.name = "quick_access", .feature = quickAccessFeature, .paths = quickAccessPaths, .isUsedAtOnce = false},
-    {.name = "wheel", .feature = quickWheelFeature, .paths = wheelPaths, .isUsedAtOnce = true},
+    {.name = "wheel", .feature = quickWheelFeature, .paths = nullptr, .isUsedAtOnce = true},
     {.name = "hotkeys", .feature = hotkeysFeature, .paths = nullptr, .isUsedAtOnce = true},
     {.name = "pins", .feature = pinsFeature, .paths = pinnedPaths, .isUsedAtOnce = false},
 };
+
+bool isWheel(const NamedList &list) {
+    return &list.feature == &quickWheelFeature;
+}
 
 const NamedList *listCalled(const char *name) {
     for (const NamedList &list : lists) {
@@ -72,6 +77,37 @@ void writeHotkeys(JsonWriter &json) {
     }
 }
 
+void writeList(JsonWriter &json, const RowPaths &paths) {
+    const int32_t size = paths.size();
+    for (int32_t i = 0; i < size; i++) {
+        json.object([&] { writeShortcut(json, paths.at(i)); });
+    }
+}
+
+/* All pages in one list, as there was only one page before. */
+void writeWheel(JsonWriter &json) {
+    for (int32_t page = 0; page < wheelPageCount; page++) {
+        const RowPaths &paths = wheelRows.on(page);
+        const int32_t size = paths.size();
+        for (int32_t i = 0; i < size; i++) {
+            json.object([&] {
+                writeShortcut(json, paths.at(i));
+                json.field("wheelPage", page + 1);
+            });
+        }
+    }
+}
+
+bool putOnWheel(const Request &request, const RowPath &path) {
+    const bool hasPlace = request.hasPlace != 0;
+    if (request.wheelPage == 0) {
+        return hasPlace ? wheelRows.putAmongAll(path, request.place) : wheelRows.find(path) || wheelRows.add(path, 0);
+    }
+    const auto page = static_cast<int32_t>(request.wheelPage) - 1;
+    const bool isThere = wheelRows.find(path).page == page;
+    return (isThere && !hasPlace) || wheelRows.putOnPage(path, page, hasPlace ? request.place : mostSlices);
+}
+
 RowPath rowOf(const Request &request) {
     return RowPath(request.path).with(request.row);
 }
@@ -84,14 +120,12 @@ void writeShortcuts(JsonWriter &json) {
             continue;
         }
         json.list(list.name, [&] {
-            if (!list.paths) {
+            if (isWheel(list)) {
+                writeWheel(json);
+            } else if (list.paths) {
+                writeList(json, list.paths());
+            } else {
                 writeHotkeys(json);
-                return;
-            }
-            const RowPaths &paths = list.paths();
-            const int32_t size = paths.size();
-            for (int32_t i = 0; i < size; i++) {
-                json.object([&] { writeShortcut(json, paths.at(i)); });
             }
         });
     }
@@ -110,6 +144,15 @@ ShortcutResult addShortcut(const Request &request) {
     if (!row.on.isSteady || !(list->isUsedAtOnce ? isUsedAtOnce(*row.item) : isKindToAdd(*row.item))) {
         return ShortcutResult::NotAddable;
     }
+    if (isWheel(*list)) {
+        if (request.wheelPage > wheelPageCount) {
+            return ShortcutResult::UnknownWheelPage;
+        }
+        if (isWheelShown()) {
+            return ShortcutResult::Busy;
+        }
+        return putOnWheel(request, path) ? ShortcutResult::Done : ShortcutResult::Full;
+    }
     if (!list->paths) {
         const int32_t index = hotkeyCalled(request.button);
         if (index == RowPaths::none) {
@@ -117,9 +160,6 @@ ShortcutResult addShortcut(const Request &request) {
         }
         setHotkey(index, path);
         return ShortcutResult::Done;
-    }
-    if (list->paths == wheelPaths && isWheelShown()) {
-        return ShortcutResult::Busy;
     }
     RowPaths &paths = list->paths();
     if (paths.find(path) == RowPaths::none && !paths.add(path)) {
@@ -136,6 +176,14 @@ ShortcutResult removeShortcut(const Request &request) {
     if (!list) {
         return ShortcutResult::UnknownList;
     }
+    if (isWheel(*list)) {
+        if (isWheelShown()) {
+            return ShortcutResult::Busy;
+        }
+        const WheelPlace place = wheelRows.find(rowOf(request));
+        wheelRows.remove(place);
+        return place ? ShortcutResult::Done : ShortcutResult::NotListed;
+    }
     if (!list->paths) {
         const bool hasButton = request.button[0] != '\0';
         const int32_t index = hasButton ? hotkeyCalled(request.button) : findHotkey(rowOf(request));
@@ -144,9 +192,6 @@ ShortcutResult removeShortcut(const Request &request) {
         }
         setHotkey(index, {});
         return ShortcutResult::Done;
-    }
-    if (list->paths == wheelPaths && isWheelShown()) {
-        return ShortcutResult::Busy;
     }
     RowPaths &paths = list->paths();
     const int32_t place = paths.find(rowOf(request));
@@ -162,6 +207,12 @@ uint32_t ShortcutWatch::hashOf(int32_t list) {
         return textKeyOf(lists[list].paths().text());
     }
     uint32_t hash = 0;
+    if (isWheel(lists[list])) {
+        for (int32_t page = 0; page < wheelPageCount; page++) {
+            hash = (hash * 31) + textKeyOf(wheelRows.on(page).text());
+        }
+        return hash;
+    }
     for (int32_t i = 0; i < hotkeyButtons.size(); i++) {
         hash = (hash * 31) + textKeyOf(hotkeyPath(i).text);
     }
