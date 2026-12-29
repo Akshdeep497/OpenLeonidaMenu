@@ -29,6 +29,8 @@ passes. The names of the fields are in the `values` group of the offsets file.
   context addresses are given to new movies. A context alone does not identify a movie.
 - When the movie goes, everything attached to it goes too. The core then forgets its objects and
   builds them again in the next one.
+- When [another build](LOADER.md#sending-another-build) takes over, the movie stays. So the core takes its objects out of
+  it and releases each one.
 
 ## Rules of the engine
 

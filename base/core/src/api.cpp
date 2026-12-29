@@ -591,6 +591,10 @@ void resetApi() {
     lastMessage = {};
 }
 
+void closeApi() {
+    box().isAllowed = 0;
+}
+
 bool updateApi(Navigation &navigation, bool canShow) {
     wasClosed = false;
     box().isInGame = isInPlay() ? 1 : 0;

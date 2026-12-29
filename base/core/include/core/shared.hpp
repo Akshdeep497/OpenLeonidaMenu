@@ -8,6 +8,19 @@
 
 namespace ol {
 
+/* How the loader asks the core to let go of the game, so that another build can take its place. Each field is written
+ * by one side only. */
+struct LeaveBox {
+    enum class Stage : uint32_t {
+        Here,
+        Leaving, /* the loader can take back that it asked until this, but not any more */
+        Gone,    /* whatever the game still calls in the core does nothing */
+    };
+
+    uint32_t isAsked;
+    Stage stage;
+};
+
 /*
  * The block the loader maps next to the core. The core writes log lines and saved settings into it;
  * the resident loader polls it through the debugger and does the file I/O. It tells what the
@@ -33,6 +46,7 @@ struct SharedBlock {
     MusicBox music;
     CodeHookBox codeHooks;
     ApiBox api;
+    LeaveBox leave;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

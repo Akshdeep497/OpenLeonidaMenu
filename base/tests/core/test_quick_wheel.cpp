@@ -126,6 +126,19 @@ TEST(theWheelIsKeptInTheSettings) {
     CHECK(!test::flag);
 }
 
+TEST(theWheelLeavesTheHudWithTheMenu) {
+    const Wheel wheel;
+    Wheel::add("Flag");
+    Wheel::open();
+    const size_t inHud = fakeGfx.objects[0].children.size();
+    test::onStop = nullptr;
+    test::game.host.shared->leave.isAsked = 1;
+    test::frames(100);
+    CHECK(inHud > 0);
+    CHECK_EQUAL(fakeGfx.objects[0].children.size(), 0);
+    CHECK_EQUAL(fakeGfx.keptValues, 0);
+}
+
 TEST(aPageOnTheWheelOpensTheMenuThere) {
     const Wheel wheel;
     Wheel::add("Inner", false);

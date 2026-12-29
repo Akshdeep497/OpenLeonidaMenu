@@ -147,6 +147,13 @@ void Gradient::place(const Box &box, float turn) const {
     matrix_.call("createGradientBox", box.width, box.height, turn, box.x, box.y);
 }
 
+void Gradient::release() {
+    colors_.release();
+    alphas_.release();
+    ratios_.release();
+    matrix_.release();
+}
+
 bool Tint::create(const Object &object) {
     return transform_.create("flash.geom.ColorTransform") && owner_.openMember(object, "transform");
 }
@@ -166,6 +173,11 @@ void Tint::set(uint32_t color) const {
 void Tint::moveTo(const Object &object) {
     owner_.release();
     owner_.openMember(object, "transform");
+}
+
+void Tint::release() {
+    transform_.release();
+    owner_.release();
 }
 
 /* --- Shapes ---------------------------------------------------------------------------------- */
@@ -265,6 +277,11 @@ bool MaskedLayer::create(const Object &parent) {
     return true;
 }
 
+void MaskedLayer::releaseLayer() {
+    mask_.releaseShape();
+    release();
+}
+
 /* --- Text ------------------------------------------------------------------------------------ */
 
 bool TextShadow::create() {
@@ -272,6 +289,11 @@ bool TextShadow::create() {
     return filters_.create("Array") &&
            shadow_.create("flash.filters.DropShadowFilter", 3.0, 45.0, 0.0, 0.75, 7.0, 7.0, 1.2, 2.0, 0.0, 0.0, 0.0) &&
            filters_.call("push", shadow_);
+}
+
+void TextShadow::release() {
+    filters_.release();
+    shadow_.release();
 }
 
 bool Text::create(const Object &parent, const TextShadow &shadow) {
@@ -361,6 +383,16 @@ void Image::place(const Box &box) const {
     loader_.setVisible(true);
 }
 
+void Image::release() {
+    if (requested_) {
+        loader_.call("unload");
+    }
+    loader_.release();
+    request_.release();
+    requested_ = false;
+    loaded_ = false;
+}
+
 /* The class that the game uses in its own help texts. It begins with the name of a company, which is spelled in
  * character codes to keep it out of the sources. */
 constexpr const char *buttonIconClass = "\x72\x6f\x63\x6b\x73\x74\x61\x72"
@@ -394,6 +426,12 @@ void ButtonIcon::hide() const {
     if (state_ == State::Made) {
         icon_.setVisible(false);
     }
+}
+
+void ButtonIcon::release() {
+    icon_.release();
+    picture_ = ButtonPicture::None;
+    state_ = State::New;
 }
 
 } // namespace ol::gfx

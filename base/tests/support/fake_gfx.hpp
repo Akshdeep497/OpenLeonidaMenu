@@ -67,6 +67,7 @@ struct FakeGfxState {
     int32_t loaderResizes = 0;
     int32_t unreleasedTexts = 0;
     int32_t movedValues = 0;  /* objects whose storage was reused while the engine still links to it */
+    int32_t keptValues = 0;   /* objects that the core holds after the last render */
     double imageWidth = 64.0; /* what every image reports; 0 while loading */
     double textWidth = 100.0; /* and every text, unless letterWidth is set */
     double letterWidth = 0.0; /* of one letter in every text */

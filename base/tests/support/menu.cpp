@@ -25,6 +25,9 @@ void (*onFrame)();
 void (*onRender)();
 void (*onHudGone)();
 void (*onPictures)();
+bool (*onStop)();
+void (*onLeaveHud)();
+bool plainSwitch;
 uint64_t car;
 
 namespace {
@@ -62,7 +65,17 @@ const Feature feature = {
                 onHudGone();
             }
         },
+    .stop = [] { return !onStop || onStop(); },
+    .leaveHud =
+        [] {
+            if (onLeaveHud) {
+                onLeaveHud();
+            }
+        },
 };
+
+constexpr Setting plainSettings[] = {{"plain", plainSwitch, false}};
+const Feature plainFeature = {.settings = plainSettings};
 const Feature emptyFeature = {};
 
 constexpr Item innerItems[] = {
@@ -133,6 +146,10 @@ const Feature *features[] = {
 };
 
 } // namespace
+
+void usePlainSwitch(bool on) {
+    features[0] = on ? &plainFeature : &emptyFeature;
+}
 
 void useQuickWheel(bool on) {
     features[2] = on ? &quickWheelFeature : &emptyFeature;

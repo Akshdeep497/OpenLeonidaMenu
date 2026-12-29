@@ -55,6 +55,13 @@ class VehicleSpawner {
 
     void reset() { step_ = Step::Idle; }
 
+    void stop() {
+        if (step_ != Step::Idle) {
+            releaseModel(model());
+            step_ = Step::Idle;
+        }
+    }
+
   private:
     enum class Step : uint8_t { Idle, LoadingModel, Creating, WaitingForVehicle };
 
@@ -167,6 +174,10 @@ void updateVehicleSpawning() {
 
 void resetVehicleSpawning() {
     spawner.reset();
+}
+
+void stopVehicleSpawning() {
+    spawner.stop();
 }
 
 } // namespace ol

@@ -270,6 +270,7 @@ void FakeMovie::render(int32_t times) {
         ol_core_render(holder_);
     }
     fakeGfx.movedValues = countMovedValues();
+    fakeGfx.keptValues = static_cast<int32_t>(linked.size());
 }
 
 void FakeMovie::replaceWith(FakeMovie *next) {

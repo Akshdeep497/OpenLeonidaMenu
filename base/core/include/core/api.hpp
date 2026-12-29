@@ -8,6 +8,9 @@ namespace ol {
 
 void resetApi();
 
+/* Lets the loader close the connections to them. It opens again with the next updateApi. */
+void closeApi();
+
 /* Answers what was asked, and tells what happened. Call it once per game frame, after the player had their turn.
  * Returns whether the menu was closed. */
 bool updateApi(Navigation &navigation, bool canShow);

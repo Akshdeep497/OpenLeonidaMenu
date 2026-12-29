@@ -61,6 +61,13 @@ class Teleport {
         hasLast_ = false;
     }
 
+    void stop() {
+        if (isRunning_) {
+            target_ = origin_;
+            finish();
+        }
+    }
+
     [[nodiscard]] bool isRunning() const { return isRunning_; }
 
     /* A frozen player still falls on firmware 14.42, and some seconds of that kill. */
@@ -152,6 +159,10 @@ void updateTeleport() {
 
 void resetTeleport() {
     teleporter.reset();
+}
+
+void stopTeleport() {
+    teleporter.stop();
 }
 
 } // namespace ol

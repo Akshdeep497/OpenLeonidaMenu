@@ -4,6 +4,7 @@
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
+#include "core/leaving.hpp"
 #include "core/music.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
@@ -25,6 +26,7 @@
 #include "ol/feature.hpp"
 #include "ol/game.hpp"
 #include "ol/log.hpp"
+#include "ol/player.hpp"
 #include "ol/script.hpp"
 #include "ol_version.hpp"
 
@@ -62,7 +64,7 @@ struct PadState {
     Atomic<bool> wheelStick;       /* whether it has the right stick */
 };
 
-enum class Startup : uint8_t { Waiting, Running, Done };
+enum class Startup : uint8_t { Waiting, Running, Done, Gone };
 
 /* Shared by the hooks. */
 Atomic<Startup> startup;
@@ -326,6 +328,18 @@ void updatePace() {
     }
 }
 
+/* What the user chose is saved before the features stop, as they switch their options off. */
+void leaveWhenAsked(bool canShow) {
+    if (!canShow || isTyping() || Player::isTeleporting() || !agreeToLeave()) {
+        return;
+    }
+    navigation.close();
+    menuOpen.store(false);
+    updateWatcher(); /* tells the features that the menu closed */
+    saveSettings();
+    startLeaving();
+}
+
 void runFrame() {
     /* Many natives need a running script: what they make is that script's, and some crash without one. */
     const ScriptScope script;
@@ -336,7 +350,8 @@ void runFrame() {
     updateKeyboard();
 
     /* The open menu takes over the controller, so it may only be open while it is on screen. */
-    const bool canShow = isInPlay() && isRenderReady();
+    leaveWhenAsked(isInPlay() && isRenderReady());
+    const bool canShow = isInPlay() && isRenderReady() && !isLeaving();
     const bool usedWheel = updateQuickWheel(canShow);
     const bool usedHotkey = updateHotkeys(canShow);
     nextHiddenButtons = 0;
@@ -354,7 +369,7 @@ void runFrame() {
     pad.readsSinceTick.store(0);
 
     const bool closedByPlayer = updateNavigation(canShow);
-    const bool closedByOther = updateApi(navigation, canShow);
+    const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
     if (canShow && !greeted) {
         greet();
     }
@@ -363,7 +378,7 @@ void runFrame() {
     menuButtons.store(navigation.usedButtons());
 
     fitOffsets(config.theme);
-    if (closedByPlayer || closedByOther || usedWheel || usedHotkey || isTimeToSave()) {
+    if (!isLeaving() && (closedByPlayer || closedByOther || usedWheel || usedHotkey || isTimeToSave())) {
         saveSettings();
     }
 
@@ -372,6 +387,10 @@ void runFrame() {
     updatePreview(navigation, config.theme);
     publishView(navigation, config.theme);
     setSceneBlur(navigation.isOpen());
+    if (isLeaving() && continueLeaving()) {
+        startup.store(Startup::Gone);
+        tellGone();
+    }
 }
 
 void noteButtons(uint32_t held) {
@@ -494,6 +513,7 @@ void startCore(const Host *host) {
     resetWheel();
     resetApi();
     resetScriptSlot();
+    resetLeaving();
     waitsForRelease = false;
     greeted = false;
     openedOnce = false;
@@ -546,6 +566,9 @@ void ol_core_sound(void *sound, bool hasSamples) {
 }
 
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
+    if (startup.load() == Startup::Gone) {
+        return answerPad(0, {.x = rightX, .y = rightY}, wholeStick);
+    }
     noteButtons(held);
     const uint32_t previous = pad.held.exchange(held);
     pad.pressed.fetchOr(held & ~previous);

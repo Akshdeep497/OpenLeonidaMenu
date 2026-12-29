@@ -28,9 +28,15 @@ extern void (*onFrame)();
 extern void (*onRender)();
 extern void (*onHudGone)();
 extern void (*onPictures)(); /* the page with the pictures is opened */
+extern bool (*onStop)();
+extern void (*onLeaveHud)();
 
 /* The last car that was chosen from the catalog. */
 extern uint64_t car;
+
+/* The switch of a feature without a `stop`. Whether the menu has it, set before test::start. */
+extern bool plainSwitch;
+void usePlainSwitch(bool on);
 
 /* Whether the menu has the quick wheel. Set it before test::start. */
 void useQuickWheel(bool on);
