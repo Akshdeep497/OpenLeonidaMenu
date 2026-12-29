@@ -222,6 +222,7 @@ TEST(aDisabledRowSaysWhy) {
 TEST(messagesComeAtOnceWithAndWithoutTheMenu) {
     test::start();
     test::frames(2);
+    test::game.helpCalls = 0; /* the greeting */
     showHelp("First.");
     test::frame();
     CHECK(test::shows(">First.<"));

@@ -70,29 +70,21 @@ TEST(loadingASaveClosesTheMenu) {
 
 TEST(greetsOnceWithTheChosenCombo) {
     test::start("open_left=6\nopen_right=1");
-    showNotice("Something else.");
+    void *const helpManager = test::game.helpManager;
+    test::game.helpManager = nullptr;
     test::frames(3);
-    CHECK_EQUAL(test::game.message, "Something else.");
-    test::game.clock += 5'000'000;
-    test::frames(2);
-    CHECK(test::game.message.find("Press R1 + L3 to open it") != std::string::npos);
+    CHECK_EQUAL(test::game.helpCalls, 0);
 
-    test::game.clock += 10'000'000;
-    test::frame();
-    test::game.message.clear();
+    test::game.helpManager = helpManager;
+    test::frames(3);
+    CHECK_EQUAL(test::game.helpCalls, 1);
+    CHECK(test::game.help.find("~INPUT_SCRIPT_RB~ + ~INPUT_SCRIPT_LS~ to open") != std::string::npos);
+
     startLoading();
     test::game.loading = 0;
     test::game.focus = 0;
     test::frames(60);
-    CHECK_EQUAL(test::game.message, "");
-}
-
-TEST(theGreetingGoesWhenTheMenuOpens) {
-    test::start();
-    test::frames(3);
-    CHECK(test::shows(" loaded. Press "));
-    test::openMenu();
-    CHECK(!test::shows(" loaded. Press "));
+    CHECK_EQUAL(test::game.helpCalls, 1);
 }
 
 TEST(aTextWithCodesIsNotAddedWhileItIsOnTheScreen) {

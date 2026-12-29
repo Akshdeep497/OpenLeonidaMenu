@@ -129,7 +129,6 @@ uint32_t paced;
 uint64_t pacedAt;   /* on the clock */
 uint64_t pacedPart; /* microseconds towards the next one */
 float frameTime;    /* seconds since the last one, for what the player sees and holds */
-char greeting[160];
 bool greeted;
 bool openedOnce;
 bool featuresReady;
@@ -228,19 +227,17 @@ Input withoutButtons(Input from, uint32_t buttons) {
     return from;
 }
 
-/* Once, and not over something else that the player should read. */
+/* Once, in the message box of the game: this one may take its turn. */
 void greet() {
-    constexpr float seconds = 8.0F;
-    if (greeted || currentNotice()) {
-        return;
+    char text[160];
+    TextWriter out(text);
+    out.append("~b~", version::menuName, "~s~ v", version::menu, " loaded~n~Press ");
+    writeOpenComboHelp(out);
+    out.append(" to open");
+    if (showHelp(text)) {
+        log("[ol] ready to play, help text shown");
+        greeted = true;
     }
-    TextWriter out(greeting);
-    out.append(version::menuName, " v", version::menu, " loaded. Press ");
-    writeOpenCombo(out);
-    out.append(" to open it.");
-    showNotice(greeting, seconds);
-    log("[ol] ready to play, greeting shown");
-    greeted = true;
 }
 
 /* Whether the menu stays as it is because of the keyboard, which gets the buttons and may hide the HUD. */
@@ -342,10 +339,6 @@ bool updateNavigation(bool canShow) {
         if (events.moved) {
             endReadNotice();
         }
-        const char *const message = currentNotice();
-        if (navigation.isOpen() && message && sameText(message, greeting)) {
-            endNotice();
-        }
         if (events.opened && !openedOnce) {
             openedOnce = true;
             log("[ol] menu opened");
@@ -429,7 +422,7 @@ void runFrame() {
         updateExternalPad();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
-    if (canShow) {
+    if (canShow && !greeted) {
         greet();
     }
     openCombo.store(canShow ? navigation.openCombo() : 0);
