@@ -18,6 +18,11 @@ constexpr uint32_t firstLook = 15;   /* frames, so that results from before do n
 constexpr uint32_t mostFrames = 180; /* for the world to load */
 constexpr uint32_t mostFloorFrames = 300;
 
+/* The world only loads near the height that is asked for. While there is no ground, look for it at these too. */
+constexpr float lowestGround = -100.0F;
+constexpr float otherHeights[] = {200.0F, 400.0F, 0.0F};
+constexpr uint32_t framesPerHeight = mostFloorFrames / (count(otherHeights) + 1);
+
 /* Holds the player still while the world loads, and lets go at the target. */
 class Teleport {
   public:
@@ -34,8 +39,11 @@ class Teleport {
         started_ = pacedFrames();
         isRunning_ = true;
         moved_.setFrozen(true);
-        natives::sceneFocus.call(target_, 0, 0);
-        natives::sceneLoad.call(target_, sceneRadius, 1);
+        heightsTried_ = 0;
+        if (arrival_ == Arrival::Ground && target_.z < lowestGround) {
+            target_.z = 0.0F;
+        }
+        load();
         if (arrival_ == Arrival::OnFloor) {
             place();
         }
@@ -95,12 +103,25 @@ class Teleport {
             }
             arrive();
         } else if (arrival_ == Arrival::Ground) {
-            if (waited > mostFloorFrames) {
-                goBack();
-            }
+            lookElsewhere(waited);
         } else if (waited > mostFrames || target_.z > origin_.z + highAbove) {
             arrive();
         }
+    }
+
+    void lookElsewhere(uint32_t waited) {
+        if (waited > mostFloorFrames) {
+            goBack();
+        } else if (heightsTried_ < count(otherHeights) &&
+                   waited >= framesPerHeight * static_cast<uint32_t>(heightsTried_ + 1)) {
+            target_.z = List<const float>(otherHeights)[heightsTried_++];
+            load();
+        }
+    }
+
+    void load() const {
+        natives::sceneFocus.call(target_, 0, 0);
+        natives::sceneLoad.call(target_, sceneRadius, 1);
     }
 
     void place() const { natives::entitySetPosition.call(moved_, target_, 0.0F, 0, 0, 0, 0); }
@@ -130,6 +151,7 @@ class Teleport {
     bool hasLast_ = false;
     Arrival arrival_ = Arrival::Exact;
     uint32_t started_ = 0;
+    int32_t heightsTried_ = 0;
     Entity moved_; /* the player or their vehicle */
     Vec3 origin_;
     Vec3 target_;

@@ -99,6 +99,25 @@ TEST(doesNotFallWhileTheWorldLoads) {
     CHECK_EQUAL(Velocity::count, before);
 }
 
+/* Such as on a mountain, or without any idea of the height. */
+TEST(looksForTheGroundAtOtherHeights) {
+    using Load = test::Recorded<natives::sceneLoad>;
+    start();
+    Load::use();
+    CHECK(Player::teleport({.x = 100.0F, .y = -200.0F, .z = -9000.0F}, Arrival::Ground));
+    CHECK_EQUAL(Load::argument<Vec3>(0).z, 0.0F);
+    test::frames(80);
+    CHECK_EQUAL(Load::count, 2);
+    CHECK_EQUAL(Load::argument<Vec3>(0).z, 200.0F);
+    CHECK_EQUAL(Place::count, 0);
+    isWorldLoaded = true;
+    ground = 262.0F;
+    test::frame();
+    CHECK_EQUAL(placedAt().z, 263.0F);
+    test::frames(200);
+    CHECK_EQUAL(Load::count, 2);
+}
+
 TEST(doesNotWaitForeverForTheGround) {
     start();
     CHECK(Player::teleport(target, Arrival::Ground));
