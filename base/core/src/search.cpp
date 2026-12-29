@@ -250,9 +250,16 @@ class Finder {
             return;
         }
         addRowsOf(page, opened);
-        for (const Item &item : page.items) {
-            if (item.kind() == ItemKind::Submenu && item.isAvailable()) {
-                visitBelow(item.page(), opened);
+        for (int32_t row = 0; row < page.items.size(); row++) {
+            const Item &item = page.items[row];
+            if (item.kind() != ItemKind::Submenu || !item.isAvailable()) {
+                continue;
+            }
+            const bool isList = item.page().keepsRows;
+            visitBelow(item.page(), opened);
+            if (isList && page.keepsRows && page.opened) {
+                page.opened(page); /* a list below another one takes its place, also that of its pages */
+                forgetOpened();
             }
         }
     }

@@ -7,6 +7,7 @@
 #include "core/search.hpp"
 
 #include <algorithm>
+#include <utility>
 
 using namespace ol;
 using fake::Keyboard;
@@ -335,6 +336,18 @@ TEST(findsTheEntriesOfAllLists) {
     tap(buttons::padDown);
     tap(buttons::cross);
     CHECK_EQUAL(std::string(sound), "Old bike");
+}
+
+/* The parts are a list in the list of the harbor, before its boats. */
+TEST(findsTheEntriesOfAListInAList) {
+    startWithKeyboard();
+    for (const auto &[name, id] : {std::pair{"anchor", 41U}, std::pair{"canoe", 1031U}}) {
+        test::car = 0;
+        searchFor(name);
+        test::press(buttons::cross);
+        CHECK_EQUAL(test::car, id);
+        test::press(buttons::circle);
+    }
 }
 
 TEST(findsRowsThatAreAlwaysThere) {

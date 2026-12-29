@@ -121,9 +121,20 @@ Page garagePage = {
     .keepsRows = true,
 };
 
+constexpr CatalogEntry spareParts[] = {{.name = "Anchor", .id = 41}};
+constexpr CatalogGroup partGroups[] = {{.name = "Spare", .entries = spareParts}};
+constexpr Catalog parts = {.groups = partGroups, .choose = [](const CatalogEntry &entry) { car = entry.id; }};
+Page partsPage = {
+    .title = "Boat parts",
+    .opened = [](const Page & /*page*/) { parts.open(partsPage); },
+    .keepsRows = true,
+};
+constexpr Item partsItem = Submenu("Boat parts", partsPage);
+
 constexpr CatalogEntry smallBoats[] = {{.name = "Canoe", .id = 31}};
 constexpr CatalogGroup boatGroups[] = {{.name = "Small", .entries = smallBoats}};
-constexpr Catalog harbor = {.groups = boatGroups, .choose = [](const CatalogEntry &entry) { car = 1000 + entry.id; }};
+constexpr Catalog harbor = {
+    .groups = boatGroups, .choose = [](const CatalogEntry &entry) { car = 1000 + entry.id; }, .above = &partsItem};
 Page harborPage = {
     .title = "Harbor",
     .opened = [](const Page & /*page*/) { harbor.open(harborPage); },
