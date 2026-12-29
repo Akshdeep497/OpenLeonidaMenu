@@ -211,7 +211,7 @@ TEST(findsRowsByWordsThatTheirLabelDoesNotShow) {
     CHECK_EQUAL(search(soundPage, "karin").items.size(), 2);
     CHECK_EQUAL(std::string(search(soundPage, "karin").items[1].label()), "Karina");
 
-    /* A whole word of them leaves out the rows that only have it in their label. */
+    /* With a whole word of them, the rows that only have it in their label come last. */
     static Page spawnPage;
     spawnPage = {
         .title = "Spawn",
@@ -221,9 +221,11 @@ TEST(findsRowsByWordsThatTheirLabelDoesNotShow) {
     static constexpr Item above[] = {Info("Karin poster", nullptr), Submenu("Spawn", spawnPage)};
     static constexpr Page first = {.title = "First", .items = above};
     const Page &named = search(first, "karin");
-    CHECK_EQUAL(named.items.size(), 4);
+    CHECK_EQUAL(named.items.size(), 6);
     CHECK_EQUAL(std::string(named.items[0].label()), "Spawn: Cars");
     CHECK_EQUAL(std::string(named.items[3].label()), "Karina"); /* an entry with its own make */
+    CHECK_EQUAL(std::string(named.items[4].label()), "First");
+    CHECK_EQUAL(std::string(named.items[5].label()), "Karin poster");
     CHECK_EQUAL(search(first, "futo karin").items.size(), 2);
     const Page &part = search(first, "kari");
     CHECK_EQUAL(part.items.size(), 5);

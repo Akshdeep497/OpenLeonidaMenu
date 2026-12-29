@@ -5,8 +5,8 @@
 namespace ol {
 
 /* Finds the rows that have all words of the text in their label or in what they are also found by (Item::foundBy), on
- * a page and on the pages below it. When a word of the text is a whole word of the latter, such as a make, only rows
- * that have such words are found. Returns a page with those rows, which work there as they do on their own page. A
+ * a page and on the pages below it. When a word of the text is a whole word of the latter, such as a make, the rows
+ * that have such words come first. Returns a page with those rows, which work there as they do on their own page. A
  * search from that page starts where the last one did. */
 const Page &search(const Page &page, const char *text);
 

@@ -201,10 +201,13 @@ class WayFinder {
 /* Goes through a page and the ones below it. Long lists come last, so that they leave room for the other rows. */
 class Finder {
   public:
-    /* With `onlyWithMoreWords`, it leaves out the rows that are found by their label alone. */
-    explicit Finder(bool onlyWithMoreWords = false) : onlyWithMoreWords_(onlyWithMoreWords) {}
+    enum class Rows : uint8_t { All, WithMoreWords, Others };
 
-    void visitAll(const Page &first) {
+    /* Adds what it finds below the rows that are there already. */
+    void visitAll(const Page &first, Rows wanted) {
+        wanted_ = wanted;
+        seenCount_ = 0;
+        listCount_ = 0;
         OpenedPages opened;
         if (first.opened && isSteady(first)) {
             opened.add(first);
@@ -226,6 +229,10 @@ class Finder {
     [[nodiscard]] bool hasNamedRow() const { return hasNamedRow_; }
 
   private:
+    [[nodiscard]] bool isWanted(const Item &item) const {
+        return wanted_ == Rows::All || (wanted_ == Rows::WithMoreWords) == (item.searchWords() != nullptr);
+    }
+
     /* Each list goes to the pages with an `opened` function again, as they have other rows then. */
     void forgetOpened() {
         int32_t kept = 0;
@@ -267,13 +274,10 @@ class Finder {
     }
 
     void addRowsOf(const Page &page, const OpenedPages &opened) {
-        bool hasHeading = &page == start;
+        bool hasHeading = &page == start && rows_ == 0;
         for (int32_t row = 0; row < page.items.size(); row++) {
             const Item &item = page.items[row];
-            if (item.kind() == ItemKind::Section || !hasAllWords(item, searched)) {
-                continue;
-            }
-            if (onlyWithMoreWords_ && !item.searchWords()) {
+            if (item.kind() == ItemKind::Section || !isWanted(item) || !hasAllWords(item, searched)) {
                 continue;
             }
             hasNamedRow_ = hasNamedRow_ || isNamedBy(item, searched);
@@ -327,7 +331,7 @@ class Finder {
     int32_t seenCount_ = 0;
     int32_t listCount_ = 0;
     bool isFull_ = false;
-    bool onlyWithMoreWords_;
+    Rows wanted_ = Rows::All;
     bool hasNamedRow_ = false;
     int32_t rows_ = 0;
 };
@@ -383,11 +387,12 @@ const Page &search(const Page &page, const char *text) {
     TextWriter(searched).append(text);
     TextWriter(title).append("Search: ", searched);
     Finder finder;
-    finder.visitAll(*start);
+    finder.visitAll(*start, Finder::Rows::All);
     if (finder.hasNamedRow()) {
-        /* The text names a make or the like: only the rows that have one are wanted, and not all with that word. */
-        finder = Finder(true);
-        finder.visitAll(*start);
+        /* The text names a make or the like: what it stands for goes above the other rows with that word. */
+        finder = {};
+        finder.visitAll(*start, Finder::Rows::WithMoreWords);
+        finder.visitAll(*start, Finder::Rows::Others);
     }
     if (finder.rows() == 0) {
         found[0] = Info("Nothing found", nullptr);

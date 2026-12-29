@@ -108,8 +108,8 @@ only looks up the values of rows that are always there. Both are called again be
 It looks for each word in the label of a row. Give a row more words to be found by with `.foundBy("banner ensign")`, and
 an entry of a catalog with its `foundBy`, in a catalog with `usesFoundBy`: that is how `Karin` finds the cars that Karin
 makes. When several catalogs have the same entries, give it to one of them, and such a search lists each entry once.
-When the player types one of these words in full, the search only shows rows that have such words: `Karin` shows the
-cars to spawn, and not every row with "Karin" in its label.
+When the player types one of these words in full, the rows that have such words come first: `Karin` shows the cars to
+spawn, and below them every other row with "Karin" in its label.
 
 The player can only [add rows to something](shortcuts.md) from pages without that function, or with `hasFixedRows` or
 `keepsRows`.

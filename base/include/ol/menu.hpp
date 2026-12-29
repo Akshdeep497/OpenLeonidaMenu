@@ -152,7 +152,7 @@ class Item {
     }
 
     /* More words that a search finds the item by, which its label does not show: .foundBy("Karin"). When the player
-     * types one of them in full, the search only shows rows that have such words. */
+     * types one of them in full, the rows that have such words come first. */
     [[nodiscard]] constexpr Item foundBy(const char *words) const {
         Item item = *this;
         item.searchWords_ = words;
