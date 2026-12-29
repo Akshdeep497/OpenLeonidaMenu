@@ -27,6 +27,7 @@
 #include "core/tasks.hpp"
 #include "core/teleport.hpp"
 #include "core/themes.hpp"
+#include "core/update_box.hpp"
 #include "core/used_last.hpp"
 #include "core/view.hpp"
 #include "core/watcher.hpp"
@@ -459,6 +460,7 @@ void runFrame() {
     updateFeedback(frameTime);
     if (!isLeaving()) {
         updateExternalPad();
+        followNewestVersion();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
     followMenuWithColorPicker(navigation);

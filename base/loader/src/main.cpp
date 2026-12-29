@@ -21,6 +21,7 @@
 #include "ol_loader/music_player.hpp"
 #include "ol_loader/remote.hpp"
 #include "ol_loader/themes.hpp"
+#include "ol_loader/update.hpp"
 #include "ol_loader/verify.hpp"
 #include "ol_loader/wait.hpp"
 #include "ol_version.hpp"
@@ -214,7 +215,7 @@ std::optional<Injected> inject(Game &game, LoaderLock &lock) {
 enum class End : uint8_t { GameClosed, Replaced };
 
 /* Works for the menu until one of them happens. */
-End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
+End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck &updateCheck) {
     const Process &process = game.process;
     const uint64_t shared = menu.core.shared;
     CoreMailbox mailbox(process, shared);
@@ -223,6 +224,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
     ThemePictures themes(process, shared + offsetof(SharedBlock, themes), files::themes);
     MenuApi api(process, shared + offsetof(SharedBlock, api));
     ExternalInput input(process, shared + offsetof(SharedBlock, externalPad));
+    Updates updates(process, shared + offsetof(SharedBlock, update), updateCheck, version::menu);
     Handover handover(lock, process, shared + offsetof(SharedBlock, leave), menu.hooks, codeHooks);
     constexpr uint32_t stepsBetweenPolls = 5;
     bool hasController = true;
@@ -232,6 +234,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
             mailbox.poll();
             codeHooks.poll();
             themes.poll();
+            updates.poll();
             if (hasController && !isPadHookInPlace(game, menu.core)) {
                 hasController = false;
                 log("hooks: another tool now reads the controller before the menu");
@@ -251,9 +254,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
     return End::GameClosed;
 }
 
-} // namespace
-
-int main() {
+int run(UpdateCheck &updateCheck) {
     using Turn = LoaderLock::Turn;
     constexpr long wholeProcess = -1;
     const int nameError = thr_set_name(wholeProcess, version::processName);
@@ -304,11 +305,19 @@ int main() {
                                       : "The menu could not be loaded. See loader.log.");
         return 1;
     }
-    if (serve(*game, *menu, lock) == End::Replaced) {
+    if (serve(*game, *menu, lock, updateCheck) == End::Replaced) {
         log("handover: done, the memory of this menu stays until the game closes");
         lock.makeRoom(); /* the log is the next loader's from here on */
         return 0;
     }
     log("game exited");
     return 0;
+}
+
+} // namespace
+
+int main() {
+    /* Ends last: it may have to wait for its thread, while the next loader already has the lock. */
+    UpdateCheck updateCheck(version::updateUrl);
+    return run(updateCheck);
 }

@@ -71,7 +71,7 @@ $(IDS_HDR): $(wildcard base/offsets/*.json base/offsets/pointers/*.json menu/off
 $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.py
 	$(call say,GEN   version)
 	$(Q)$(PY) base/tools/gen_version.py --base base/VERSION --menu menu/VERSION \
-	    --name '$(MENU_NAME)' --id '$(MENU_ID)' --out $@
+	    --name '$(MENU_NAME)' --id '$(MENU_ID)' --update-url '$(UPDATE_URL)' --out $@
 
 # Apart from the version, as few files should build again after a commit.
 $(BUILD_HDR): base/tools/gen_build.py FORCE
@@ -210,7 +210,7 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     station_list.cpp record_picture.cpp jpeg_reader.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp socket.cpp http_server.cpp menu_api.cpp external_input.cpp \
     block_decoder.cpp picture.cpp loader_lock.cpp files.cpp inflate.cpp png_reader.cpp picture_fit.cpp \
-    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
+    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp update.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 $(BUILD)/tests/objects/loader/base/tests/loader/test_themes.o: $(THEMES_SRC)
 

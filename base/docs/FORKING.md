@@ -4,7 +4,7 @@ Everything you change is in `menu/`. Leave `base/` as it is, and updates will me
 
 ```
 menu/
-  config.mk      the name of your menu and its folder on the console
+  config.mk      the name of your menu, its folder on the console, and where its newest version stands
   VERSION        the version of your menu
   main.cpp       the first page, and the list of features
   themes/        a folder for each theme, with its theme.toml and header.png
@@ -18,7 +18,9 @@ make for example `menu/common/`.
 
 ## First steps
 
-1. Set the name and id in `menu/config.mk`, and the version in `menu/VERSION`.
+1. Set the name and id in `menu/config.mk`, and the version in `menu/VERSION`. When your players should
+   hear of [new versions](LOADER.md#newer-versions), set `UPDATE_URL` there to a file of yours with only the newest version
+   in it, and make a `Toggle` for `config.updateCheck`. If there is an address of ours, replace or remove it.
 2. Make your own [themes](THEMES.md) in `menu/themes/`. They are the same folders that players put on the console, so you
    can try one there first and then copy it here. `DEFAULT_THEME` in `menu/config.mk` names the one that the menu has at
    first. That one needs a picture and has to say everything, and all others have what they leave out from it, also those

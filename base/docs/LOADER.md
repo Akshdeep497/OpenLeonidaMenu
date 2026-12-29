@@ -39,6 +39,32 @@ The loader has no window, so it uses notifications of the console, from `notify`
 running: *Waiting 5 minutes for the game to start*, or *Game found* when the game is there. After that it only
 speaks up when it stops, with the reason. In story mode the menu itself shows which buttons open it.
 
+## Newer versions
+
+A menu can tell its players when there is a newer version. Nothing is downloaded or installed. It is off until the player
+switches `config.updateCheck` on, and a menu without an `UPDATE_URL` in `menu/config.mk` never asks.
+
+The core leaves the wish in the `UpdateBox` of the shared block. Then `update.cpp` reads one small file over HTTPS, the one at
+`UPDATE_URL`, once each time the menu is loaded or when the switch is turned on. When the version in it is higher than
+`menu/VERSION`, a notification says so, once for each version. The core keeps in the settings which one it was. A menu can
+show the answer with [`newestVersion()`](api/game.md).
+
+The file has nothing but a version such as `1.2.3` in it. `.github/workflows/payloads.yml` writes one to the branch
+`payloads` at each release, so players only hear of a version that they can get.
+
+- The server gets the address of the file, the name `version-check/1.0` and, as always, the player's IP address. The web
+  library adds the firmware version and `PlayStation 5` to that name, so the header is written again without them. When
+  that fails, nothing is sent.
+- The certificate of the server is not checked. Only a version counts as an answer, so the worst that a wrong server can do
+  is to name one that is not there. Do not use this code for anything more than that.
+- The request has a thread of its own. The libraries of the console for it are opened before, on the main thread: that
+  goes the same way into the system as the work on the game, which two threads must not do at once.
+- After 30 seconds the request is broken off, and counts as not answered.
+- When `main` returns, the SDK unloads the libraries, so no thread may be in them any more. The `UpdateCheck` in `main` is the
+  last to go: it breaks the request off and waits for the thread. That holds up nobody, as the lock is already free by
+  then. Without an answer to that, the process stays until the request has reached its own limits.
+- When it does not work, the menu goes on as usual. The log says at which step it failed.
+
 ## The five hooks
 
 | Hook | Place | Calls |
@@ -211,4 +237,5 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `another loader is already running` | the one that is there goes on; the rest of the line says why it was not replaced |
 | `the core does not answer, the menu stays until the game goes on` | the game is paused, loading or in a cutscene, and another build waits |
 | `another tool changed the … hook` | it stays, see [Sending another build](#sending-another-build) |
+| `update: failed at sending` | the server could not be reached, often because the console's DNS blocks its name; the menu works as usual |
 | `whose loader is gone` | a loader ended without taking its menu out; restart the game |

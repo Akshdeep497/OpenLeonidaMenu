@@ -5,6 +5,7 @@
 #include "core/external_pad.hpp"
 #include "core/music_box.hpp"
 #include "core/theme_box.hpp"
+#include "core/update_box.hpp"
 #include "ol/text.hpp"
 #include "ol/types.hpp"
 
@@ -51,6 +52,7 @@ struct SharedBlock {
     LeaveBox leave;
     ThemeBox themes;
     ExternalPadBox externalPad;
+    UpdateBox update;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */
