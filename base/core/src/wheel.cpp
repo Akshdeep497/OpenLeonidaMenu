@@ -3,7 +3,6 @@
 #include "core/keyboard.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
-#include "core/page_tree.hpp"
 #include "core/row_id.hpp"
 #include "core/shortcuts.hpp"
 #include "core/wheel_rows.hpp"
@@ -31,8 +30,7 @@ constexpr int32_t wrap(int32_t index, int32_t size) {
 
 /* --- What is on it --------------------------------------------------------------------------- */
 
-int32_t buttonChoice;              /* index into wheelButtons */
-uint32_t oldSaved[mostSlices * 2]; /* a RowKey for each row, as older versions saved them */
+int32_t buttonChoice; /* index into wheelButtons */
 
 /* The rows of one page. There is one more than there are slices, for a row that takes the place of another. */
 class SliceRows {
@@ -125,18 +123,6 @@ bool turnPage(int32_t step, bool isArranged) {
     const bool isOther = page != shownPage;
     shownPage = page;
     return isOther;
-}
-
-/* Older versions saved the title of the page and the label of the row. */
-void takeOldRows() {
-    for (int32_t i = 0; i < count(oldSaved); i += 2) {
-        const FoundRow row = findRow(menuDefinition.firstPage, {.page = oldSaved[i], .row = oldSaved[i + 1]});
-        if (row && !wheelRows.find(pathOf(row))) {
-            wheelRows.add(pathOf(row), 0);
-        }
-        oldSaved[i] = 0;
-        oldSaved[i + 1] = 0;
-    }
 }
 
 const char *nextNameOf(const Item::ChoiceValue &choice) {
@@ -379,13 +365,9 @@ constexpr Item items[] = {
 };
 
 constexpr Setting settings[] = {
-    {"quick_wheel_rows", wheelRows.saved(0)}, /* the only page of older versions */
-    {"quick_wheel_rows_2", wheelRows.saved(1)},
-    {"quick_wheel_rows_3", wheelRows.saved(2)},
-    {"quick_wheel_rows_4", wheelRows.saved(3)},
-    {"quick_wheel_rows_5", wheelRows.saved(4)},
-    {"quick_wheel", oldSaved},
-    {"quick_wheel_button", buttonChoice, buttonNames, 0},
+    {"quick_wheel_rows", wheelRows.saved(0)},   {"quick_wheel_rows_2", wheelRows.saved(1)},
+    {"quick_wheel_rows_3", wheelRows.saved(2)}, {"quick_wheel_rows_4", wheelRows.saved(3)},
+    {"quick_wheel_rows_5", wheelRows.saved(4)}, {"quick_wheel_button", buttonChoice, buttonNames, 0},
 };
 static_assert(wheelPageCount == 5, "every page is saved");
 
@@ -410,7 +392,6 @@ void avoidOpenCombo(uint32_t openCombo) {
 
 const Feature quickWheelFeature = {
     .settings = settings,
-    .init = takeOldRows,
     .render = renderWheel,
     .hudGone = forgetWheelObjects,
     .leaveHud = takeWheelOutOfHud,

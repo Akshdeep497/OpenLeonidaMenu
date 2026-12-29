@@ -460,14 +460,3 @@ TEST(aRowElsewhereFollowsTheNameOfItsSlot) {
         }
     }
 }
-
-TEST(aRowForTheChosenSlotFromBeforeStaysAndComesOff) {
-    const Slots slots("quick_access=slots/use_the_slot\n");
-    openAddTo({"Quick access", "Use the slot"});
-    CHECK(test::shows(">Add to: Use the slot<"));
-    CHECK(test::choose("Quick access"));
-    CHECK_EQUAL(quickAccessPaths().size(), 0);
-    goToFirstPage();
-    openAddTo({"Slots", "Use the slot"});
-    CHECK(test::shows(">Add to: Blue<"));
-}

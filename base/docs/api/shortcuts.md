@@ -57,7 +57,7 @@ const Item wearItem = Action("Wear outfit", [] { showHelp("Dressed."); }).addedA
 ```
 
 The label of a row on such a page may change, such as when the player names the slot. The wheel and the others show the
-new one. Whoever added "Wear outfit" itself before keeps it, and can still take it off.
+new one.
 
 ## How a row is found again
 

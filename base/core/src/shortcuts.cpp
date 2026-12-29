@@ -140,16 +140,11 @@ void changeList(RowPaths &paths, bool isOn, const char *full) {
     }
 }
 
-bool isAddedSomewhere(const RowPath &path) {
-    return quickAccessPaths().find(path) >= 0 || pinnedPaths().find(path) >= 0 || findHotkey(path) >= 0 ||
-           wheelRows.find(path);
-}
-
-/* Some rows have another one added in their place. One that was added itself stays, so that it can be taken off. */
+/* Some rows have another one added in their place. */
 OpenedRow openAddedRow() {
     const OpenedRow row = openRow(added);
     const Item::WriteText writeWay = row ? row.item->addedItem() : nullptr;
-    if (!writeWay || isAddedSomewhere(added)) {
+    if (!writeWay) {
         return row;
     }
     char way[RowPath::capacity];

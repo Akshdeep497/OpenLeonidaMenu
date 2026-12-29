@@ -5,7 +5,6 @@
 #include "core/host.hpp"
 #include "core/keyboard.hpp"
 #include "core/notice.hpp"
-#include "core/page_tree.hpp"
 #include "core/picture_data.hpp"
 #include "core/preview.hpp"
 #include "core/search.hpp"

@@ -1,6 +1,5 @@
 #include "core/api_pages.hpp"
 
-#include "core/page_tree.hpp"
 #include "core/view.hpp"
 #include "ol/feature.hpp"
 #include "ol/game.hpp"

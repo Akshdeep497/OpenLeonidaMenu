@@ -8,7 +8,6 @@
 #include "core/controls.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
-#include "core/page_tree.hpp"
 #include "core/wheel.hpp"
 #include "core/wheel_rows.hpp"
 
@@ -470,23 +469,6 @@ TEST(aRowThatIsGoneHasNoSlice) {
     CHECK_EQUAL(wheelRows.on(0).size(), 1);
 }
 
-TEST(aWheelFromAnOlderVersionKeepsItsRows) {
-    const auto textOf = [](uint32_t number) {
-        constexpr std::string_view digits = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_";
-        std::string text;
-        for (int32_t shift = 30; shift >= 0; shift -= 6) {
-            text += digits[(number >> static_cast<uint32_t>(shift)) & 0x3fU];
-        }
-        return text;
-    };
-    const Page &page = menuDefinition.firstPage.items[0].page();
-    const RowKey key = keyOf(page, page.items[0]);
-    const std::string saved = textOf(key.page) + textOf(key.row) + "000001000001" + std::string(72, '0');
-    const Wheel wheel(("quick_wheel=" + saved + "\n").c_str());
-    CHECK_EQUAL(wheelRows.on(0).size(), 1);
-    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner/flag"));
-}
-
 TEST(aRowFromASearchGoesOnTheWheel) {
     const Wheel wheel;
     fake::Keyboard::use();
@@ -747,50 +729,4 @@ TEST(placesAmongAllPagesAreThoseOfOneList) {
             CHECK(now == expected);
         }
     }
-}
-
-/* --- Finding rows ---------------------------------------------------------------------------- */
-
-namespace {
-
-bool first;
-bool second;
-int32_t openings;
-extern const Page rootPage;
-constexpr Item leafItems[] = {Toggle("Same", first), Section("Other"), Toggle("Same", second)};
-constexpr Page leafPage = {
-    .title = "Leaf",
-    .items = leafItems,
-    .opened = [](const Page & /*page*/) { openings++; },
-    .hasFixedRows = true,
-};
-constexpr Page changingPage = {
-    .title = "Changing",
-    .items = leafItems,
-    .opened = [](const Page & /*page*/) { openings++; },
-};
-constexpr Item branchItems[] = {Submenu("Back", rootPage), Submenu("Leaf", leafPage)};
-constexpr Page branchPage = {.title = "Branch", .items = branchItems};
-constexpr Item rootItems[] = {
-    Section("Pages"),
-    Submenu("Changing", changingPage),
-    Submenu("Branch", branchPage),
-    Submenu("Again", branchPage),
-};
-constexpr Page rootPage = {.title = "Root", .items = rootItems};
-
-} // namespace
-
-TEST(findsARowByItsPageAndLabel) {
-    openings = 0;
-    const FoundRow row = findRow(rootPage, keyOf(leafPage, leafItems[2]));
-    CHECK(row.page == &leafPage);
-    CHECK(row.item == &leafItems[2]);
-    CHECK_EQUAL(row.stepCount, 2);
-    CHECK_EQUAL(row.steps[0], 2);
-    CHECK_EQUAL(row.steps[1], 1);
-    CHECK(findRow(rootPage, keyOf(leafPage, leafItems[0])).item == leafItems);
-    CHECK(!findRow(rootPage, keyOf(changingPage, leafItems[0])));
-    CHECK(!findRow(rootPage, {}));
-    CHECK_EQUAL(openings, 0);
 }

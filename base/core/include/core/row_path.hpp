@@ -67,6 +67,11 @@ constexpr bool isSteady(const Page &page) {
     return !page.opened || page.keepsRows || page.hasFixedRows;
 }
 
+/* Whether it has them without being opened. What its rows show may be out of date then. */
+constexpr bool hasSameRows(const Page &page) {
+    return !page.opened || page.hasFixedRows;
+}
+
 struct FoundPage {
     static constexpr int32_t mostSteps = 9;
 
