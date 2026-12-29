@@ -86,6 +86,14 @@ TEST(putsTheBlocksInTheirPlace) {
     CHECK_EQUAL(half.size(), 0x10000U);
 }
 
+TEST(readsBothKindsOfColors) {
+    const PictureData full = {256, 256, PictureData::Format::Bc7Srgb, PictureData::Tiles::Small};
+    CHECK(findBlock(*readPicture(pictureWith(full, 1, plainBc7({255, 255, 255, 255})))) == std::pair(0U, 1U));
+    const PictureData half = {512, 256, PictureData::Format::Bc1Srgb, PictureData::Tiles::Large};
+    CHECK_EQUAL(half.size(), 0x10000U);
+    CHECK(findBlock(*readPicture(pictureWith(half, 1, plainBc1(0x00, 0xf8)))) == std::pair(1U, 0U));
+}
+
 TEST(refusesAPictureThatIsNotComplete) {
     const PictureData picture = {256, 256, PictureData::Format::Bc7, PictureData::Tiles::Small};
     std::vector<uint8_t> bytes = pictureWith(picture, 0, plainBc7({}));

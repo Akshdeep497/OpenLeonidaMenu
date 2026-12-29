@@ -26,8 +26,7 @@ uint32_t placeInTile(std::string_view bits, uint32_t tileBlocks, uint32_t x, uin
 }
 
 PixelBlock decode(const PictureData &picture, std::span<const uint8_t> block) {
-    return picture.format == PictureData::Format::Bc1 ? decodeBc1(block.first<bc1Size>())
-                                                      : decodeBc7(block.first<bc7Size>());
+    return picture.isBc1() ? decodeBc1(block.first<bc1Size>()) : decodeBc7(block.first<bc7Size>());
 }
 
 /* --- PNG ------------------------------------------------------------------------------------- */
@@ -103,7 +102,7 @@ std::optional<Image> readPicture(std::span<const uint8_t> bytes) {
     }
     Image image = {.width = picture.width, .height = picture.height};
     image.pixels.resize(size_t{image.width} * image.height);
-    const std::string_view bits = picture.format == PictureData::Format::Bc1 ? bitsOfBc1 : bitsOfBc7;
+    const std::string_view bits = picture.isBc1() ? bitsOfBc1 : bitsOfBc7;
     const uint32_t tileBlocks = picture.tileSize() / picture.blockSize();
     constexpr uint32_t side = PictureData::blockWidth;
     for (uint32_t top = 0; top < image.height; top += side) {
