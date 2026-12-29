@@ -2,6 +2,7 @@
 #include "core/outfit_abi.hpp"
 
 #include "core/item_catalog.hpp"
+#include "core/item_picture.hpp"
 #include "core/item_text.hpp"
 #include "core/person_look.hpp"
 #include "core/spawn.hpp"
@@ -560,6 +561,10 @@ const char *nameOf(const ClothesPiece &piece) {
 const char *colourOf(const ClothesPiece &piece) {
     const bool isGarment = ItemCatalog().find(piece.id).group == ItemGroup::Garment;
     return gameText(itemTextKey(piece.id, isGarment ? ItemText::Name : ItemText::Finish));
+}
+
+Texture pictureOf(const ClothesPiece &piece) {
+    return itemPicture(piece.id);
 }
 
 List<ClothesPiece> clothesFor(ClothesSlot slot, MadeFor wearer, List<ClothesPiece> room) {

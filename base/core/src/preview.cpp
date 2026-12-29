@@ -2,7 +2,9 @@
 #include "core/texture_abi.hpp"
 
 #include "core/panel.hpp"
+#include "core/texture_names.hpp"
 #include "ol/game.hpp"
+#include "ol/memory.hpp"
 #include "ol/native.hpp"
 
 namespace ol {
@@ -39,6 +41,9 @@ class TextureCache {
         if (Slot *slot = find(texture)) {
             slot->lastUsed = frameNumber();
             return true;
+        }
+        if (!hasTexture(texture)) {
+            return false;
         }
         Slot *const free = find(0);
         if (!free) {
@@ -93,8 +98,9 @@ class TextureCache {
 };
 
 TextureCache cache;
-Texture wanted; /* the selected item's */
-Texture shown;  /* the last one that was ready */
+Texture wanted;   /* the selected item's */
+Texture shown;    /* the last one that was ready */
+float shownRatio; /* how much wider than high it is */
 Drawing lastDrawing;
 bool drawn;
 
@@ -105,16 +111,40 @@ Texture pictureAt(const Page &page, int32_t index) {
     return page.picture(page.items[index]);
 }
 
+/* The largest box of this shape in the middle of a place. */
+Box fitted(const Box &place, float ratio) {
+    const bool isWide = ratio * place.height >= place.width;
+    const float width = isWide ? place.width : place.height * ratio;
+    const float height = isWide ? place.width / ratio : place.height;
+    return {
+        .x = place.x + ((place.width - width) * 0.5F),
+        .y = place.y + ((place.height - height) * 0.5F),
+        .width = width,
+        .height = height,
+    };
+}
+
 /* What it added to the game's list, or nullptr. */
-const Drawing *draw(const Texture &texture, const Box &place, int32_t opacity) {
-    const float width = texture.square ? place.height : place.width;
+const Drawing *draw(uint64_t texture, const Box &place, int32_t opacity) {
     const DrawList &list = drawListOf(addresses::frameIndex);
     const uint32_t before = list.count;
     /* The dictionary and the only texture in it have the same name. */
-    natives::drawTexture.call(texture.name, texture.name, (place.x + (place.width * 0.5F)) / stageWidth,
-                              (place.y + (place.height * 0.5F)) / stageHeight, width / stageWidth,
+    natives::drawTexture.call(texture, texture, (place.x + (place.width * 0.5F)) / stageWidth,
+                              (place.y + (place.height * 0.5F)) / stageHeight, place.width / stageWidth,
                               place.height / stageHeight, 0.0F, 255, 255, 255, opacity, 0.0F, 0.0F, 1.0F, 1.0F);
     return before < DrawList::capacity && list.count == before + 1 ? &list.drawings[before] : nullptr;
+}
+
+/* For one that is loaded. */
+float ratioOf(const Texture &texture) {
+    constexpr float wide = 2.0F;
+    constexpr uint16_t largest = 0x2000;
+    if (!texture.ownShape) {
+        return texture.square ? 1.0F : wide;
+    }
+    const auto size = memory::read<detail::GameTexture>(textureOf(texture.name));
+    const bool isKnown = size.width != 0 && size.height != 0 && size.width <= largest && size.height <= largest;
+    return isKnown ? static_cast<float>(size.width) / static_cast<float>(size.height) : 1.0F;
 }
 
 bool canDraw() {
@@ -146,7 +176,7 @@ PictureState loadPicture(uint64_t name) {
 uintptr_t textureOf(uint64_t name) {
     constexpr Box place = {.x = 0.0F, .y = 0.0F, .width = 1.0F, .height = 1.0F};
     constexpr int32_t invisible = 0;
-    const Drawing *const drawing = draw({.name = name}, place, invisible);
+    const Drawing *const drawing = draw(name, place, invisible);
     return drawing ? drawing->data[0] : 0;
 }
 
@@ -179,14 +209,15 @@ void updatePreview(const Navigation &navigation, const Theme &theme) {
     }
     const Navigation::Level &level = navigation.top();
     wanted = navigation.isOpen() && theme.showsPictures ? pictureAt(*level.page, level.cursor) : Texture{};
-    if (wanted.name == 0) {
+    if (!cache.use(wanted.name)) {
+        wanted = {};
         shown = {};
     } else {
-        cache.use(wanted.name);
         cache.use(pictureAt(*level.page, level.cursor + 1).name);
         cache.use(pictureAt(*level.page, level.cursor - 1).name);
-        if (cache.isLoaded(wanted.name)) {
+        if (shown.name != wanted.name && cache.isLoaded(wanted.name)) {
             shown = wanted;
+            shownRatio = ratioOf(shown);
         }
         cache.use(shown.name);
     }
@@ -195,7 +226,7 @@ void updatePreview(const Navigation &navigation, const Theme &theme) {
     if (shown.name != 0) {
         constexpr int32_t opaque = 255;
         const Box place = Card(theme, Panel(theme, navigation.visibleRows())).picture;
-        if (const Drawing *const drawing = draw(shown, place, opaque)) {
+        if (const Drawing *const drawing = draw(shown.name, fitted(place, shownRatio), opaque)) {
             lastDrawing = *drawing;
             drawn = true;
         }

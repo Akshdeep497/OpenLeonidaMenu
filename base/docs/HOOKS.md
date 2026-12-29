@@ -99,6 +99,7 @@ from `asset_memory` and sorted by the id of the asset.
   are how many parts it has and, 8 further, a pointer to their ids. The parts that fit a model are the ones in its looks.
 - `item_catalog` has the described items at `+0x110`, 0x30 bytes each and sorted by id, and their count at `+0x118`. An
   item has a pointer to its fields at `+0x10` and their count at `+0x18`. The field `0x73186832` is the key of the name.
+  Its pictures are at `+0x20`, and their count at `+0x28`: see below.
 - `vehicle_look` gives what a vehicle wears: `look_parts` is the count, and 4 further is a pointer to pointers to parts.
 
 ## Colours of parts: `item_swatches`, `vehicle_changes`, `light_tints`
@@ -108,6 +109,7 @@ number of groups (a power of two), the number of entries, and at `+0x08` a point
 
 - A group has 16 bytes with the tags and 16 slots of 0x28 bytes. A slot has the id of an item at `+0x00`, its color at
   `+0x08` and a second color at `+0x0c`, both with red in the lowest byte and alpha in the highest.
+- `+0x10` is the picture that a shop shows, or 0: the name of a texture, as in the next chapter.
 - `+0x18` points to the pictures of a pattern. Bit 0 of `+0x24` is set for "like the body of the vehicle".
 - The alpha is only the strength of the tint for windows. Neon has one that says nothing.
 - To find it, look for the function that starts by reading this pointer and compares 16 tags at once. It takes the id of
@@ -116,6 +118,21 @@ number of groups (a power of two), the number of entries, and at `+0x08` a point
 The tints of head and tail lights are not in there. The data of a part has at `+0x30` how many changes it makes, and at
 `+0x38` a pointer to their ids in `vehicle_changes`. A change has at `+0x0c` in its data the id of the glass in
 `light_tints`, and that has at `+0x10` the color it lets through. This table is not sorted by id.
+
+## Pictures of items: `texture_files`
+
+A described item in `item_catalog` has 0x18 bytes for each of its pictures: the name of a texture at `+0x00`, and at
+`+0x14` what it is for. `0x7afda43c` is the picture of a vehicle part, hair or a tattoo. `0xab4b056d` is the one of a
+weapon, but for clothes it is an icon that many share, such as one cap for all hats, so the base leaves it out. The
+other kinds are not used by the base; the small icons among them are no textures of their own.
+
+Not every texture that is named there exists, and the game does not refuse a request for one that is missing: it only
+never loads. `texture_files` is a pointer to the list of all dictionaries of textures, with a pointer to their sorted
+64-bit names at `+0x10` and the count at `+0x20`.
+
+- It is the first of many such pointers in a row, one for each kind of file.
+- To find it, search the memory for the hash of a known picture, such as `grid_sml_l_veh_bison3800`. The place with
+  sorted numbers around it is the list of names. Then follow the pointers back.
 
 ## Other places
 

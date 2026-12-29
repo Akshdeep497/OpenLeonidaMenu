@@ -59,6 +59,9 @@ that you can save in the settings, and `partOf(id)` gives the part again.
 depend on the language, and is `noColor` for all other parts and for those without a single color, such as a pattern.
 Glass is shown as if it lay on white.
 
+`pictureOf(part)` is the picture that those shops show for rims, tyres, plates and most liveries, for a page with
+[pictures](pages.md#pictures). Its `name` is 0 for a part without one.
+
 ## Names and pictures
 
 `vehicle_list.hpp` has what a menu shows about each vehicle.

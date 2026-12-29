@@ -35,6 +35,9 @@ constexpr Item items[] = {
 or the user presses something, and not in every frame. `nameOf(piece)` and `colourOf(piece)` tell pieces apart.
 `piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again.
 
+`pictureOf(piece)` is the picture that the game's shops show, for a page with [pictures](pages.md#pictures). Hair,
+piercings, grillz and some tattoos have one. For the others its `name` is 0.
+
 ## Whole outfits
 
 An `Outfit` is everything at once, made for one model. The game has to load it first.

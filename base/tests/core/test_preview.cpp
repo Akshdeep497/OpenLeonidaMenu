@@ -1,6 +1,7 @@
 #include "check.hpp"
 #include "fake_gfx.hpp"
 #include "fake_natives.hpp"
+#include "fake_pictures.hpp"
 #include "game.hpp"
 
 #include "core/panel.hpp"
@@ -147,4 +148,29 @@ TEST(picturesCanBeSwitchedOff) {
     config.theme.showsPictures = false;
     test::frame();
     CHECK(!isPreviewVisible());
+}
+
+TEST(aPictureCanHaveTheShapeOfItsTexture) {
+    static const detail::GameTexture tall = {.width = 128, .height = 256};
+    openPictures();
+    test::select("Car C");
+    fake::textures[0xC1] = &tall;
+    fake::loadedTextures.insert(0xC1);
+    test::frame();
+    const Box box = pictureBox();
+    const std::vector<NativeSlot> &args = fake::drawTextureCalls.back().args;
+    CHECK_EQUAL(args[1].u, 0xC1U);
+    CHECK_EQUAL(args[4].f, box.height * 0.5F / stageWidth);
+    CHECK_EQUAL(args[5].f, box.height / stageHeight);
+}
+
+TEST(aPictureThatTheGameDoesNotHaveHasNoCard) {
+    test::start();
+    const test::FakeTextureFiles files({carB});
+    test::openMenu();
+    CHECK(test::choose("Pictures"));
+    CHECK(!isPreviewVisible());
+    test::select("Car B");
+    CHECK(isPreviewVisible());
+    CHECK_EQUAL(fake::textureRequests, 1);
 }

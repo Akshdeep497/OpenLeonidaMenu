@@ -154,7 +154,11 @@ const Page weaponsPage = {.title = "Weapons", .items = weaponItems, .opened = fi
 ```
 
 The menu loads and releases the textures. A picture is shown twice as wide as high, or in the middle of the card when
-it is `square`. A `name` of 0 is no picture.
+it is `square`. One with `ownShape` gets the shape of the game's texture. A `name` of 0 is no picture, and neither is one
+that the game does not have.
+
+`pictureOf(part)` and `pictureOf(piece)` give the picture of a [vehicle part](vehicle.md#parts) or of
+[clothes](clothes.md).
 
 `.note` writes a short text beside the name of a page in the first list, when the user has chosen the *Categories* style:
 

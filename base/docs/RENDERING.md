@@ -93,7 +93,10 @@ therefore looks into the list of the frame that is being drawn, and adds the las
   the same 64-bit name.
 - `textureRequest` loads one and returns a slot, `textureRelease` gives the slot back. The game counts
   requests, so each one needs exactly one release. There are 100 slots for the whole game.
+- A request for a texture that does not exist is not refused, but never loads. `texture_names.cpp` looks into the game's
+  own list of them first, so that such an item has no card.
 - `textureLoaded` tells when it can be drawn. Until then the card keeps the previous picture.
+- A texture says how wide and high it is once it is loaded. A picture with `ownShape` follows that.
 - The pictures of the items above and below are requested too, so that moving slowly shows no delay.
 - A texture is released a few frames after its last use, because the game may still be drawing it.
 

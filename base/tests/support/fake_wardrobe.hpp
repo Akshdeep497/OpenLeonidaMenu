@@ -2,6 +2,7 @@
 
 #include "core/outfit_abi.hpp"
 #include "fake_natives.hpp"
+#include "fake_pictures.hpp"
 #include "fake_texts.hpp"
 #include "game.hpp"
 #include "ol/ol.hpp"
@@ -58,6 +59,12 @@ class FakeWardrobe {
         described_.insert(place, {.id = id,
                                   .keys = {texts_.add(colour), texts_.add(garmentName)},
                                   .fields = {{.kind = colourField}, {.kind = garmentField}}});
+        connect();
+    }
+
+    /* For a garment that has a name. */
+    void addPicture(uint32_t id, uint64_t texture) {
+        std::ranges::find(described_, id, &Described::id)->picture = {.texture = texture};
         connect();
     }
 
@@ -162,6 +169,7 @@ class FakeWardrobe {
         uint32_t id;
         uint32_t keys[2];
         Field fields[2];
+        FakePicture picture = {.texture = 0};
     };
 
     struct DescribedEntry {
@@ -169,7 +177,9 @@ class FakeWardrobe {
         uint8_t unknown1[0xc];
         const Field *fields;
         uint16_t fieldCount;
-        uint8_t unknown2[0x16];
+        const FakePicture *pictures;
+        uint16_t pictureCount;
+        uint8_t unknown2[0x6];
     };
 
     struct Entry {
@@ -299,7 +309,12 @@ class FakeWardrobe {
             item.fields[1].values = &item.keys[1];
             item.fields[0].count = 1;
             item.fields[1].count = 1;
-            describedEntries_.push_back({.id = item.id, .fields = item.fields, .fieldCount = 2});
+            const uint16_t pictureCount = item.picture.texture != 0 ? 1 : 0;
+            describedEntries_.push_back({.id = item.id,
+                                         .fields = item.fields,
+                                         .fieldCount = 2,
+                                         .pictures = &item.picture,
+                                         .pictureCount = pictureCount});
         }
         const void *described = describedEntries_.data();
         const auto describedCount = static_cast<uint16_t>(describedEntries_.size());

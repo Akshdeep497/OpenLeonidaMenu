@@ -88,7 +88,7 @@ constexpr Item innerItems[] = {
 constexpr Page innerPage = {.title = "Inner Page", .items = innerItems};
 
 /* The second one is square. */
-constexpr Texture pictures[] = {{.name = 0xA1}, {.name = 0xB1, .square = true}, {}, {.name = 0xC1}};
+constexpr Texture pictures[] = {{.name = 0xA1}, {.name = 0xB1, .square = true}, {}, {.name = 0xC1, .ownShape = true}};
 
 constexpr Item pictureItems[] = {
     Section("Cars"),

@@ -2,6 +2,7 @@
 
 #include "ol/entity.hpp"
 #include "ol/hash.hpp"
+#include "ol/menu.hpp"
 #include "ol/native.hpp"
 
 /* What people wear, piece by piece: clothes, and also hair and tattoos. `Outfit` changes all of it at once. */
@@ -165,6 +166,9 @@ const char *nameOf(const ClothesPiece &piece);
 
 /* What sets pieces of the same name apart, or nullptr. */
 const char *colourOf(const ClothesPiece &piece);
+
+/* The picture that the game shows for it in a shop. Hair, piercings, grillz and some tattoos have one, others none. */
+Texture pictureOf(const ClothesPiece &piece);
 
 /* All that the game's shops have for a slot and for men or women, in `room`, or else everything in the game that goes
  * there, which has no names. Returns what was used of the room. This goes through all items of the game, so do it when

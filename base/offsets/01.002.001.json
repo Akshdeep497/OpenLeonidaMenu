@@ -165,6 +165,7 @@
 
     "texture_request":    { "address": "0x71712a0", "note": "loads a texture and returns its slot, or -1" },
     "texture_release":    { "address": "0x4536b60", "note": "undoes one request, by slot" },
+    "texture_files":      { "address": "0xe776c00", "note": "pointer to the list of all dictionaries of textures" },
 
     "gfx_invoke":         "0x214f9b0",
     "gfx_set_member":     "0x214c170",

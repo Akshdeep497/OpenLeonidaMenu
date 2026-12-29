@@ -1,6 +1,7 @@
 #include "ol/vehicle_part.hpp"
 
 #include "core/asset_table.hpp"
+#include "core/item_picture.hpp"
 #include "core/item_text.hpp"
 #include "core/objects.hpp"
 #include "core/part_names.hpp"
@@ -159,6 +160,10 @@ uint32_t colorOf(const VehiclePart &part) {
     default:
         return noColor;
     }
+}
+
+Texture pictureOf(const VehiclePart &part) {
+    return itemPicture(part.item);
 }
 
 VehiclePart Vehicle::partIn(PartSlot slot) const {

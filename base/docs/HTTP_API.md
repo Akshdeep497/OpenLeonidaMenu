@@ -47,7 +47,7 @@ curl -N http://<console>:8114/v1/events
 |---|---|
 | `GET /v1/info` | Version of the API, name and version of the menu, whether the player is in the game |
 | `GET /v1/events` | Live updates |
-| `GET /v1/picture?name=` | The picture of a car or weapon, as a PNG. The name is the `picture` of its row |
+| `GET /v1/picture?name=` | The picture of a car, a weapon, a rim, a hair style and so on, as a PNG. The name is the `picture` of its row |
 
 ## What the TV shows
 

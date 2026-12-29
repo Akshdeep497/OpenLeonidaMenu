@@ -220,6 +220,9 @@ class Item {
 
     template <typename T> [[nodiscard]] const T &context() const { return *static_cast<const T *>(context_); }
 
+    /* Whether with() gave it something. */
+    [[nodiscard]] constexpr bool hasContext() const { return context_ != nullptr; }
+
     /* The icon for the current value. */
     [[nodiscard]] Icon currentIcon() const;
 
@@ -317,8 +320,9 @@ struct Info : Item {
 
 /* One of the game's textures. */
 struct Texture {
-    uint64_t name = 0;   /* 0 for none */
-    bool square = false; /* or else twice as wide as high */
+    uint64_t name = 0;     /* 0 for none */
+    bool square = false;   /* or else twice as wide as high */
+    bool ownShape = false; /* the one that the game's texture has, instead of these two */
 };
 
 /* For a list that changes while the game runs, make the page and its items non-const and update them

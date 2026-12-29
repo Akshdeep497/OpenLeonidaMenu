@@ -16,6 +16,7 @@ class FakeSwatches {
         uint32_t secondColor = 0;
         const void *pictures = nullptr;
         uint32_t flags = 0;
+        uint64_t picture = 0;
     };
 
     FakeSwatches() {
@@ -39,7 +40,7 @@ class FakeSwatches {
         group.slots[slot] = {.item = item,
                              .color = look.color,
                              .secondColor = look.secondColor,
-                             .unknown = 0,
+                             .picture = look.picture,
                              .pictures = look.pictures,
                              .material = 0,
                              .flags = look.flags};
@@ -53,7 +54,7 @@ class FakeSwatches {
         uint64_t item;
         uint32_t color;
         uint32_t secondColor;
-        uint64_t unknown;
+        uint64_t picture;
         const void *pictures;
         uint32_t material;
         uint32_t flags;

@@ -30,8 +30,8 @@ struct Swatch {
     uint64_t key; /* the item */
     uint32_t color;
     uint32_t secondColor; /* of a finish that has two */
-    uint64_t unknown;
-    uintptr_t pictures; /* of a pattern */
+    uint64_t picture;     /* a texture, or 0 */
+    uintptr_t pictures;   /* of a pattern */
     uint32_t material;
     uint32_t flags;
 
@@ -66,14 +66,20 @@ uintptr_t findTint(const AssetTable &tints, uint32_t id) {
     return 0;
 }
 
+/* Or an empty one. */
+Swatch findSwatch(uint32_t item) {
+    const uintptr_t table = item != 0 ? memory::readPointer(addresses::itemSwatches.get()) : 0;
+    return table ? HashTable<Swatch>(memory::read<HashTablePlace>(table)).find(item) : Swatch{};
+}
+
 } // namespace
 
+uint64_t swatchPictureOf(uint32_t item) {
+    return findSwatch(item).picture;
+}
+
 uint32_t swatchOf(uint32_t item, Surface surface) {
-    const uintptr_t table = item != 0 ? memory::readPointer(addresses::itemSwatches.get()) : 0;
-    if (table == 0) {
-        return noColor;
-    }
-    const Swatch swatch = HashTable<Swatch>(memory::read<HashTablePlace>(table)).find(item);
+    const Swatch swatch = findSwatch(item);
     if (!swatch.isOneColor()) {
         return noColor;
     }
