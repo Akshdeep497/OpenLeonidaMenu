@@ -288,7 +288,9 @@ int main() {
 
     const std::optional<Injected> menu = inject(*game, lock);
     if (!menu) {
-        notify("The menu could not be loaded. See loader.log.");
+        /* Each menu that was replaced keeps its memory until the game closes, so the room runs out at some point. */
+        notify(turn == Turn::MadeRoom ? "There is no room for one more menu. Restart the game, then send it again."
+                                      : "The menu could not be loaded. See loader.log.");
         return 1;
     }
     if (serve(*game, *menu, lock) == End::Replaced) {
