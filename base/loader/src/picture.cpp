@@ -38,25 +38,6 @@ void appendNumber(std::string &out, uint32_t number) {
     }
 }
 
-uint32_t checksum(std::string_view bytes) {
-    static const auto table = [] {
-        std::array<uint32_t, 256> values = {};
-        for (uint32_t i = 0; i < values.size(); i++) {
-            uint32_t value = i;
-            for (int32_t bit = 0; bit < 8; bit++) {
-                value = (value >> 1U) ^ ((value & 1U) != 0 ? 0xedb88320U : 0U);
-            }
-            values[i] = value;
-        }
-        return values;
-    }();
-    uint32_t sum = 0xffffffffU;
-    for (const char byte : bytes) {
-        sum = table[(sum ^ static_cast<uint8_t>(byte)) & 0xffU] ^ (sum >> 8U);
-    }
-    return ~sum;
-}
-
 void appendChunk(std::string &out, std::string_view name, std::string_view data) {
     appendNumber(out, static_cast<uint32_t>(data.size()));
     const size_t start = out.size();
@@ -90,6 +71,25 @@ std::string wrap(std::string_view data) {
 }
 
 } // namespace
+
+uint32_t checksum(std::string_view bytes) {
+    static const auto table = [] {
+        std::array<uint32_t, 256> values = {};
+        for (uint32_t i = 0; i < values.size(); i++) {
+            uint32_t value = i;
+            for (int32_t bit = 0; bit < 8; bit++) {
+                value = (value >> 1U) ^ ((value & 1U) != 0 ? 0xedb88320U : 0U);
+            }
+            values[i] = value;
+        }
+        return values;
+    }();
+    uint32_t sum = 0xffffffffU;
+    for (const char byte : bytes) {
+        sum = table[(sum ^ static_cast<uint8_t>(byte)) & 0xffU] ^ (sum >> 8U);
+    }
+    return ~sum;
+}
 
 std::optional<Image> readPicture(std::span<const uint8_t> bytes) {
     PictureData picture = {};
