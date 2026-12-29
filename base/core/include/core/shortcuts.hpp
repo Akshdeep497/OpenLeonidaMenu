@@ -14,6 +14,9 @@ bool isInMenu(const Feature &feature);
 /* Forgets what is not in the settings. */
 void resetShortcuts();
 
+/* Takes off the rows that the menu no longer has, such as after an update. Call it once the settings are loaded. */
+void discardGoneRows();
+
 /* --- Rows in another place ------------------------------------------------------------------- */
 
 /* A copy of a row to show in another place. It has the same value, as that belongs to a feature. */

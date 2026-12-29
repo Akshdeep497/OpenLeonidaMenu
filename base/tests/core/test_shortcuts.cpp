@@ -212,7 +212,7 @@ TEST(quickAccessHasRowsFromAnywhere) {
 }
 
 TEST(aRowComesOffQuickAccessInTheSamePlace) {
-    const Shortcuts shortcuts("quick_access=inner/flag|garage/fast/comet|inner/gone\n");
+    const Shortcuts shortcuts("quick_access=inner/flag|garage/fast/comet|garage/gone\n");
     openAddTo({"Quick access", "Flag"});
     CHECK(test::shows(">Add to: Flag<"));
     CHECK(test::shows(">Pin to top of Inner Page<"));
@@ -225,6 +225,21 @@ TEST(aRowComesOffQuickAccessInTheSamePlace) {
     test::press(buttons::triangle);
     CHECK_EQUAL(quickAccessPaths().size(), 1);
     CHECK(!test::select("gone (gone)"));
+}
+
+/* The rows of a garage come when it opens, so one that is missing at the start may still be there. */
+TEST(rowsThatTheMenuNoLongerHasAreDiscarded) {
+    const Shortcuts shortcuts("quick_access=old|inner/old|inner/flag|inner/flag/old|old/flag|garage/old\n"
+                              "pinned_rows=inner/old|inner/speed\n"
+                              "quick_wheel_rows=inner/old|inner\n"
+                              "quick_wheel_rows_3=old/flag\n"
+                              "hotkey_r1_l1=inner/old\n"
+                              "hotkey_r1_l2=inner/flag\n");
+    CHECK_EQUAL(std::string(quickAccessPaths().text()), "inner/flag|garage/old");
+    CHECK_EQUAL(std::string(pinnedPaths().text()), "inner/speed");
+    CHECK_EQUAL(wheelRows.size(), 1);
+    CHECK_EQUAL(wheelRows.on(0).at(0), RowPath("inner"));
+    CHECK_EQUAL(usedHotkeys(), buttons::l2);
 }
 
 TEST(theFirstRowsOfQuickAccessAreGivenOnce) {

@@ -17,6 +17,31 @@ bool isInMenu(const Feature &feature) {
     return false;
 }
 
+namespace {
+
+void discardGoneRowsOf(RowPaths &paths) {
+    for (int32_t i = paths.size() - 1; i >= 0; i--) {
+        if (isGone(paths.at(i))) {
+            paths.remove(i);
+        }
+    }
+}
+
+} // namespace
+
+void discardGoneRows() {
+    discardGoneRowsOf(quickAccessPaths());
+    discardGoneRowsOf(pinnedPaths());
+    for (int32_t page = 0; page < wheelPageCount; page++) {
+        discardGoneRowsOf(wheelRows.on(page));
+    }
+    for (int32_t i = 0; i < hotkeyButtons.size(); i++) {
+        if (const RowPath path = hotkeyPath(i); path && isGone(path)) {
+            setHotkey(i, {});
+        }
+    }
+}
+
 /* --- Rows in another place ------------------------------------------------------------------- */
 
 void RowCopy::update(const RowPath &from) {

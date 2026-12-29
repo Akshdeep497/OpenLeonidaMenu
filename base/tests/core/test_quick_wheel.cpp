@@ -87,7 +87,7 @@ std::string fullPages(int32_t count) {
     for (int32_t page = 1; page <= count; page++) {
         settings += page == 1 ? "quick_wheel_rows=" : "quick_wheel_rows_" + std::to_string(page) + "=";
         for (int32_t row = 1; row <= mostSlices; row++) {
-            settings += (row == 1 ? "row_" : "|row_") + std::to_string(page) + "_" + std::to_string(row);
+            settings += (row == 1 ? "garage/row_" : "|garage/row_") + std::to_string(page) + "_" + std::to_string(row);
         }
         settings += "\n";
     }
@@ -447,7 +447,7 @@ TEST(aRowTakesThePlaceOfAnotherOnAFullWheel) {
     test::press(buttons::cross);
     CHECK_EQUAL(wheelRows.on(1).at(1), RowPath("inner/flag"));
     CHECK_EQUAL(wheelRows.size(), 40);
-    CHECK(!wheelRows.find(RowPath("row_2_2")));
+    CHECK(!wheelRows.find(RowPath("garage/row_2_2")));
     CHECK(test::shows(">Left / Right: move it<"));
     CHECK(test::shows(">Flag<"));
     test::press(buttons::circle);
@@ -455,7 +455,7 @@ TEST(aRowTakesThePlaceOfAnotherOnAFullWheel) {
 }
 
 TEST(aRowThatIsGoneHasNoSlice) {
-    const Wheel wheel("quick_wheel_rows=inner/gone|inner/flag\n");
+    const Wheel wheel("quick_wheel_rows=garage/gone|inner/flag\n");
     Wheel::open();
     Wheel::pointAndLetGo(down); /* the only one is all around */
     CHECK(!test::flag);
@@ -611,7 +611,7 @@ TEST(theGameDoesNotSeeTheButtonsForThePages) {
 }
 
 TEST(aSinglePageHasNoNumber) {
-    const Wheel wheel("quick_wheel_rows=inner/flag\nquick_wheel_rows_2=inner/gone\n");
+    const Wheel wheel("quick_wheel_rows=inner/flag\nquick_wheel_rows_2=garage/gone\n");
     Wheel::open();
     CHECK(!test::shows("L1 / R1"));
     test::frame(left, up);
@@ -624,7 +624,7 @@ TEST(aSinglePageHasNoNumber) {
 }
 
 TEST(theWheelOpensOnAPageWithRows) {
-    const Wheel wheel("quick_wheel_rows=inner/gone\nquick_wheel_rows_4=inner/flag\n");
+    const Wheel wheel("quick_wheel_rows=garage/gone\nquick_wheel_rows_4=inner/flag\n");
     Wheel::open();
     CHECK(test::shows(">Flag<"));
     Wheel::pointAndLetGo(up);
@@ -636,7 +636,7 @@ TEST(aNewRowGoesToTheNextPageWithRoom) {
     Wheel::add("Flag");
     CHECK_EQUAL(wheelRows.on(2).at(0), RowPath("inner/flag"));
     CHECK(test::game.saved.find("quick_wheel_rows_3=inner/flag\n") != std::string::npos);
-    CHECK(test::game.saved.find("quick_wheel_rows=row_1_1|row_1_2|") != std::string::npos);
+    CHECK(test::game.saved.find("quick_wheel_rows=garage/row_1_1|garage/row_1_2|") != std::string::npos);
 
     /* That page was shown last. */
     Wheel::add("Inner", false);

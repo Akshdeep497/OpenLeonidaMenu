@@ -406,11 +406,11 @@ class Shortcuts {
 TEST(listsWhatThePlayerAdded) {
     using Call = ApiBox::Call;
     {
-        const Shortcuts shortcuts("quick_access=inner/flag|inner/gone\nhotkey_r1_l1=garage/fast/comet\n");
+        const Shortcuts shortcuts("quick_access=inner/flag|garage/gone\nhotkey_r1_l1=garage/fast/comet\n");
         const Answer all = ask(request(Call::Shortcuts));
         CHECK_EQUAL(all.status, 200U);
         CHECK(all.has(R"({"quick_access":[{"path":"inner","row":"flag","kind":"toggle","label":"Flag","value":true},)"
-                      R"({"path":"inner","row":"gone","gone":true}],"wheel":[],"hotkeys":[{"button":"up"},)"));
+                      R"({"path":"garage","row":"gone","gone":true}],"wheel":[],"hotkeys":[{"button":"up"},)"));
         CHECK(all.has(
             R"({"button":"l1","path":"garage/fast","row":"comet","kind":"action","label":"Comet"},{"button":"l2"},)"));
         CHECK(all.has(R"("pins":[]})"));
@@ -451,16 +451,17 @@ TEST(changesWhatThePlayerAdded) {
 /* As programs did it before the wheel had pages. */
 TEST(aProgramSeesTheWheelAsOneList) {
     using Call = ApiBox::Call;
-    const Shortcuts shortcuts("quick_wheel_rows=a|b|c|d|e|f|g|h\nquick_wheel_rows_2=inner/flag\n");
+    const Shortcuts shortcuts("quick_wheel_rows=garage/a|garage/b|garage/c|garage/d|garage/e|garage/f|garage/g|garage/"
+                              "h\nquick_wheel_rows_2=inner/flag\n");
     CHECK(ask(request(Call::Shortcuts))
-              .has(R"({"path":"","row":"h","gone":true,"wheelPage":1},)"
+              .has(R"({"path":"garage","row":"h","gone":true,"wheelPage":1},)"
                    R"({"path":"inner","row":"flag","kind":"toggle","label":"Flag","value":true,"wheelPage":2}])"));
     ApiBox::Request move = inList(Call::Add, "wheel", "inner", "flag");
     move.hasPlace = 1;
     move.place = 2;
     CHECK_EQUAL(ask(move).status, 200U);
     CHECK_EQUAL(wheelRows.on(0).at(2), RowPath("inner/flag"));
-    CHECK_EQUAL(wheelRows.on(1).at(0), RowPath("h"));
+    CHECK_EQUAL(wheelRows.on(1).at(0), RowPath("garage/h"));
 
     /* A new row comes where there is room. */
     CHECK_EQUAL(ask(inList(Call::Add, "wheel", "garage/slow", "truck")).status, 200U);
@@ -471,7 +472,8 @@ TEST(aProgramSeesTheWheelAsOneList) {
 
 TEST(aProgramCanChooseThePageOfTheWheel) {
     using Call = ApiBox::Call;
-    const Shortcuts shortcuts("quick_wheel_rows=a|b|c|d|e|f|g|h\n");
+    const Shortcuts shortcuts(
+        "quick_wheel_rows=garage/a|garage/b|garage/c|garage/d|garage/e|garage/f|garage/g|garage/h\n");
     ApiBox::Request add = inList(Call::Add, "wheel", "inner", "flag");
     add.wheelPage = 1;
     CHECK(ask(add).has("full"));

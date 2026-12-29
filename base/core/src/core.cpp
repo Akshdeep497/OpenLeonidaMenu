@@ -532,6 +532,7 @@ void startCore(const Host *host) {
 
     resetThemes();
     loadSettings(host->settings, host->settingsLength);
+    discardGoneRows();
     fitOffsets(config.theme);
     resetView();
     resetRendering();

@@ -62,8 +62,8 @@ new one. Whoever added "Wear outfit" itself before keeps it, and can still take 
 ## How a row is found again
 
 By the names of the rows that lead to it, such as `self_menu/god_mode`. [Other programs](../HTTP_API.md#how-rows-are-found)
-use the same ones. A row that got another label or moved to another page is gone until the player adds it again, unless it
-keeps its name with `Item::id`.
+use the same ones. A row that got another label or moved to another page is gone, unless it keeps its name with
+`Item::id`. The menu takes such a row off everything when it starts, and the player can add it again.
 
 ## Starting with some rows
 

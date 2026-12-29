@@ -171,6 +171,26 @@ FoundPage openPage(const char *path) {
     }
 }
 
+bool isGone(const RowPath &path) {
+    const Page *page = &menuDefinition.firstPage;
+    const char *rest = path.text;
+    while (!page->opened) {
+        char name[rowIdCapacity];
+        const Item *const row = takeName(rest, name) ? findRowById(*page, name) : nullptr;
+        if (!row) {
+            return true;
+        }
+        if (*rest == '\0') {
+            return false;
+        }
+        if (row->kind() != ItemKind::Submenu) {
+            return true;
+        }
+        page = &row->page();
+    }
+    return false;
+}
+
 OpenedRow openRow(const RowPath &path) {
     OpenedRow found = {.on = openPage(path.parent().text)};
     if (path && found.on.page) {

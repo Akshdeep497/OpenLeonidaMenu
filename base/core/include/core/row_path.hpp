@@ -91,6 +91,10 @@ struct OpenedRow {
 /* The same for a row. */
 OpenedRow openRow(const RowPath &path);
 
+/* Whether the menu no longer has the row. False when a page on the way only gets its rows when it opens, as those may
+ * be missing for now. Opens nothing, so it works before the game is ready. */
+bool isGone(const RowPath &path);
+
 /* Opens one page without the player seeing it. */
 void openUnseen(const Page &page);
 
