@@ -358,6 +358,7 @@ TEST(aSubmenuCanShowWhatIsChosenOnItsPage) {
     static constexpr Item items[] = {
         Submenu("Model", inner).shows([](TextWriter &out) { out.append("Fox"); }),
         Submenu("Plain", inner),
+        Submenu("Same", inner).shows([](TextWriter &out, const Item &item) { out.append(item.label()); }),
     };
     static constexpr Page page = {.title = "Guards", .items = items};
     test::startWithoutHud();
@@ -365,6 +366,7 @@ TEST(aSubmenuCanShowWhatIsChosenOnItsPage) {
     CHECK_EQUAL(shownRow(0).control, Control::Submenu);
     CHECK_EQUAL(std::string(shownRow(0).value), "Fox");
     CHECK_EQUAL(std::string(shownRow(1).value), "");
+    CHECK_EQUAL(std::string(shownRow(2).value), "Same");
     FakeMovie hud = makeHud();
     hud.render(ready + 1);
     CHECK(shows(">Fox</font>"));

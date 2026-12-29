@@ -599,9 +599,7 @@ void writeItemValue(const Item &item, TextWriter &out) {
         }
         break;
     case ItemKind::Submenu:
-        if (item.shownText()) {
-            item.shownText()(out);
-        }
+        item.shownText()(out, item);
         break;
     default:
         break;

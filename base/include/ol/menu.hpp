@@ -65,6 +65,37 @@ struct Icon {
 
 enum class ItemKind : uint8_t { Section, Action, Toggle, Number, Decimal, Choice, Submenu, Info };
 
+/* Writes a text for an item. A function or a lambda without captures, which may ask for the item. */
+class TextFunction {
+  public:
+    using Plain = void (*)(TextWriter &out);
+    using WithItem = void (*)(TextWriter &out, const Item &item);
+
+    constexpr TextFunction() = default;
+
+    template <typename Function>
+        requires requires(Function function) { static_cast<Plain>(function); }
+    explicit(false) constexpr TextFunction(Function function) : plain_(function) {}
+
+    template <typename Function>
+        requires requires(Function function) { static_cast<WithItem>(function); }
+    explicit(false) constexpr TextFunction(Function function) : withItem_(function) {}
+
+    explicit constexpr operator bool() const { return plain_ || withItem_; }
+
+    void operator()(TextWriter &out, const Item &item) const {
+        if (plain_) {
+            plain_(out);
+        } else if (withItem_) {
+            withItem_(out, item);
+        }
+    }
+
+  private:
+    Plain plain_ = nullptr;
+    WithItem withItem_ = nullptr;
+};
+
 /* A row on a page. Make one with Toggle, Number and the others below, then add to it what it needs. */
 class Item {
   public:
@@ -157,7 +188,7 @@ class Item {
 
     /* For a submenu: a short text beside its arrow, such as what is chosen on its page. `write` is only called for rows
      * in sight, but in every frame. */
-    [[nodiscard]] constexpr Item shows(WriteText write) const {
+    [[nodiscard]] constexpr Item shows(TextFunction write) const {
         Item item = *this;
         item.shown_ = write;
         return item;
@@ -232,7 +263,7 @@ class Item {
     [[nodiscard]] constexpr WriteText addedItem() const { return addedAs_; }
 
     /* What shows() got, or nullptr. */
-    [[nodiscard]] constexpr WriteText shownText() const { return shown_; }
+    [[nodiscard]] constexpr TextFunction shownText() const { return shown_; }
 
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
     [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
@@ -284,7 +315,7 @@ class Item {
     const char *id_ = nullptr;
     const char *searchWords_ = nullptr;
     WriteText addedAs_ = nullptr;
-    WriteText shown_ = nullptr;
+    TextFunction shown_;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     uint32_t color_ = noColor;
