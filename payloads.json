@@ -1,0 +1,19 @@
+{
+  "name": "OpenLeonidaMenu",
+  "payloads": [
+    {
+      "id": "openleonidamenu",
+      "name": "OpenLeonidaMenu",
+      "filename": "OpenLeonidaMenu-v0.6.1-125db7b1.elf",
+      "url": "https://github.com/jamesst20/OpenLeonidaMenu/releases/download/v0.6.1-menu/OpenLeonidaMenu-v0.6.1-125db7b1.elf",
+      "version": "v0.6.1",
+      "last_update": "2026-12-28",
+      "description": "A complete menu for story mode: vehicles, weapons, teleports, weather, bodyguards and much more. Open it with R3 + D-pad Right. Single player only. Back up your save first.",
+      "category": "Game Menus",
+      "checksum": "9e8d43725b31d87ee706220ca6b7ca90c16211f392fe0c5442a3feb3a10b0b06",
+      "author": "jamesst20",
+      "source": "https://github.com/jamesst20/OpenLeonidaMenu",
+      "details_url": "https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/v0.6.1-menu/README.md"
+    }
+  ]
+}
