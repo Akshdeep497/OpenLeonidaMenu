@@ -18,6 +18,7 @@ float size;
 uint32_t numbers[4];
 char name[8];
 int32_t inits;
+int32_t prepares;
 int32_t frameCalls;
 int32_t backgroundCalls;
 Events events;
@@ -198,6 +199,10 @@ void useShortcuts(bool on) {
 
 } // namespace test
 
-const MenuDefinition menuDefinition = {.firstPage = test::mainPage, .features = test::features};
+const MenuDefinition menuDefinition = {
+    .firstPage = test::mainPage,
+    .features = test::features,
+    .prepare = [] { test::prepares++; },
+};
 
 } // namespace ol

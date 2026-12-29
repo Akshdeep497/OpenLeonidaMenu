@@ -15,6 +15,7 @@ extern char name[8];
 
 /* How often its feature's hooks ran. */
 extern int32_t inits;
+extern int32_t prepares;
 extern int32_t frameCalls;
 extern int32_t backgroundCalls;
 

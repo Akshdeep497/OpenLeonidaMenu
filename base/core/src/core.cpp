@@ -552,6 +552,9 @@ void startCore(const Host *host) {
     controller = {};
     input = {};
 
+    if (menuDefinition.prepare) {
+        menuDefinition.prepare();
+    }
     resetThemes();
     loadSettings(host->settings, host->settingsLength);
     discardGoneRows();

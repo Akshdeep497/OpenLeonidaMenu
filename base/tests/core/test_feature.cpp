@@ -13,7 +13,9 @@ constexpr TextBox box = {.x = 10.0F, .y = 20.0F, .width = 300.0F, .height = 50.0
 
 TEST(hooksFollowTheGame) {
     test::inits = 0;
+    test::prepares = 0;
     test::start();
+    CHECK_EQUAL(test::prepares, 1);
     CHECK_EQUAL(test::inits, 0); /* only on the script thread, so with the first tick */
     test::frames(2);
     CHECK_EQUAL(test::inits, 1);
