@@ -46,8 +46,12 @@ struct HideRule {
     uint32_t hidden = 0;
 };
 
+constexpr int32_t noController = -1;
+
 /* The controller as its hook saw it, possibly on another thread than the tick. */
 struct PadState {
+    Atomic<int32_t> id{noController}; /* of the controller that the menu listens to */
+    Atomic<int32_t> readsOfOthers;    /* since it was read last */
     Atomic<uint32_t> held;
     Atomic<uint32_t> pressed; /* since the last tick */
     Atomic<Sticks> sticks;
@@ -79,6 +83,38 @@ Atomic<bool> renderSeen;
 /* How far the player's buttons get, for the log. Another tool that reads the controller can stop them on the way. */
 enum class ButtonsSeen : uint8_t { Nothing, Controller, Combo };
 Atomic<ButtonsSeen> buttonsSeen;
+
+/* Whether somebody holds a button or pushes a stick. Worn sticks are never quite in the middle. */
+bool isInUse(uint32_t held, const Sticks &sticks) {
+    constexpr uint32_t ofSystem = 0x80000000;
+    constexpr int32_t pushed = 64;
+    const auto isPushed = [](Stick stick) {
+        return stick.x > pushed || stick.x < -pushed || stick.y > pushed || stick.y < -pushed;
+    };
+    return (held & ~ofSystem) != 0 || isPushed(sticks.left) || isPushed(sticks.right);
+}
+
+/* The game reads the controllers of all users who are signed in, one after another. The menu listens to a single one,
+ * until it rests or is gone and another one is in use. */
+bool listensTo(int32_t id, uint32_t held, const Sticks &sticks) {
+    constexpr int32_t mostReads = 120;
+    const int32_t current = pad.id.load();
+    if (id == current) {
+        pad.readsOfOthers.store(0);
+        return true;
+    }
+    const int32_t reads = pad.readsOfOthers.load();
+    pad.readsOfOthers.store(reads < mostReads ? reads + 1 : reads);
+    const bool isFree = reads >= mostReads || !isInUse(pad.held.load(), pad.sticks.load());
+    if (current != noController && !(isFree && isInUse(held, sticks))) {
+        return false;
+    }
+    pad.id.store(id);
+    pad.readsOfOthers.store(0);
+    pad.held.store(0);
+    pad.hidden.store(0);
+    return true;
+}
 
 const Host *activeHost;
 int32_t lastFrameCount;
@@ -469,6 +505,8 @@ void startCore(const Host *host) {
     pacedAt = 0;
     pacedPart = 0;
     tickGate.reset();
+    pad.id.store(noController);
+    pad.readsOfOthers.store(0);
     pad.held.store(0);
     pad.pressed.store(0);
     pad.sticks.store({});
@@ -565,15 +603,16 @@ void ol_core_sound(void *sound, bool hasSamples) {
     }
 }
 
-PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY) {
-    if (startup.load() == Startup::Gone) {
-        return answerPad(0, {.x = rightX, .y = rightY}, wholeStick);
+PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId) {
+    const Stick right = {.x = rightX, .y = rightY};
+    const Sticks sticks = {.left = {.x = leftX, .y = leftY}, .right = right};
+    if (startup.load() == Startup::Gone || !listensTo(controllerId, held, sticks)) {
+        return answerPad(0, right, wholeStick);
     }
     noteButtons(held);
     const uint32_t previous = pad.held.exchange(held);
     pad.pressed.fetchOr(held & ~previous);
-    const Stick right = {.x = rightX, .y = rightY};
-    pad.sticks.store({.left = {.x = leftX, .y = leftY}, .right = right});
+    pad.sticks.store(sticks);
 
     if (isGamePaused()) {
         pad.pressed.store(0); /* they were for the pause menu */

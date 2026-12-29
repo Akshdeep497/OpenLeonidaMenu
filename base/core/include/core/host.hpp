@@ -64,8 +64,8 @@ struct PadAnswer {
 };
 static_assert(sizeof(PadAnswer) == sizeof(uint64_t), "it must fit into one register");
 
-/* From the controller hook, possibly on another thread. Sticks are signed and centered at 0. */
-PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY);
+/* From the controller hook, possibly on another thread, for each controller. Sticks are signed and centered at 0. */
+PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId);
 
 /* From the render thread's Acquire hook, with the render holder. */
 void ol_core_render(void *holder);

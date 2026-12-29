@@ -129,9 +129,9 @@ TEST(theGameGetsItsButtonsBackWithoutFrames) {
     test::frame();
     PadAnswer answer = {};
     for (int32_t i = 0; i < 61; i++) {
-        answer = ol_core_pad(0, 0, 0, 0, 0);
+        answer = ol_core_pad(0, 0, 0, 0, 0, 0);
     }
-    answer = ol_core_pad(buttons::l1, 0, 0, 0, 0);
+    answer = ol_core_pad(buttons::l1, 0, 0, 0, 0, 0);
     CHECK_EQUAL(answer.hidden, 0);
     test::onFrame = nullptr;
 }
@@ -185,12 +185,48 @@ TEST(rowsCanBeChosenByLabel) {
 TEST(aTapBetweenFramesCounts) {
     test::start();
     test::openMenu();
-    ol_core_pad(buttons::cross, 0, 0, 0, 0);
-    ol_core_pad(0, 0, 0, 0, 0);
+    ol_core_pad(buttons::cross, 0, 0, 0, 0, 0);
+    ol_core_pad(0, 0, 0, 0, 0, 0);
     test::game.frameIndex++;
     ol_core_tick();
     test::frame();
     CHECK(test::shows("Inner Page"));
+}
+
+/* One for each user who is signed in. */
+TEST(aRestingControllerDoesNotGetInTheWay) {
+    constexpr int32_t resting = 7;
+    test::start();
+    test::frame();
+    ol_core_pad(test::openCombo, 0, 0, 0, 0, 0);
+    const PadAnswer answer = ol_core_pad(0, 0, 0, 3, 0, resting);
+    CHECK_EQUAL(answer.hidden, 0U);
+    CHECK_EQUAL(static_cast<int32_t>(answer.rightX), 131);
+    test::game.frameIndex++;
+    ol_core_tick();
+    CHECK(isMenuOpen());
+}
+
+TEST(theMenuListensToTheControllerInUse) {
+    constexpr int32_t other = 7;
+    test::start();
+    test::openMenu();
+    ol_core_pad(buttons::padDown, 0, 0, 0, 0, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::cross, 0, 0, 0, 0, other).hidden, 0U); /* the first one is not done yet */
+    ol_core_pad(0, 0, 0, 0, 0, 0);
+    CHECK((ol_core_pad(buttons::cross, 0, 0, 0, 0, other).hidden & buttons::cross) != 0);
+    CHECK_EQUAL(ol_core_pad(0, 100, 0, 0, 0, 0).hidden, 0U);
+}
+
+TEST(anotherControllerTakesOverWhenTheFirstIsGone) {
+    constexpr int32_t other = 7;
+    test::start();
+    test::openMenu();
+    ol_core_pad(buttons::padDown, 0, 0, 0, 0, 0);
+    for (int32_t i = 0; i < 120; i++) {
+        CHECK_EQUAL(ol_core_pad(buttons::cross, 0, 0, 0, 0, other).hidden, 0U);
+    }
+    CHECK((ol_core_pad(buttons::cross, 0, 0, 0, 0, other).hidden & buttons::cross) != 0);
 }
 
 TEST(theLogTellsHowFarTheButtonsGet) {
@@ -200,7 +236,7 @@ TEST(theLogTellsHowFarTheButtonsGet) {
                                    [line](const char *logged) { return logged == line; });
     };
     test::start();
-    ol_core_pad(0, 0, 0, 0, 0);
+    ol_core_pad(0, 0, 0, 0, 0, 0);
     CHECK(hasLine("[ol] controller read"));
     CHECK(!hasLine("[ol] the buttons that open the menu were pressed"));
     test::frame(openComboButtons());
@@ -210,7 +246,7 @@ TEST(theLogTellsHowFarTheButtonsGet) {
 
 TEST(theSticksReachTheMenu) {
     test::start();
-    ol_core_pad(0, 1, -2, 127, -128);
+    ol_core_pad(0, 1, -2, 127, -128, 0);
     test::game.frameIndex++;
     ol_core_tick();
     CHECK_EQUAL(padInput().leftStick.x, 1);
@@ -222,7 +258,7 @@ TEST(theSticksReachTheMenu) {
 TEST(theGameSeesTheWholeStick) {
     test::start();
     for (const int8_t way : {-128, -127, -1, 0, 1, 127}) {
-        const PadAnswer answer = ol_core_pad(0, 0, 0, way, static_cast<int8_t>(-1 - way));
+        const PadAnswer answer = ol_core_pad(0, 0, 0, way, static_cast<int8_t>(-1 - way), 0);
         CHECK_EQUAL(answer.rightX, way + 128);
         CHECK_EQUAL(answer.rightY, 127 - way);
     }
@@ -245,7 +281,7 @@ TEST(aSlowedStickGoesTheSameWay) {
 
     PadAnswer answer = {};
     for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
-        answer = ol_core_pad(0, 0, 0, 90, -120);
+        answer = ol_core_pad(0, 0, 0, 90, -120, 0);
     }
     CHECK_EQUAL(answer.rightX, 90 + 128);
 
@@ -453,9 +489,9 @@ TEST(thePauseMenuGetsTheButtons) {
     CHECK(test::shows("Main Page"));
 
     test::game.clock += second; /* no ticks meanwhile */
-    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0).hidden, 0);
-    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0).hidden, 0);
-    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::circle, 0, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(buttons::padDown, 0, 0, 0, 0, 0).hidden, 0);
+    CHECK_EQUAL(ol_core_pad(0, 0, 0, 0, 0, 0).hidden, 0);
     test::game.hud->render(1);
     CHECK(!test::shows("Main Page"));
 

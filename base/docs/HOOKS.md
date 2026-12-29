@@ -25,6 +25,8 @@ look the symbol up in the import relocations (`DT_JMPREL`).
 All stubs look alike and their numbers differ between versions, so find the one that jumps through that slot.
 
 - Called once per frame for each open controller, from `0x8789f70`.
+- Each user who is signed in has one, also without holding it. The menu listens to the one that is in use, by the handle
+  in the first argument.
 - The game reads the buttons at `+0x00` of the sample and whether the controller is connected at
   `+0x4c`. Bit 31 of the buttons belongs to the system and must be kept.
 - The sticks are the four bytes at `+0x04`: left x and y, right x and y, with 128 in the middle. The quick wheel puts the
