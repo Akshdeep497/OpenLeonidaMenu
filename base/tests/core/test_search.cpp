@@ -211,6 +211,24 @@ TEST(findsRowsByWordsThatTheirLabelDoesNotShow) {
     CHECK_EQUAL(search(soundPage, "karin").items.size(), 2);
     CHECK_EQUAL(std::string(search(soundPage, "karin").items[1].label()), "Karina");
 
+    /* A whole word of them leaves out the rows that only have it in their label. */
+    static Page spawnPage;
+    spawnPage = {
+        .title = "Spawn",
+        .opened = [](const Page & /*page*/) { makes.open(spawnPage); },
+        .keepsRows = true,
+    };
+    static constexpr Item above[] = {Info("Karin poster", nullptr), Submenu("Spawn", spawnPage)};
+    static constexpr Page first = {.title = "First", .items = above};
+    const Page &named = search(first, "karin");
+    CHECK_EQUAL(named.items.size(), 4);
+    CHECK_EQUAL(std::string(named.items[0].label()), "Spawn: Cars");
+    CHECK_EQUAL(std::string(named.items[3].label()), "Karina"); /* an entry with its own make */
+    CHECK_EQUAL(search(first, "futo karin").items.size(), 2);
+    const Page &part = search(first, "kari");
+    CHECK_EQUAL(part.items.size(), 5);
+    CHECK_EQUAL(std::string(part.items[0].label()), "Karin poster");
+
     static constexpr Item items[] = {Toggle("Flag", test::flag).foundBy("banner ensign"), Info("Other", nullptr)};
     static constexpr Page plain = {.title = "Plain", .items = items};
     CHECK_EQUAL(std::string(search(plain, "ensign").items[0].label()), "Flag");

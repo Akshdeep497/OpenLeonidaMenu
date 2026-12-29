@@ -99,6 +99,46 @@ bool hasAllWords(const Item &item, const char *words) {
     return true;
 }
 
+/* Whether a text has a word as one of its own, from its first letter to its last. */
+bool hasWholeWord(const char *text, const char *word) {
+    const auto isEnd = [](char letter) { return letter == '\0' || letter == ' '; };
+    while (*text != '\0') {
+        const char *rest = text;
+        const char *wanted = word;
+        while (!isEnd(*wanted) && !isEnd(*rest) && nextPlainLetter(rest) == nextPlainLetter(wanted)) {
+        }
+        if (isEnd(*wanted) && isEnd(*rest)) {
+            return true;
+        }
+        while (!isEnd(*text)) {
+            text++;
+        }
+        while (*text == ' ') {
+            text++;
+        }
+    }
+    return false;
+}
+
+/* Whether a word of the text is a whole one of those that the item is also found by, such as a make. */
+bool isNamedBy(const Item &item, const char *words) {
+    if (!item.searchWords()) {
+        return false;
+    }
+    while (*words != '\0') {
+        if (*words != ' ' && hasWholeWord(item.searchWords(), words)) {
+            return true;
+        }
+        while (*words != '\0' && *words != ' ') {
+            words++;
+        }
+        while (*words == ' ') {
+            words++;
+        }
+    }
+    return false;
+}
+
 /* Finds the rows that lead from one page to another. It does not open any page on the way. */
 class WayFinder {
   public:
@@ -161,6 +201,9 @@ class WayFinder {
 /* Goes through a page and the ones below it. Long lists come last, so that they leave room for the other rows. */
 class Finder {
   public:
+    /* With `onlyWithMoreWords`, it leaves out the rows that are found by their label alone. */
+    explicit Finder(bool onlyWithMoreWords = false) : onlyWithMoreWords_(onlyWithMoreWords) {}
+
     void visitAll(const Page &first) {
         OpenedPages opened;
         if (first.opened && isSteady(first)) {
@@ -178,6 +221,9 @@ class Finder {
     }
 
     [[nodiscard]] int32_t rows() const { return rows_; }
+
+    /* Whether the text names what a found row is also found by. */
+    [[nodiscard]] bool hasNamedRow() const { return hasNamedRow_; }
 
   private:
     /* Each list goes to the pages with an `opened` function again, as they have other rows then. */
@@ -227,6 +273,10 @@ class Finder {
             if (item.kind() == ItemKind::Section || !hasAllWords(item, searched)) {
                 continue;
             }
+            if (onlyWithMoreWords_ && !item.searchWords()) {
+                continue;
+            }
+            hasNamedRow_ = hasNamedRow_ || isNamedBy(item, searched);
             constexpr int32_t mostAtOnce = 3; /* a heading, a row, and the note at the end */
             if (rows_ + mostAtOnce > mostRowsFound) {
                 if (!isFull_) {
@@ -277,6 +327,8 @@ class Finder {
     int32_t seenCount_ = 0;
     int32_t listCount_ = 0;
     bool isFull_ = false;
+    bool onlyWithMoreWords_;
+    bool hasNamedRow_ = false;
     int32_t rows_ = 0;
 };
 
@@ -332,6 +384,11 @@ const Page &search(const Page &page, const char *text) {
     TextWriter(title).append("Search: ", searched);
     Finder finder;
     finder.visitAll(*start);
+    if (finder.hasNamedRow()) {
+        /* The text names a make or the like: only the rows that have one are wanted, and not all with that word. */
+        finder = Finder(true);
+        finder.visitAll(*start);
+    }
     if (finder.rows() == 0) {
         found[0] = Info("Nothing found", nullptr);
         origins[0] = {};
