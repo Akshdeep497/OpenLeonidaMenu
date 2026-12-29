@@ -175,6 +175,49 @@ TEST(findsTheEntriesOfACatalog) {
     CHECK_EQUAL(std::string(search(catalogPage, "racer x").items[0].label()), "Nothing found");
 }
 
+TEST(findsRowsByWordsThatTheirLabelDoesNotShow) {
+    static constexpr CatalogEntry cars[] = {
+        {.name = "Sultan", .foundBy = "Karin"},
+        {.name = "Futo GT", .foundBy = "Karin"},
+        {.name = "Karina", .foundBy = "Vapid"},
+        {.name = "Bus"},
+    };
+    static constexpr CatalogGroup made[] = {{.name = "Cars", .entries = cars}};
+    static constexpr Catalog makes = {
+        .groups = made,
+        .choose = [](const CatalogEntry &entry) { chosen = entry.name; },
+        .usesFoundBy = true,
+    };
+    static Page page = {.title = "Spawn"};
+    makes.open(page);
+    const Page &found = search(page, "karin");
+    CHECK_EQUAL(found.items.size(), 4); /* with the name of the group */
+    CHECK_EQUAL(std::string(found.items[1].label()), "Sultan");
+    CHECK_EQUAL(std::string(found.items[2].label()), "Futo GT");
+    CHECK_EQUAL(std::string(found.items[3].label()), "Karina");
+    found.items[2].action()(found.items[2]);
+    CHECK_EQUAL(std::string(chosen), "Futo GT");
+
+    /* Each word may be in either of them. */
+    CHECK_EQUAL(search(page, "KARIN fu").items.size(), 2);
+    CHECK_EQUAL(std::string(search(page, "gt kar").items[1].label()), "Futo GT");
+    CHECK_EQUAL(std::string(search(page, "vapid karin").items[1].label()), "Karina");
+    CHECK_EQUAL(std::string(search(page, "karin bus").items[0].label()), "Nothing found");
+
+    /* Another catalog with the same entries leaves them to that one. */
+    static constexpr Catalog sounds = {.groups = made, .choose = [](const CatalogEntry & /*entry*/) {}};
+    static Page soundPage = {.title = "Sound"};
+    sounds.open(soundPage);
+    CHECK_EQUAL(search(soundPage, "karin").items.size(), 2);
+    CHECK_EQUAL(std::string(search(soundPage, "karin").items[1].label()), "Karina");
+
+    static constexpr Item items[] = {Toggle("Flag", test::flag).foundBy("banner ensign"), Info("Other", nullptr)};
+    static constexpr Page plain = {.title = "Plain", .items = items};
+    CHECK_EQUAL(std::string(search(plain, "ensign").items[0].label()), "Flag");
+    CHECK_EQUAL(search(plain, "ensign fl").items.size(), 1);
+    CHECK_EQUAL(std::string(search(plain, "ensign other").items[0].label()), "Nothing found");
+}
+
 /* The groups of a catalog share their rows, so the last one that was searched is not the one of the row. */
 TEST(aFoundEntryOfACatalogIsTheOneThatIsUsed) {
     static Page page = {.title = "Spawn"};

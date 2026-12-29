@@ -56,7 +56,11 @@ void writeEntries(const CatalogGroup &group) {
     gameNamesLength = 0;
     for (int32_t i = 0; i < itemsOf(group).size(); i++) {
         const CatalogEntry &entry = group.entries[i];
-        entryItems[i] = Action(nameOf(entry), choose).with(&entry).needs(current->needs).id(rowIdOf(entry));
+        entryItems[i] = Action(nameOf(entry), choose)
+                            .with(&entry)
+                            .needs(current->needs)
+                            .id(rowIdOf(entry))
+                            .foundBy(current->usesFoundBy ? entry.foundBy : nullptr);
     }
 }
 

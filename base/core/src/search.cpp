@@ -82,9 +82,11 @@ bool hasWord(const char *text, const char *word) {
     return false;
 }
 
-bool hasAllWords(const char *text, const char *words) {
+/* Each word is in the label, or in the words that the item is also found by. */
+bool hasAllWords(const Item &item, const char *words) {
+    const char *const more = item.searchWords() ? item.searchWords() : "";
     while (*words != '\0') {
-        if (*words != ' ' && !hasWord(text, words)) {
+        if (*words != ' ' && !hasWord(item.label(), words) && !hasWord(more, words)) {
             return false;
         }
         while (*words != '\0' && *words != ' ') {
@@ -222,7 +224,7 @@ class Finder {
         bool hasHeading = &page == start;
         for (int32_t row = 0; row < page.items.size(); row++) {
             const Item &item = page.items[row];
-            if (item.kind() == ItemKind::Section || !hasAllWords(item.label(), searched)) {
+            if (item.kind() == ItemKind::Section || !hasAllWords(item, searched)) {
                 continue;
             }
             constexpr int32_t mostAtOnce = 3; /* a heading, a row, and the note at the end */

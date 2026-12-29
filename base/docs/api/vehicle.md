@@ -77,3 +77,6 @@ constexpr Item infoItems[] = {Info("Vehicle", writeVehicle)};
 
 `nameOf(info)` is the name in the player's language, or the English one when the game has not loaded its own. It can
 change while the game runs, so ask for it again instead of keeping it.
+
+`info.make` is who makes it in the game, such as `Karin`, and empty for a vehicle without one. It is the same in every
+language.

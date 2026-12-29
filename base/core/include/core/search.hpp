@@ -4,8 +4,9 @@
 
 namespace ol {
 
-/* Finds the rows whose label has all words of the text, on a page and on the pages below it. Returns a page with those
- * rows, which work there as they do on their own page. A search from that page starts where the last one did. */
+/* Finds the rows that have all words of the text in their label or in what they are also found by (Item::foundBy), on
+ * a page and on the pages below it. Returns a page with those rows, which work there as they do on their own page. A
+ * search from that page starts where the last one did. */
 const Page &search(const Page &page, const char *text);
 
 /* Whether it is the page with the results, whose rows are those of others: see origin.hpp. */

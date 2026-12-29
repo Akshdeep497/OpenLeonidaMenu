@@ -151,6 +151,13 @@ class Item {
         return item;
     }
 
+    /* More words that a search finds the item by, which its label does not show: .foundBy("Karin") */
+    [[nodiscard]] constexpr Item foundBy(const char *words) const {
+        Item item = *this;
+        item.searchWords_ = words;
+        return item;
+    }
+
     /* Something for the item's own functions, which get it back with context<T>(). */
     [[nodiscard]] constexpr Item with(const void *context) const {
         Item item = *this;
@@ -172,6 +179,9 @@ class Item {
 
     /* What id() got, or nullptr. */
     [[nodiscard]] constexpr const char *fixedId() const { return id_; }
+
+    /* What foundBy() got, or nullptr. */
+    [[nodiscard]] constexpr const char *searchWords() const { return searchWords_; }
 
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
     [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
@@ -209,6 +219,7 @@ class Item {
     const char *label_ = "";
     const char *explanation_ = nullptr;
     const char *id_ = nullptr;
+    const char *searchWords_ = nullptr;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     Icon icon_;

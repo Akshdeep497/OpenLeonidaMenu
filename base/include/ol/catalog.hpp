@@ -12,6 +12,9 @@ struct CatalogEntry {
     uint64_t id = 0;
     Texture picture;
     const char *rowId = nullptr; /* for a name that is in the player's language: see Item::id */
+
+    /* More words that a search finds it by, such as who makes a car: see Item::foundBy and Catalog::usesFoundBy. */
+    const char *foundBy = nullptr;
 };
 
 struct CatalogGroup {
@@ -30,6 +33,10 @@ struct Catalog {
     const OffsetId *needs = nullptr;
     const Item *above = nullptr; /* one more item, above the groups */
     List<const Item> extra;      /* more items above the groups, after `above` */
+
+    /* Whether a search finds the entries by their `foundBy` too. For one of several catalogs with the same entries, so
+     * that such a search lists each of them once. */
+    bool usesFoundBy = false;
 
     /* The game's own name for an entry in the player's language, or nullptr to show the name in the list. A note at
      * the end of that name, such as "(old)", stays behind the game's name. */
