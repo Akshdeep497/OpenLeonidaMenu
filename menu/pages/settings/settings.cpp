@@ -5,7 +5,7 @@ using namespace ol;
 namespace {
 
 constexpr Item items[] = {
-    Choice("Theme", config.theme.accent, accentNames).icon(icons::brush),
+    Choice("Theme", config.theme.accent, themeNames).icon(icons::brush),
     Submenu("Layout", layoutPage).icon(icons::laptop),
     Toggle("Search with R3", config.search)
         .needs(needs<typingNeeds>)
