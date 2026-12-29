@@ -26,6 +26,34 @@ void CodeHooks::poll() const {
     }
 }
 
+std::vector<CodeHooks::Installed> CodeHooks::installed() const {
+    const auto box = process_.read<CodeHookBox>(box_);
+    std::vector<Installed> found;
+    for (size_t i = 0; box && i < std::size(box->requests); i++) {
+        const CodeHookBox::Request &request = box->requests[i];
+        if (request.state != CodeHookBox::State::Installed) {
+            continue;
+        }
+        Installed hook = {.place = request.place, .after = encodeJump(request.place, room_ + (i * trampolineSize))};
+        std::copy_n(request.code, hook.before.size(), hook.before.begin());
+        found.push_back(hook);
+    }
+    return found;
+}
+
+bool CodeHooks::areInPlace() const {
+    return std::ranges::all_of(
+        installed(), [this](const Installed &hook) { return process_.holds(hook.place, bytesOf(hook.after)); });
+}
+
+void CodeHooks::remove() const {
+    for (const Installed &hook : installed()) {
+        if (!process_.holds(hook.place, bytesOf(hook.after)) || !process_.patch(hook.place, bytesOf(hook.before))) {
+            log("hooks: could not give back the code at ", Hex{hook.place});
+        }
+    }
+}
+
 bool CodeHooks::install(const CodeHookBox::Request &request, uint64_t trampoline) const {
     if (process_.hidesCode()) {
         log("hooks: this copy of the game does not let its code at ", Hex{request.place}, " be changed");

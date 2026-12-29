@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include "ol_loader/game.hpp"
 #include "ol_loader/shared_memory.hpp"
@@ -38,15 +40,45 @@ struct LoadedCore {
  * code, the core cannot be run yet. */
 std::optional<LoadedCore> loadCore(Game &game);
 
+/* One place in the game to change. */
+struct Patch {
+    const char *name;
+    uint64_t address;
+    std::vector<uint8_t> before;
+    std::vector<uint8_t> after;
+};
+
+/* What leads the game to the core. */
+class Hooks {
+  public:
+    Hooks(const Process &process, std::vector<Patch> patches) : process_(process), patches_(std::move(patches)) {}
+
+    /*
+     * Gives the game back what it had there, once the core has let go. A place that another tool has changed since
+     * stays as it is. That tool still calls the core, which does nothing any more, and goes on to what was there
+     * before.
+     */
+    void remove() const;
+
+  private:
+    [[nodiscard]] bool takeBack(const Patch &patch) const;
+
+    Process process_;
+    std::vector<Patch> patches_;
+};
+
 /* Points the game's frame, controller, render, image and sound calls at the core. If one fails, those
  * already in place are undone. */
-bool installHooks(const Game &game, const LoadedCore &core);
+std::optional<Hooks> installHooks(const Game &game, const LoadedCore &core);
 
 /* The same for a game that hides its code. Lets the core run, and changes only addresses in the game's data. Its
  * scripts give the frames. */
-bool installDataHooks(const Game &game, const LoadedCore &core);
+std::optional<Hooks> installDataHooks(const Game &game, const LoadedCore &core);
 
 /* Whether the game still reads the controller through the menu. Another tool may have changed that. */
 bool isPadHookInPlace(const Game &game, const LoadedCore &core);
+
+/* Whether the game still calls the core that has its trampolines there. */
+bool leadsToCore(const Game &game, uint64_t trampolines);
 
 } // namespace ol::loader

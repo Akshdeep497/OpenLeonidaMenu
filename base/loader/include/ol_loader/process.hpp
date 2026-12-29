@@ -78,6 +78,8 @@ class Process {
 
     [[nodiscard]] bool write(uint64_t address, Bytes bytes) const;
 
+    [[nodiscard]] bool holds(uint64_t address, Bytes bytes) const;
+
     /* Reads the bytes back to see that they arrived. */
     [[nodiscard]] bool writeVerified(uint64_t address, Bytes bytes) const;
 
@@ -98,7 +100,6 @@ class Process {
     [[nodiscard]] uint64_t systemFunction(const char *name) const;
 
   private:
-    [[nodiscard]] bool holds(uint64_t address, Bytes bytes) const;
     [[nodiscard]] bool patchOpened(uint64_t address, Bytes bytes) const;
     [[nodiscard]] uint8_t *findShared(uint64_t address, size_t size) const;
 

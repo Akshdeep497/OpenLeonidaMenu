@@ -17,6 +17,10 @@ bool Process::write(uint64_t address, Bytes bytes) const {
     return true;
 }
 
+bool Process::holds(uint64_t address, Bytes bytes) const {
+    return std::memcmp(reinterpret_cast<const void *>(address), bytes.data(), bytes.size()) == 0;
+}
+
 bool Process::writeVerified(uint64_t address, Bytes bytes) const {
     return write(address, bytes);
 }
@@ -26,3 +30,5 @@ bool Process::patch(uint64_t address, Bytes bytes) const {
 }
 
 void ol::loader::detail::logLine(const char * /*line*/) {}
+
+void ol::loader::detail::showNotification(const char * /*message*/) {}

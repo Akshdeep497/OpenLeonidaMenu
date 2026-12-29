@@ -1,6 +1,9 @@
 #include "ol_loader/inject.hpp"
 
+#include <algorithm>
 #include <array>
+#include <cstring>
+#include <ranges>
 #include <vector>
 
 #include "ol_loader/frame_source.hpp"
@@ -11,14 +14,6 @@
 namespace ol::loader {
 
 namespace {
-
-/* One place in the game to change. */
-struct Patch {
-    const char *name;
-    uint64_t address;
-    std::vector<uint8_t> before;
-    std::vector<uint8_t> after;
-};
 
 template <typename T> std::vector<uint8_t> copyBytes(const T &value) {
     const Bytes bytes = bytesOf(value);
@@ -145,18 +140,46 @@ std::optional<std::vector<Patch>> patchFrames(const Game &game, const LoadedCore
     return patches.empty() ? std::nullopt : std::optional(patches);
 }
 
+uint64_t asAddress(const std::vector<uint8_t> &bytes) {
+    uint64_t address = 0;
+    std::memcpy(&address, bytes.data(), std::min(bytes.size(), sizeof address));
+    return address;
+}
+
+MemoryRange trampolinesAt(uint64_t start) {
+    return {.start = start, .end = start + LoadedCore::trampolinesSize};
+}
+
 } // namespace
 
-bool installHooks(const Game &game, const LoadedCore &core) {
+bool Hooks::takeBack(const Patch &patch) const {
+    /* Only addresses are changed in a game that hides its code. */
+    return process_.hidesCode()
+               ? process_.replaceAddress(patch.address, asAddress(patch.after), asAddress(patch.before))
+               : process_.patch(patch.address, patch.before);
+}
+
+void Hooks::remove() const {
+    for (const Patch &patch : std::views::reverse(patches_)) {
+        if (!process_.holds(patch.address, patch.after)) {
+            log("hooks: another tool changed the ", patch.name, " hook at ", Hex{patch.address}, ", it stays");
+        } else if (!takeBack(patch)) {
+            log("hooks: could not take back the ", patch.name, " hook at ", Hex{patch.address});
+        }
+    }
+    log("hooks: removed");
+}
+
+std::optional<Hooks> installHooks(const Game &game, const LoadedCore &core) {
     const std::optional<Slots> slots = readSlots(game);
     if (!slots) {
-        return false;
+        return std::nullopt;
     }
 
     TrampolineWriter trampolines(core.trampolines);
     std::optional<std::vector<Patch>> patches = patchFrames(game, core, trampolines);
     if (!patches) {
-        return false;
+        return std::nullopt;
     }
     const std::array<Patch, 4> others = {
         slots->pad.patchTo(trampolines.add(padTrampoline(slots->pad.routine, core.pad))),
@@ -167,20 +190,20 @@ bool installHooks(const Game &game, const LoadedCore &core) {
     patches->insert(patches->end(), others.begin(), others.end());
     if (!trampolines.write(game.process)) {
         log("hooks: could not write the trampolines");
-        return false;
+        return std::nullopt;
     }
     if (!applyAll(game.process, *patches)) {
-        return false;
+        return std::nullopt;
     }
     log("hooks: frame, controller, render, image and sound in place");
-    return true;
+    return Hooks(game.process, std::move(*patches));
 }
 
-bool installDataHooks(const Game &game, const LoadedCore &core) {
+std::optional<Hooks> installDataHooks(const Game &game, const LoadedCore &core) {
     const Process &process = game.process;
     const std::optional<Slots> slots = readSlots(game);
     if (!slots) {
-        return false;
+        return std::nullopt;
     }
     struct Change {
         Slot slot;
@@ -188,7 +211,7 @@ bool installDataHooks(const Game &game, const LoadedCore &core) {
     };
     const std::optional<FrameSource> scripts = findScriptSource(game);
     if (!scripts) {
-        return false;
+        return std::nullopt;
     }
     const Slot script = {.name = "script", .address = scripts->address, .routine = scripts->routine};
     TrampolineWriter trampolines(core.trampolines);
@@ -203,11 +226,13 @@ bool installDataHooks(const Game &game, const LoadedCore &core) {
     }};
     if (!trampolines.write(process) || !process.makeRunnable(core.trampolines, core.codeSize)) {
         log("hooks: could not make the core run");
-        return false;
+        return std::nullopt;
     }
+    std::vector<Patch> patches;
     for (size_t i = 0; i < changes.size(); i++) {
         const Slot &slot = changes[i].slot;
         if (process.replaceAddress(slot.address, slot.routine, changes[i].trampoline)) {
+            patches.push_back(slot.patchTo(changes[i].trampoline));
             continue;
         }
         log("hooks: could not write the ", slot.name, " hook, undoing the others");
@@ -215,16 +240,25 @@ bool installDataHooks(const Game &game, const LoadedCore &core) {
             static_cast<void>(
                 process.replaceAddress(changes[i].slot.address, changes[i].trampoline, changes[i].slot.routine));
         }
-        return false;
+        return std::nullopt;
     }
     log("hooks: script, controller, render, image and sound in place");
-    return true;
+    return Hooks(process, std::move(patches));
 }
 
 bool isPadHookInPlace(const Game &game, const LoadedCore &core) {
     const auto routine = game.process.read<uint64_t>(game.address(addresses::padSlot));
-    const MemoryRange trampolines = {.start = core.trampolines, .end = core.trampolines + LoadedCore::trampolinesSize};
+    const MemoryRange trampolines = trampolinesAt(core.trampolines);
     return !routine || isInside({&trampolines, 1}, *routine); /* a game that is closing cannot be read */
+}
+
+bool leadsToCore(const Game &game, uint64_t trampolines) {
+    constexpr std::array slots = {addresses::padSlot, addresses::acquireSlot, addresses::imageSlot,
+                                  addresses::soundSlot, addresses::scriptSlot};
+    const MemoryRange range = trampolinesAt(trampolines);
+    return std::ranges::any_of(slots, [&](AddressId slot) {
+        return isInside({&range, 1}, game.process.read<uint64_t>(game.address(slot)).value_or(0));
+    });
 }
 
 } // namespace ol::loader

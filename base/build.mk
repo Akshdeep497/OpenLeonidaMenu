@@ -178,11 +178,11 @@ $(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp http_server.cpp menu_api.cpp \
-    block_decoder.cpp picture.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
+    block_decoder.cpp picture.cpp loader_lock.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 # With the real offsets, into a game that mostly hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
-    frame_source.cpp hooks.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
+    frame_source.cpp hooks.cpp code_hooks.cpp loader_lock.cpp handover.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
     -Ibase/loader/include))
 
 test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden

@@ -23,7 +23,8 @@ make for example `menu/common/`.
 2. Replace the images in `menu/assets/`. They are stretched to the panel, so keep the shape.
 3. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
    mention it. If it has tests in `menu/tests/`, delete those too.
-4. Run `make test`, then `make deploy PS5_HOST=<address>`.
+4. Run `make test`, then `make deploy PS5_HOST=<address>`. Do this again after each change: the new build
+   [takes the place of the old one](LOADER.md#sending-another-build) while the game runs.
 5. To give your menu to others, commit your changes and run `make release`. The file in `build/release/` has the
    version and the commit in its name, and neither debug information nor the names of your folders.
 

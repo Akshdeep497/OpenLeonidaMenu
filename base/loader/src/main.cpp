@@ -3,8 +3,6 @@
 #include <string>
 
 #include <dlfcn.h>
-#include <fcntl.h>
-#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -13,7 +11,9 @@
 #include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/handover.hpp"
 #include "ol_loader/inject.hpp"
+#include "ol_loader/loader_lock.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/menu_api.hpp"
 #include "ol_loader/music_player.hpp"
@@ -138,12 +138,22 @@ class CoreMailbox {
     uint32_t polls_ = 0;
 };
 
-/* A waiting loader is easy to send twice, and two of them would both patch the game. The lock goes
- * away with the process that holds it. */
-bool isOnlyLoader() {
-    mkdir(files::folder, 0777);
-    const int file = open(files::lock, O_CREAT | O_RDWR, 0666);
-    return file < 0 || flock(file, LOCK_EX | LOCK_NB) == 0;
+/* Why this loader cannot take the place of the one that is there. */
+const char *explain(LoaderLock::Turn turn) {
+    using Turn = LoaderLock::Turn;
+    switch (turn) {
+    case Turn::TooOld:
+        return "Already running, in a version that cannot be replaced. Restart the game, then send the menu again.";
+    case Turn::NotNow:
+        return "The menu in the game cannot be replaced now. Go back to the game, then send the menu again.";
+    case Turn::CodeChanged:
+        return "Another tool stands in the way of replacing the menu. Restart the game, then send the menu again.";
+    case Turn::Starting:
+    case Turn::Free:
+    case Turn::MadeRoom:
+        break;
+    }
+    return "Already running.";
 }
 
 /* Until story mode is up, also when the game closes on the way there and starts again. */
@@ -178,61 +188,47 @@ bool waitForRemoteCalls(const Process &process) {
     return false;
 }
 
-std::optional<LoadedCore> inject(Game &game) {
-    const bool isHidden = game.process.hidesCode();
-    std::optional<LoadedCore> core = loadCore(game);
-    if (core && !(isHidden ? installDataHooks(game, *core) : installHooks(game, *core))) {
-        core.reset();
+struct Injected {
+    LoadedCore core;
+    Hooks hooks;
+};
+
+/* The place is told before the first hook, so that the next loader finds the menu even if this one ends right there. */
+std::optional<Injected> inject(Game &game, LoaderLock &lock) {
+    const std::optional<LoadedCore> core = loadCore(game);
+    if (!core) {
+        return std::nullopt;
     }
-    return core;
+    lock.tellRunning({.game = game.process.id(), .trampolines = core->trampolines});
+    std::optional<Hooks> hooks = game.process.hidesCode() ? installDataHooks(game, *core) : installHooks(game, *core);
+    return hooks ? std::optional(Injected{.core = *core, .hooks = std::move(*hooks)}) : std::nullopt;
 }
 
-} // namespace
+enum class End : uint8_t { GameClosed, Replaced };
 
-int main() {
-    const bool isOnly = isOnlyLoader();
-    /* Otherwise the log is still in use by the other loader. */
-    if (isOnly) {
-        startNewLog();
-    }
-    log(version::menuName, " ", version::menu, " (base ", version::base, "), Build ID ", version::build, ", firmware ",
-        Hex{kernel_get_fw_version()});
-    if (!isOnly) {
-        log("another loader is already running; exiting");
-        notify("Already running.");
-        return 0;
-    }
-
-    std::optional<Game> game = waitForStory();
-    if (!game) {
-        return 0;
-    }
-    if (game->process.hidesCode() && !waitForRemoteCalls(game->process)) {
-        log("wait: no answer from kstuff; nothing was written");
-        notify("This copy of the game needs kstuff. Load it, then send the menu again.");
-        return 1;
-    }
-
-    const std::optional<LoadedCore> core = inject(*game);
-    if (!core) {
-        notify("The menu could not be loaded. See loader.log.");
-        return 1;
-    }
-
-    CoreMailbox mailbox(game->process, core->shared);
-    const CodeHooks codeHooks(game->process, core->shared + offsetof(SharedBlock, codeHooks), core->codeHooks);
-    MusicPlayer music(game->process, core->shared + offsetof(SharedBlock, music), files::music);
-    MenuApi api(game->process, core->shared + offsetof(SharedBlock, api));
+/* Works for the menu until one of them happens. */
+End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
+    const Process &process = game.process;
+    const uint64_t shared = menu.core.shared;
+    CoreMailbox mailbox(process, shared);
+    const CodeHooks codeHooks(process, shared + offsetof(SharedBlock, codeHooks), menu.core.codeHooks);
+    MusicPlayer music(process, shared + offsetof(SharedBlock, music), files::music);
+    MenuApi api(process, shared + offsetof(SharedBlock, api));
+    Handover handover(lock, process, shared + offsetof(SharedBlock, leave), menu.hooks, codeHooks);
     constexpr uint32_t stepsBetweenPolls = 5;
     bool hasController = true;
-    for (uint32_t step = 0; !game->process.isGone(); step++) {
+    for (uint32_t step = 0; !process.isGone(); step++) {
         const bool isPollDue = step % stepsBetweenPolls == 0;
         if (isPollDue) {
             mailbox.poll();
             codeHooks.poll();
-            if (hasController && !isPadHookInPlace(*game, *core)) {
+            if (hasController && !isPadHookInPlace(game, menu.core)) {
                 hasController = false;
                 log("hooks: another tool now reads the controller before the menu");
+            }
+            if (handover.poll()) {
+                mailbox.poll(); /* the last of the log and the settings */
+                return End::Replaced;
             }
         }
         api.poll();
@@ -240,6 +236,66 @@ int main() {
             music.poll();
         }
         usleep(10'000);
+    }
+    return End::GameClosed;
+}
+
+/* A thread of the game may still be in the core, so its memory stays. This process has a part in it, and stays too. */
+void waitForEnd(const Process &process) {
+    while (!process.isGone()) {
+        sleep(1);
+    }
+}
+
+} // namespace
+
+int main() {
+    using Turn = LoaderLock::Turn;
+    mkdir(files::folder, 0777);
+    LoaderLock lock(files::lock);
+    const Turn turn = lock.waitForTurn();
+    const bool isMyTurn = turn == Turn::Free || turn == Turn::MadeRoom;
+    /* Otherwise the log is still in use by the other loader. */
+    if (isMyTurn) {
+        startNewLog();
+    }
+    log(version::menuName, " ", version::menu, " (base ", version::base, "), Build ID ", version::build, ", firmware ",
+        Hex{kernel_get_fw_version()});
+    if (!isMyTurn) {
+        log("another loader is already running; exiting: ", explain(turn));
+        notify(explain(turn));
+        return 0;
+    }
+    if (turn == Turn::MadeRoom) {
+        log("lock: the loader before this one made room");
+    }
+
+    std::optional<Game> game = waitForStory();
+    if (!game) {
+        return 0;
+    }
+    if (const LoaderLock::Place &last = lock.lastMenu();
+        last.game == game->process.id() && leadsToCore(*game, last.trampolines)) {
+        log("hooks: the game still uses the menu at ", Hex{last.trampolines}, ", whose loader is gone");
+        notify("A menu without its loader is still in the game. Restart the game, then send the menu again.");
+        return 1;
+    }
+    if (game->process.hidesCode() && !waitForRemoteCalls(game->process)) {
+        log("wait: no answer from kstuff; nothing was written");
+        notify("This copy of the game needs kstuff. Load it, then send the menu again.");
+        return 1;
+    }
+
+    const std::optional<Injected> menu = inject(*game, lock);
+    if (!menu) {
+        notify("The menu could not be loaded. See loader.log.");
+        return 1;
+    }
+    if (serve(*game, *menu, lock) == End::Replaced) {
+        log("handover: done, the memory of this menu stays until the game closes");
+        lock.makeRoom(); /* the log is the next loader's from here on */
+        waitForEnd(game->process);
+        return 0;
     }
     log("game exited");
     return 0;
