@@ -25,6 +25,10 @@ ExternalPadBox &box() {
     return host()->shared->externalPad;
 }
 
+void allowAsChosen() {
+    box().isAllowed = config.externalInput ? 1 : 0;
+}
+
 bool isChosen(int32_t id) {
     constexpr int32_t mostReads = 120;
     if (id == chosen.load()) {
@@ -89,12 +93,8 @@ void resetExternalPad() {
     wasConnected = false;
 }
 
-void closeExternalPad() {
-    box().isAllowed = 0;
-}
-
 void updateExternalPad() {
-    box().isAllowed = config.externalInput ? 1 : 0;
+    allowAsChosen();
     const bool isConnected = box().state.isConnected;
     if (isConnected && !wasConnected) {
         showNotice("An external controller is connected");
@@ -103,6 +103,7 @@ void updateExternalPad() {
 }
 
 void addExternalPad(GamePad &pad, int32_t controllerId) {
+    allowAsChosen();
     const ExternalPadBox::State from = box().state;
     if (!from.isConnected || box().isAllowed == 0 || !isChosen(controllerId) || !isLoaderThere()) {
         return;

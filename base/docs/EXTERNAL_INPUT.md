@@ -55,3 +55,6 @@ with socket.create_connection((console, 8115)) as pad:
 - The menu has to be loaded, and the game has to run. The home screen of the console and the PS button are out of reach.
 - It works in the game's pause menu too.
 - When another build of the menu is loaded, the connection ends. Connect again after some seconds.
+
+Without a real controller the game stops at "Controller disconnected". It goes on as soon as a program is connected, and
+stops again when the program is gone.

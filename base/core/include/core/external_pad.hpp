@@ -44,13 +44,11 @@ static_assert(__builtin_offsetof(GamePad, isConnected) == 0x4c);
 
 void resetExternalPad();
 
-/* The program has to let go, until the next updateExternalPad. */
-void closeExternalPad();
-
 /* Tells the loader whether the player allows it, and the player when there is a new one. Call it once per frame. */
 void updateExternalPad();
 
-/* Adds what the program holds down to the controller that the game just read. Possibly on another thread. */
+/* Adds what the program holds down to the controller that the game just read. Possibly on another thread, and also
+ * while the game stands still because it has no controller. */
 void addExternalPad(GamePad &pad, int32_t controllerId);
 
 } // namespace ol

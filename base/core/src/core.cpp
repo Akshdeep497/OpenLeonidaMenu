@@ -613,7 +613,8 @@ void ol_core_sound(void *sound, bool hasSamples) {
 }
 
 void ol_core_external_pad(GamePad *read, int32_t controllerId) {
-    if (startup.load() == Startup::Done) {
+    /* Without a controller the game stands still, and then no other hook may start the core. */
+    if (startup.load() == Startup::Done || (!read->isConnected && ensureStarted())) {
         addExternalPad(*read, controllerId);
     }
 }

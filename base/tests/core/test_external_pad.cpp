@@ -96,3 +96,24 @@ TEST(theExternalPadNeedsItsSwitch) {
     test::frame();
     CHECK_EQUAL(read().buttons, 0U);
 }
+
+TEST(aProgramCanConnectWhileTheGameStandsStill) {
+    test::start("external_input=1\n");
+    CHECK_EQUAL(box().isAllowed, 0U);
+    read({}); /* no frame came yet */
+    CHECK_EQUAL(box().isAllowed, 1U);
+    box().state = running;
+    CHECK(read({}).isConnected);
+}
+
+TEST(theExternalPadStaysUntilTheMenuHasLeft) {
+    connect(running);
+    LeaveBox &leave = host()->shared->leave;
+    leave.isAsked = 1;
+    test::frames(5);
+    CHECK(leave.stage == LeaveBox::Stage::Leaving);
+    CHECK(read({}).isConnected); /* or the game would stand still, and the menu could not leave */
+    test::frames(200);
+    CHECK(leave.stage == LeaveBox::Stage::Gone);
+    CHECK(!read({}).isConnected);
+}

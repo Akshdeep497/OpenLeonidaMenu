@@ -1,7 +1,6 @@
 #include "core/leaving.hpp"
 
 #include "core/api.hpp"
-#include "core/external_pad.hpp"
 #include "core/host.hpp"
 #include "core/music.hpp"
 #include "core/render.hpp"
@@ -101,7 +100,6 @@ bool agreeToLeave() {
 void startLeaving() {
     log("[ol] leaving, another build takes over");
     closeApi();
-    closeExternalPad();
     for (const Feature *feature : menuDefinition.features) {
         if (!feature->stop) {
             switchOff(feature->settings);
