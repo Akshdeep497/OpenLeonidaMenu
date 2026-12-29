@@ -70,6 +70,8 @@ class PropSpawner {
 
     void reset() { step_ = Step::Idle; }
 
+    [[nodiscard]] bool isBusy() const { return step_ != Step::Idle; }
+
     void stop() {
         if (step_ != Step::Idle) {
             releaseModel(request_.model);
@@ -184,6 +186,10 @@ bool requestProp(const PropRequest &request, PropReady ready) {
 
 void updatePropSpawning() {
     spawner.update();
+}
+
+bool isPropSpawning() {
+    return spawner.isBusy();
 }
 
 void resetPropSpawning() {

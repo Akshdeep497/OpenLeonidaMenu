@@ -18,6 +18,9 @@ class ExplanationText {
     /* Returns the place of the strip to draw behind it. Its height is 0 when there is no text, or no room for it. */
     Box show(const char *text, const Panel &panel, const Theme &theme);
 
+    /* The same where the menu would start, while it is closed. */
+    Box showAlone(const char *text, const Panel &panel, const Theme &theme);
+
   private:
     static constexpr int32_t mostLines = 2;
 
@@ -30,6 +33,9 @@ class ExplanationText {
         bool operator==(const Fit &) const = default;
     };
 
+    /* Divides the text into lines. Returns how high its strip is. */
+    float measure(const char *text, const Panel &panel, const Theme &theme, float size);
+    void place(const Box &strip, const Panel &panel, const Theme &theme) const;
     void divide(const char *text);
     bool divideAt(float size);
     [[nodiscard]] bool fits(const char *text) const;

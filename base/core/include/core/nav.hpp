@@ -19,9 +19,15 @@ struct NavigationEvents {
     bool moved = false;   /* the cursor, or to another page */
     bool changed = false; /* a value */
     bool acted = false;
-    bool searched = false;       /* the user wants to search on the page */
-    bool added = false;          /* the user wants the row somewhere else too, such as on the quick wheel */
-    const Item *typed = nullptr; /* the number that the user wants to type */
+    bool searched = false;         /* the user wants to search on the page */
+    bool added = false;            /* the user wants the row somewhere else too, such as on the quick wheel */
+    const Item *typed = nullptr;   /* the number that the user wants to type */
+    const Item *refused = nullptr; /* the user wants to use it, but it is disabled */
+    int32_t stoppedAt = 0;         /* a value is at its end on the left (-1) or right (1) */
+
+    /* The row that this is about, for all but `moved`, `opened` and `closed`. */
+    const Page *page = nullptr;
+    int32_t row = 0;
 };
 
 /* What came of using a row. */
@@ -38,6 +44,27 @@ void writeTyped(const Item &item, TextWriter &out);
 
 /* Gives an item the number that the user typed, within its range. Returns false for a text that is not a number. */
 bool setTyped(const Item &item, const char *text);
+
+/* How fast a direction goes on by itself, after it was held for some time. */
+struct RepeatSpeed {
+    float after; /* seconds */
+    float rate;  /* steps in a second */
+};
+
+/* A direction that goes on while it is held. It counts time and not frames, so it is as fast on every console. */
+class HeldDirection {
+  public:
+    /* Call it every frame. Returns how many steps to go: one when it is pressed, and later what the last of `speeds`
+     * says whose time has come. */
+    int32_t update(const Input &input, uint32_t button, List<const RepeatSpeed> speeds, float seconds);
+    void release() { *this = {}; }
+
+    [[nodiscard]] float seconds() const { return held_; }
+
+  private:
+    float held_ = 0.0F;
+    float due_ = 0.0F; /* part of a step */
+};
 
 /* A button that counts when it is let go of soon and by itself, as it may also be one of a combination. */
 class ButtonTap {
@@ -56,8 +83,8 @@ class ButtonTap {
  * Up/Down move the cursor (wrapping, past headings), Left/Right change a value, Cross activates,
  * Circle goes back and closes the menu from the first page. The open combo toggles the menu; while
  * it fires, no other control is applied in the same frame. Held directions repeat after a short
- * delay, and faster after two and four seconds at 30 frames per second. Then the cursor stops at the
- * end of the page instead of wrapping.
+ * delay, and faster and faster. Then the cursor stops at the end of the page instead of wrapping.
+ * A switch only changes when it is pressed.
  *
  * Cross on a number asks for a new one, when the console's keyboard can be used.
  *
@@ -91,8 +118,10 @@ class Navigation {
     constexpr Navigation() = default;
     Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo);
 
-    /* Applies one frame of input. */
-    NavigationEvents update(const Input &input);
+    static constexpr float usualFrame = 1.0F / 30.0F; /* seconds */
+
+    /* Applies one frame of input. `seconds` is how long the frame took. */
+    NavigationEvents update(const Input &input, float seconds = usualFrame);
 
     /* Opens the menu where it was, like the open combo. */
     void open();
@@ -169,14 +198,15 @@ class Navigation {
 
     [[nodiscard]] Level &current() { return levels_[depth_ - 1]; }
 
-    bool fires(const Input &input, Direction direction);
-    bool move(const Input &input, Direction direction, int32_t step);
+    bool move(const Input &input, Direction direction, float seconds);
+    int32_t stepsAside(const Input &input, const Item &item, float seconds);
+    void change(const Input &input, const Item &item, int32_t steps, NavigationEvents &events);
     void cancelTaps();
     void releaseDirections();
     void refreshPage();
     void comeBack();
     void finishFrame();
-    void handlePage(const Input &input, NavigationEvents &events);
+    void handlePage(const Input &input, NavigationEvents &events, float seconds);
     void activate(const Item &item, NavigationEvents &events);
     void enter(const Page &page);
     bool enterCategory(int32_t row, int32_t direction);
@@ -191,7 +221,8 @@ class Navigation {
     int32_t rowsBeside_ = 1;
     int32_t depth_ = 1;
     Level levels_[mostLevels];
-    uint16_t heldFrames_[DirectionCount] = {};
+    HeldDirection held_[DirectionCount];
+    bool isAtEnd_ = false; /* the value that was changed last */
     uint32_t searchButton_ = 0;
     uint32_t addButton_ = 0;
     uint32_t hotkeyHold_ = 0;

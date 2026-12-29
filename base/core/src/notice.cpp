@@ -10,25 +10,35 @@ namespace ol {
 namespace {
 
 char notice[200];
-uint64_t shownAt; /* microseconds */
+uint64_t shownAt;  /* microseconds */
+uint64_t duration; /* the same */
 
 } // namespace
 
-void showNotice(const char *text) {
+void showNotice(const char *text, float seconds) {
     if (isOpeningUnseen()) {
         return;
     }
+    const char *const last = currentNotice();
+    const bool isNew = !last || !sameText(last, text);
     TextWriter(notice).append(text);
     shownAt = clockMicroseconds();
-    noteMessage(text, true);
+    duration = static_cast<uint64_t>(seconds * 1e6F);
+    noteMessage(text, isNew);
 }
 
 const char *currentNotice() {
-    constexpr uint64_t duration = 4'000'000; /* microseconds */
     if (notice[0] != '\0' && clockMicroseconds() - shownAt > duration) {
         endNotice();
     }
     return notice[0] != '\0' ? notice : nullptr;
+}
+
+void endReadNotice() {
+    constexpr uint64_t readAfter = 1'500'000; /* microseconds */
+    if (clockMicroseconds() - shownAt > readAfter) {
+        endNotice();
+    }
 }
 
 void endNotice() {

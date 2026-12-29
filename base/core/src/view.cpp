@@ -92,6 +92,13 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     }
 }
 
+void fillAnswer(ViewRow &row, const RowAnswer &answer) {
+    row.answer = answer;
+    if (answer.mark == Mark::Question && row.control == Control::None && row.value[0] == '\0') {
+        TextWriter(row.value).append("Press again");
+    }
+}
+
 /* An icon keeps the color that its item gives it. */
 void colorIcon(Icon &icon, const Theme &theme) {
     constexpr uint32_t darkest = 0x010101; /* 0 is for no color */
@@ -109,6 +116,7 @@ int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int3
         const int32_t row = order.rowAt(level.scroll + i);
         const Item &item = order.itemAt(level.scroll + i);
         fillRow(rows[i], item, row == level.cursor);
+        fillAnswer(rows[i], answerOf(*level.page, row));
         if (theme.showsIcons) {
             rows[i].icon = item.currentIcon();
             if (level.pinned.contains(row) && rows[i].icon.texture == 0) {
@@ -213,6 +221,8 @@ void publishView(const Navigation &navigation, const Theme &theme) {
     next.art = currentArt();
     if (navigation.isOpen() && !isArrangingWheel()) {
         fillMenu(next, navigation);
+    } else if (const char *const message = currentNotice()) {
+        TextWriter(next.explanation).append(message);
     }
     next.overlay = currentOverlay();
     if (__builtin_memcmp(&next, &shown, sizeof next) == 0) {

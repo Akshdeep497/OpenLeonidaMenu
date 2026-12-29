@@ -11,6 +11,7 @@
 #include "ol/events.hpp"
 #include "ol/explosion.hpp"
 #include "ol/feature.hpp"
+#include "ol/feedback.hpp"
 #include "ol/game.hpp"
 #include "ol/game_text.hpp"
 #include "ol/hash.hpp"

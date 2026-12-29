@@ -55,6 +55,8 @@ class VehicleSpawner {
 
     void reset() { step_ = Step::Idle; }
 
+    [[nodiscard]] bool isBusy() const { return step_ != Step::Idle; }
+
     void stop() {
         if (step_ != Step::Idle) {
             releaseModel(model());
@@ -170,6 +172,14 @@ bool requestVehicle(const VehicleRequest &request, VehicleReady ready) {
 
 void updateVehicleSpawning() {
     spawner.update();
+}
+
+bool isSpawning() {
+    return isPersonSpawning() || isPropSpawning() || isVehicleSpawning();
+}
+
+bool isVehicleSpawning() {
+    return spawner.isBusy();
 }
 
 void resetVehicleSpawning() {

@@ -180,7 +180,7 @@ TEST(goesBackWhenThereIsNoFloor) {
     test::frames(310);
     CHECK_EQUAL(Place::count, 2);
     CHECK_EQUAL(placedAt().x, fake::playerPosition.x);
-    CHECK(test::game.help.find("nothing to stand on") != std::string::npos);
+    CHECK(test::game.message.find("nothing to stand on") != std::string::npos);
 
     ground = 59.0F;
     CHECK(Player::teleport(target, Arrival::OnFloor));

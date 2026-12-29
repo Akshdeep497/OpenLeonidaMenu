@@ -2,6 +2,7 @@
 #include "game.hpp"
 #include "recorded.hpp"
 
+#include "core/notice.hpp"
 #include "core/script_slot.hpp"
 #include "ol/ol.hpp"
 
@@ -129,18 +130,17 @@ TEST(tellsThePlayerWithoutAScript) {
     std::memset(scripts, 0, sizeof scripts);
     Vehicle(Handle{5}).explode();
     CHECK_EQUAL(Explode::count, 0);
-    CHECK(test::game.help.find("not ready") != std::string::npos);
-    test::game.help.clear();
-    test::game.clock += 60'000'000; /* the same text is not shown again while it is there */
+    CHECK_EQUAL(std::string(currentNotice()), "The game is not ready for that. Try again in a moment.");
+    endNotice();
     Person(Handle{6}).followPlayer();
     CHECK_EQUAL(Crew::count, 0);
-    CHECK(test::game.help.find("not ready") != std::string::npos);
+    CHECK_EQUAL(std::string(currentNotice()), "The game is not ready for that. Try again in a moment.");
 
     scripts[0] = older;
-    test::game.help.clear();
+    endNotice();
     Vehicle(Handle{5}).explode();
     CHECK_EQUAL(Explode::count, 1);
-    CHECK(test::game.help.empty());
+    CHECK(currentNotice() == nullptr);
     CHECK(isClean());
 }
 

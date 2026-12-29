@@ -10,30 +10,11 @@ namespace ol {
 
 namespace {
 
-/* A button the menu can be opened with. */
-struct OpenButton {
-    uint32_t button;
-    const char *help; /* the game's icon for it, in help texts */
+/* What the menu can be opened with, in the order of openLeftNames and openRightNames. */
+constexpr uint32_t leftButtons[] = {
+    buttons::padRight, buttons::padLeft, buttons::padUp, buttons::padDown, buttons::l1, buttons::l2, buttons::l3,
 };
-
-/* In the order of openLeftNames and openRightNames. */
-constexpr OpenButton leftButtons[] = {
-    {.button = buttons::padRight, .help = "~INPUT_SCRIPT_PAD_RIGHT~"},
-    {.button = buttons::padLeft, .help = "~INPUT_SCRIPT_PAD_LEFT~"},
-    {.button = buttons::padUp, .help = "~INPUT_SCRIPT_PAD_UP~"},
-    {.button = buttons::padDown, .help = "~INPUT_SCRIPT_PAD_DOWN~"},
-    {.button = buttons::l1, .help = "~INPUT_SCRIPT_LB~"},
-    {.button = buttons::l2, .help = "~INPUT_SCRIPT_LT~"},
-    {.button = buttons::l3, .help = "~INPUT_SCRIPT_LS~"},
-};
-
-constexpr OpenButton rightButtons[] = {
-    {.button = buttons::r3, .help = "~INPUT_SCRIPT_RS~"},
-    {.button = buttons::r1, .help = "~INPUT_SCRIPT_RB~"},
-    {.button = buttons::r2, .help = "~INPUT_SCRIPT_RT~"},
-    {.button = buttons::square, .help = "~INPUT_SCRIPT_RLEFT~"},
-    {.button = buttons::triangle, .help = "~INPUT_SCRIPT_RUP~"},
-};
+constexpr uint32_t rightButtons[] = {buttons::r3, buttons::r1, buttons::r2, buttons::square, buttons::triangle};
 
 } // namespace
 
@@ -158,11 +139,11 @@ uint32_t searchButton() {
 }
 
 uint32_t openComboButtons() {
-    return leftButtons[config.openLeft].button | rightButtons[config.openRight].button;
+    return leftButtons[config.openLeft] | rightButtons[config.openRight];
 }
 
-void writeOpenComboHelp(TextWriter &out) {
-    out.append(rightButtons[config.openRight].help, " + ", leftButtons[config.openLeft].help);
+void writeOpenCombo(TextWriter &out) {
+    out.append(openRightNames[config.openRight], " + ", openLeftNames[config.openLeft]);
 }
 
 } // namespace ol

@@ -77,6 +77,9 @@ struct State {
     int32_t helpCalls = 0;
     void (*onHelp)() = nullptr;
 
+    std::string message; /* the last one for the player, in that box or in ours */
+    std::string notice;  /* what is in ours now */
+
     Stick leftStick;
     Stick rightStick; /* as the player holds it */
     Stick seenStick;  /* what the game got to see of it in the last frame */

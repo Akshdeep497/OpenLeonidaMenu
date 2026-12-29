@@ -8,6 +8,7 @@ namespace {
 
 /* In stage units at a scale of 100%. */
 constexpr float textSize = 28.0F;
+constexpr float aloneSize = 36.0F; /* without the menu, where nobody looks yet */
 constexpr float paddingSide = 20.0F;
 constexpr float paddingTop = 6.0F;
 
@@ -84,34 +85,51 @@ void ExplanationText::divide(const char *text) {
     }
 }
 
-Box ExplanationText::show(const char *text, const Panel &panel, const Theme &theme) {
-    const float padding = panel.scale * paddingSide;
+float ExplanationText::measure(const char *text, const Panel &panel, const Theme &theme, float size) {
     const Fit fit = {
-        .room = panel.frame.width - (2.0F * padding),
-        .size = panel.scale * textSize,
+        .room = panel.frame.width - (2.0F * panel.scale * paddingSide),
+        .size = panel.scale * size,
         .font = static_cast<TextFont>(theme.rowFont),
     };
-    if (text[0] != '\0' && (fit != fit_ || !sameText(text, text_))) {
+    if (text[0] == '\0') {
+        return 0.0F;
+    }
+    if (fit != fit_ || !sameText(text, text_)) {
         fit_ = fit;
         divide(text);
     }
-    const float highest = stripHeight(fit.size, mostLines, panel.scale);
-    const float height = stripHeight(static_cast<float>(size_), second_ ? 2 : 1, panel.scale);
-    const Box strip = text[0] != '\0' ? panel.strip(theme, height, highest) : Box{};
+    return stripHeight(static_cast<float>(size_), second_ ? 2 : 1, panel.scale);
+}
+
+void ExplanationText::place(const Box &strip, const Panel &panel, const Theme &theme) const {
     const char *const texts[mostLines] = {first_, second_};
     for (int32_t i = 0; i < mostLines; i++) {
         if (strip.height > 0.0F && texts[i]) {
             const float down = (static_cast<float>(i) * lineHeight) - ((fieldHeight - lineHeight) * 0.5F);
             const Box line = {
-                .x = strip.x + padding,
+                .x = strip.x + (panel.scale * paddingSide),
                 .y = strip.y + (panel.scale * paddingTop) + (static_cast<float>(size_) * down),
-                .width = fit.room,
+                .width = fit_.room,
             };
             placeLine(i, texts[i], line, colorOf(theme, ColoredPart::RowText));
         } else {
             lines_[i].setVisible(false);
         }
     }
+}
+
+Box ExplanationText::show(const char *text, const Panel &panel, const Theme &theme) {
+    const float height = measure(text, panel, theme, textSize);
+    const float highest = stripHeight(panel.scale * textSize, mostLines, panel.scale);
+    const Box strip = height > 0.0F ? panel.strip(theme, height, highest) : Box{};
+    place(strip, panel, theme);
+    return strip;
+}
+
+Box ExplanationText::showAlone(const char *text, const Panel &panel, const Theme &theme) {
+    Box strip = panel.frame;
+    strip.height = measure(text, panel, theme, aloneSize);
+    place(strip, panel, theme);
     return strip;
 }
 

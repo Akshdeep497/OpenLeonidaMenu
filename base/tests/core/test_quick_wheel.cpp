@@ -178,7 +178,7 @@ TEST(theGameDoesNotSeeWhatOpensTheWheel) {
     CHECK_EQUAL(test::frame(hold), hold); /* there is nothing on it */
     CHECK(!padInput().isPressed(left));
     CHECK(!isQuickWheelOpen());
-    CHECK(test::game.help.find("The quick wheel is empty") != std::string::npos);
+    CHECK(test::game.message.find("The quick wheel is empty") != std::string::npos);
     test::frame();
     Wheel::add("Flag");
 

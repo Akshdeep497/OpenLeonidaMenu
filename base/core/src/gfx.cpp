@@ -269,6 +269,25 @@ void Shape::drawArrow(float x, float y, float width, float height, float thickne
     graphics_.call("endFill");
 }
 
+/* Two bars at 45 degrees that meet at the bottom, the right one twice as long. */
+void Shape::drawCheck(const Box &box, float thickness, uint32_t color, double alpha) const {
+    constexpr float diagonal = 0.70710678F;
+    const float side = thickness * diagonal;
+    const float reach = box.width - side; /* of both bars, from left to right */
+    const float shorter = reach / 3.0F;
+    const float longer = reach - shorter;
+    const float x = box.x + shorter + (side * 0.5F);
+    const float y = box.y + (box.height * 0.5F) + (longer * 0.5F) + (side * 0.5F);
+    graphics_.call("beginFill", color, alpha);
+    graphics_.call("moveTo", x, y);
+    graphics_.call("lineTo", x + longer, y - longer);
+    graphics_.call("lineTo", x + longer - side, y - longer - side);
+    graphics_.call("lineTo", x, y - (2.0F * side));
+    graphics_.call("lineTo", x - shorter + side, y - shorter - side);
+    graphics_.call("lineTo", x - shorter, y - shorter);
+    graphics_.call("endFill");
+}
+
 bool MaskedLayer::create(const Object &parent) {
     if (!Object::create("flash.display.Sprite") || !parent.addChild(*this) || !mask_.create(parent)) {
         return false;

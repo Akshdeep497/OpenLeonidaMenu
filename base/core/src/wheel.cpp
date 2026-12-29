@@ -283,7 +283,7 @@ Input withoutOurs(Input input, uint32_t taken) {
 }
 
 void explainEmptyWheel() {
-    showHelp("The quick wheel is empty. In the menu, press ~INPUT_SCRIPT_RUP~ on a row to put it there.");
+    showHelp("The quick wheel is empty. In the menu, press Triangle on a row to put it there.");
 }
 
 /* --- Arranging ------------------------------------------------------------------------------- */

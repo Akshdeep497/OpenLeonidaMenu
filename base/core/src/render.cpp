@@ -228,7 +228,7 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
         .font = style.font,
     };
     Align align = Align::Right;
-    Box box = textLine(panel.row(index), size);
+    Box box = textLine(painter.rowBox(index), size);
     const float right = box.right();
     box.width -= panel.scale * paddingRight;
     if (row.sample != noColor) {
@@ -267,7 +267,7 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
 
 void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row) {
     const Panel &panel = painter.panel();
-    const Box box = panel.row(index);
+    const Box box = painter.rowBox(index);
     const int32_t size = fontSize(panel, textSize);
     const float indent = panel.scale * (row.icon.texture != 0 ? labelAfterIcon : paddingLeft);
     updateIcon(panel, box, row.icon);
@@ -281,7 +281,9 @@ void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_
             .text(),
         text);
     const float labelEnd = text.x + label.textWidth();
-    updateValue(painter, style, index, row, row.changed ? painter.drawChangedDot(index, labelEnd) : labelEnd);
+    const float end = row.changed ? painter.drawChangedDot(index, labelEnd) : labelEnd;
+    painter.drawMark(index, end, row);
+    updateValue(painter, style, index, row, end);
 }
 
 /* The three texts of a title bar. */
@@ -383,6 +385,13 @@ Box filled(const Box &box, float imageWidth, float imageHeight) {
     return {.x = box.x - ((width - box.width) * 0.5F), .y = box.y, .width = width, .height = box.height};
 }
 
+/* Behind a text that stands outside of the panel. */
+void drawStrip(const gfx::Shape &shape, const Box &box, const Panel &panel, const Theme &theme) {
+    constexpr double stripAlpha = 0.88; /* the white texts are read against a bright sky too */
+    shape.drawRound(box, clamp(panel.radius, 0.0F, box.height * 0.5F), colorOf(theme, ColoredPart::Background),
+                    stripAlpha);
+}
+
 /* Everything the menu has in the movie. The game destroys it together with the movie. */
 class MenuObjects {
   public:
@@ -400,6 +409,9 @@ class MenuObjects {
     bool loadImages(const View &view);
 
     void updateOverlay(const Overlay &overlay);
+
+    /* What the player is told while the menu is closed. */
+    void updateMessage(const char *text, const Theme &theme);
     void updateMenu(const View &view);
     void hideMenu() const { menu_.setVisible(false); }
 
@@ -416,7 +428,6 @@ class MenuObjects {
     void useColors(const Theme &theme, ColoredPart left, ColoredPart right, double alpha) const;
     void updateCategories(const Panel &page, const View &view, const RowStyle &style);
     void updateHints(const Panel &panel, const View &view);
-    void drawStrip(const Box &box, const Panel &panel, const Theme &theme) const;
     float placeHints(const Box &line, const View &view, float size);
     void updateCategoryButtons(const Panel &panel, const Theme &theme);
     void drawBar(const gfx::Shape &shape, const Box &box) const;
@@ -448,6 +459,9 @@ class MenuObjects {
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
     gfx::Text cardTexts_[2];     /* title and caption */
     gfx::Text overlay_[mostOverlayLines];
+    gfx::Object messageLayer_; /* with the two below */
+    gfx::Shape messageSheet_;
+    ExplanationText message_;
     int32_t overlayUsed_ = 0; /* how many lines have had a text; the others show nothing */
     bool ready_ = false;
     uint32_t failures_ = 0; /* how often building it failed */
@@ -479,6 +493,7 @@ bool MenuObjects::prepare() {
 void MenuObjects::leave() {
     if (ready_) {
         root_.removeChild(menu_);
+        root_.removeChild(messageLayer_);
         for (const gfx::Text &line : overlay_) {
             root_.removeChild(line);
         }
@@ -508,6 +523,9 @@ void MenuObjects::release() {
     cardSheet_.releaseShape();
     cardLayer_.releaseLayer();
     explanation_.release();
+    message_.release();
+    messageSheet_.releaseShape();
+    messageLayer_.release();
     title_.release();
     categoriesTitle_.release();
     textShadow_.release();
@@ -535,6 +553,11 @@ bool MenuObjects::build() {
             log("[ol] gfx overlay text failed");
             return false;
         }
+    }
+    if (!messageLayer_.create("flash.display.Sprite") || !root_.addChild(messageLayer_) ||
+        !messageSheet_.create(messageLayer_) || !message_.create(messageLayer_, textShadow_)) {
+        log("[ol] gfx message failed");
+        return false;
     }
     if (!root_.addChild(menu_) || !buildBackground()) {
         log("[ol] gfx background failed");
@@ -702,14 +725,7 @@ void MenuObjects::updateHints(const Panel &panel, const View &view) {
         strip.width = width + (2.0F * panel.scale * padding);
         strip.x += (panel.hints.width - strip.width) * 0.5F;
     }
-    drawStrip(strip, panel, view.theme);
-}
-
-/* Behind a text that stands outside of the panel. */
-void MenuObjects::drawStrip(const Box &box, const Panel &panel, const Theme &theme) const {
-    constexpr double stripAlpha = 0.88; /* the white texts are read against a bright sky too */
-    sheet_.drawRound(box, clamp(panel.radius, 0.0F, box.height * 0.5F), colorOf(theme, ColoredPart::Background),
-                     stripAlpha);
+    drawStrip(sheet_, strip, panel, view.theme);
 }
 
 /* The title bar of the categories, with the buttons that go through them at its ends. */
@@ -751,6 +767,21 @@ void MenuObjects::drawPageEdges(const Panel &panel, const Theme &theme) const {
     drawEdges(art_.bars, panel.titleBar, panel.scale * edgeThickness);
 }
 
+/* The selected row lights up when it was used, or has a line that runs out while it waits for an answer. */
+void drawAnswer(const gfx::Shape &shape, const Box &row, float scale, const RowAnswer &answer) {
+    constexpr float brightest = 0.45F;
+    constexpr float lineHeight = 6.0F;
+    if (answer.flash > 0.0F) {
+        shape.drawRound(row, 0.0F, white, static_cast<double>(answer.flash * brightest));
+    }
+    if (answer.mark == Mark::Question) {
+        const float height = scale * lineHeight;
+        shape.drawRound(
+            {.x = row.x, .y = row.bottom() - height, .width = row.width * answer.timeLeft, .height = height}, 0.0F,
+            white, 0.9);
+    }
+}
+
 void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme,
                            List<const ViewRow> rows) const {
     constexpr double edgeAlpha = 0.6;
@@ -767,6 +798,7 @@ void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Th
         drawBar(shape, row);
         useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
         drawEdges(shape, row, panel.scale * edgeThickness);
+        drawAnswer(shape, row, panel.scale, rows[i].answer);
     }
 }
 
@@ -800,9 +832,9 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     }
 }
 
-void updateRows(RowObjects (&objects)[mostRows], const RowPainter &painter, const RowStyle &style,
-                List<const ViewRow> rows) {
+void updateRows(RowObjects (&objects)[mostRows], RowPainter painter, const RowStyle &style, List<const ViewRow> rows) {
     for (int32_t i = 0; i < mostRows; i++) {
+        painter.push(i < rows.size() ? rows[i].answer.shift : 0.0F);
         if (i >= rows.size()) {
             objects[i].hide();
         } else if (rows[i].section) {
@@ -863,7 +895,7 @@ void MenuObjects::updateMenu(const View &view) {
     updateHints(panel, view);
     const Box explained = explanation_.show(view.explanation, panel, theme);
     if (explained.height > 0.0F) {
-        drawStrip(explained, panel, theme);
+        drawStrip(sheet_, explained, panel, theme);
     }
     updateCard(panel, view);
 
@@ -887,6 +919,15 @@ void MenuObjects::updateOverlay(const Overlay &overlay) {
     }
     if (overlayUsed_ < overlay.count) {
         overlayUsed_ = overlay.count;
+    }
+}
+
+void MenuObjects::updateMessage(const char *text, const Theme &theme) {
+    const Panel panel(theme, 1);
+    const Box strip = message_.showAlone(text, panel, theme);
+    messageSheet_.clear();
+    if (strip.height > 0.0F) {
+        drawStrip(messageSheet_, strip, panel, theme);
     }
 }
 
@@ -976,6 +1017,7 @@ void renderMenu(const void *holder) {
         }
     }
     objects.updateOverlay(view.overlay);
+    objects.updateMessage(view.menuOpen || isGamePaused() ? "" : view.explanation, view.theme);
     if (!view.menuOpen || !loaded || isGamePaused()) {
         objects.hideMenu();
         return;

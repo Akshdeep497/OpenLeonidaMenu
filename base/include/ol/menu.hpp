@@ -241,10 +241,11 @@ class Item {
     }
 
     /* Disables the item while this switch is on, for one that would do nothing then. That is for the menu only: a
-     * search, a hotkey and other programs still reach it. */
-    [[nodiscard]] constexpr Item disabledWhile(const bool &isOn) const {
+     * search, a hotkey and other programs still reach it. The player who presses it is told the reason. */
+    [[nodiscard]] constexpr Item disabledWhile(const bool &isOn, const char *reason = nullptr) const {
         Item item = *this;
         item.disabledWhile_ = &isOn;
+        item.disabledReason_ = reason;
         return item;
     }
 
@@ -284,6 +285,9 @@ class Item {
 
     /* Whether the switch that disabledWhile() got is on. */
     [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
+
+    /* What disabledWhile() got, or nullptr. */
+    [[nodiscard]] constexpr const char *disabledReason() const { return disabledReason_; }
 
     /* Whether the player can use it in the menu now. */
     [[nodiscard]] bool isUsable() const { return isAvailable() && !isDisabled(); }
@@ -326,6 +330,7 @@ class Item {
     const void *context_ = nullptr;
     const OffsetId *needs_ = nullptr;
     const bool *disabledWhile_ = nullptr;
+    const char *disabledReason_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/explanation.hpp"
+#include "core/feedback.hpp"
 #include "core/html.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
@@ -30,6 +31,7 @@ struct ViewRow {
     float fill = 0.0F;    /* the slider, 0 to 1 */
     int32_t position = 0; /* the choice, from 1 */
     int32_t choices = 0;  /* how many there are, or 0 to show only the name */
+    RowAnswer answer;     /* to the player who used it */
 };
 
 /* What a button does right now. */
@@ -61,7 +63,7 @@ struct View {
     char title[136]; /* may be a text that was searched for */
     char version[24];
     char position[32];
-    char explanation[explanationCapacity]; /* of the selected row; empty for none */
+    char explanation[explanationCapacity]; /* of the selected row, or a message; empty for none */
     int32_t rowCount = 0;
     int32_t scroll = 0; /* rows above the first one shown */
     int32_t total = 0;

@@ -1,4 +1,5 @@
 #include "ol/person.hpp"
+#include "ol/feedback.hpp"
 
 #include "core/outfit_keeper.hpp"
 #include "ol/game.hpp"
@@ -110,7 +111,7 @@ void Person::stop() const {
 void Person::followPlayer() const {
     const ScriptScope script; /* without one this crashes */
     if (!script) {
-        showHelp("The game is not ready for that. Try again in a moment.");
+        showProblem("The game is not ready for that. Try again in a moment.");
         return;
     }
     const auto crew = natives::playerCrew.call<Handle>(Player::current());

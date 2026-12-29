@@ -1,4 +1,5 @@
 #include "ol/vehicle.hpp"
+#include "ol/feedback.hpp"
 
 #include "core/objects.hpp"
 #include "ol/game.hpp"
@@ -68,7 +69,7 @@ void Vehicle::repairEngine() const {
 void Vehicle::explode() const {
     const ScriptScope script; /* without one this crashes */
     if (!script) {
-        showHelp("The game is not ready for that. Try again in a moment.");
+        showProblem("The game is not ready for that. Try again in a moment.");
         return;
     }
     natives::vehicleExplode.call(handle(), true, 0, 0, 0);

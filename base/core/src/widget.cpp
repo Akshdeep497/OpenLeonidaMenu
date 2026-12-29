@@ -1,5 +1,6 @@
 #include "core/widget.hpp"
 
+#include "core/view.hpp"
 #include "ol/angle.hpp"
 
 /* Sizes are in stage units at a scale of 100%, and distances count from the panel's right edge. */
@@ -103,6 +104,41 @@ void RowPainter::drawSample(int32_t row, float distance, uint32_t color) const {
     };
     shape_.drawRound(box.grown(edge), radius + edge, edgeColor);
     shape_.drawRound(box, radius, color);
+}
+
+void RowPainter::drawMark(int32_t row, float labelEnd, const ViewRow &look) const {
+    constexpr float gap = 16.0F;
+    const Mark mark = look.answer.mark;
+    if (mark != Mark::Working && mark != Mark::Done) {
+        return;
+    }
+    const bool isFree = look.control == Control::None && look.value[0] == '\0';
+    const float size = panel_.content * 28.0F;
+    const Box box = {
+        .x = isFree ? rightEdge(17.0F) - size : labelEnd + (panel_.scale * gap),
+        .y = middleOf(row) - (size * 0.5F),
+        .width = size,
+        .height = size,
+    };
+    const float thickness = panel_.content * 5.5F;
+    if (mark == Mark::Done) {
+        const auto alpha = static_cast<double>(look.answer.markAlpha);
+        shape_.drawCheck(box.moved(2.0F, 2.0F), thickness, 0, alpha * 0.5);
+        shape_.drawCheck(box, thickness, colors_.arrows, alpha);
+        return;
+    }
+    constexpr float part = 0.7F; /* of the whole ring */
+    const float turn = look.answer.turn;
+    shape_.drawRingPart(
+        {
+            .x = box.x + (size * 0.5F),
+            .y = box.y + (size * 0.5F),
+            .inner = (size * 0.5F) - thickness,
+            .outer = size * 0.5F,
+            .from = turn,
+            .to = turn + (part * fullTurn),
+        },
+        colors_.arrows);
 }
 
 void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {

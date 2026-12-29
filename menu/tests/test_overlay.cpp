@@ -19,6 +19,8 @@ void framesOf(uint64_t microseconds, int32_t count) {
 
 TEST(hiddenUnlessEnabled) {
     test::start();
+    test::frame();
+    test::game.clock += 10'000'000; /* the greeting goes */
     framesOf(16'667, 40);
     CHECK_EQUAL(fakeGfx.text, "");
 }

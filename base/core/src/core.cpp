@@ -2,6 +2,7 @@
 #include "core/atomic.hpp"
 #include "core/controls.hpp"
 #include "core/external_pad.hpp"
+#include "core/feedback.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
@@ -127,6 +128,8 @@ uint32_t frames;
 uint32_t paced;
 uint64_t pacedAt;   /* on the clock */
 uint64_t pacedPart; /* microseconds towards the next one */
+float frameTime;    /* seconds since the last one, for what the player sees and holds */
+char greeting[160];
 bool greeted;
 bool openedOnce;
 bool featuresReady;
@@ -225,16 +228,19 @@ Input withoutButtons(Input from, uint32_t buttons) {
     return from;
 }
 
+/* Once, and not over something else that the player should read. */
 void greet() {
-    char text[160];
-    TextWriter out(text);
-    out.append("~b~", version::menuName, "~s~ v", version::menu, " loaded~n~Press ");
-    writeOpenComboHelp(out);
-    out.append(" to open");
-    if (showHelp(text)) {
-        log("[ol] ready to play, help text shown");
-        greeted = true;
+    constexpr float seconds = 8.0F;
+    if (greeted || currentNotice()) {
+        return;
     }
+    TextWriter out(greeting);
+    out.append(version::menuName, " v", version::menu, " loaded. Press ");
+    writeOpenCombo(out);
+    out.append(" to open it.");
+    showNotice(greeting, seconds);
+    log("[ol] ready to play, greeting shown");
+    greeted = true;
 }
 
 /* Whether the menu stays as it is because of the keyboard, which gets the buttons and may hide the HUD. */
@@ -331,7 +337,15 @@ bool updateNavigation(bool canShow) {
         Input all = input;
         all.held |= others;
         all.pressed |= others;
-        const NavigationEvents events = navigation.update(all);
+        const NavigationEvents events = navigation.update(all, frameTime);
+        answerUse(events);
+        if (events.moved) {
+            endReadNotice();
+        }
+        const char *const message = currentNotice();
+        if (events.opened && message && sameText(message, greeting)) {
+            endNotice();
+        }
         if (events.opened && !openedOnce) {
             openedOnce = true;
             log("[ol] menu opened");
@@ -359,7 +373,10 @@ void updatePace() {
     const uint64_t now = clockMicroseconds();
     const uint64_t passed = now - pacedAt;
     pacedAt = now;
-    pacedPart += passed == 0 || passed > each ? each : passed; /* without a clock, frames are counted */
+    const uint64_t part = passed == 0 || passed > each ? each : passed; /* without a clock, frames are counted */
+    pacedPart += part;
+    constexpr uint64_t longest = 100'000; /* the menu may miss some frames of the game, but not many */
+    frameTime = static_cast<float>(passed == 0 ? each : clamp<uint64_t>(passed, 0, longest)) * 1e-6F;
     if (pacedPart >= each) {
         pacedPart -= each;
         paced++;
@@ -407,11 +424,12 @@ void runFrame() {
     pad.readsSinceTick.store(0);
 
     const bool closedByPlayer = updateNavigation(canShow);
+    updateFeedback(frameTime);
     if (!isLeaving()) {
         updateExternalPad();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
-    if (canShow && !greeted) {
+    if (canShow) {
         greet();
     }
     openCombo.store(canShow ? navigation.openCombo() : 0);
@@ -544,6 +562,7 @@ void startCore(const Host *host) {
     resetPreview();
     resetPlay();
     resetHelp();
+    resetFeedback();
     resetKeyboard();
     resetMusic();
     forgetMade();

@@ -332,7 +332,9 @@ TEST(aTickInsideATickIsIgnored) {
         ol_core_tick();
         framesInside = frameNumber();
     };
+    test::onFrame = [] { showHelp("~b~Text"); };
     test::frame();
+    test::onFrame = nullptr;
     CHECK_EQUAL(test::game.helpCalls, 1);
     CHECK_EQUAL(frameNumber(), 1);
     CHECK_EQUAL(framesInside, 1);
@@ -408,7 +410,7 @@ TEST(theMenuNeedsTheHud) {
 
     test::game.isHudVisible = true;
     test::frame();
-    CHECK_EQUAL(fakeGfx.text, "");
+    CHECK(!test::shows("Main Page"));
     test::openMenu();
     CHECK(test::shows("Main Page"));
 }
@@ -416,8 +418,9 @@ TEST(theMenuNeedsTheHud) {
 TEST(theGreetingNamesTheMenuAndItsVersion) {
     test::start();
     test::frame();
-    const std::string name = std::string(version::menuName) + "~s~ v" + version::menu + " loaded";
-    CHECK(test::game.help.find(name) != std::string::npos);
+    const std::string name = std::string(version::menuName) + " v" + version::menu + " loaded";
+    CHECK(test::shows(name.c_str()));
+    CHECK(test::game.message.find(name) != std::string::npos);
 }
 
 TEST(tellsWhatTheButtonsDo) {

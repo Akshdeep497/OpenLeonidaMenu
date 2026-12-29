@@ -5,6 +5,8 @@
 
 namespace ol {
 
+struct ViewRow;
+
 /* Draws the shapes on the rows: switches, sliders, arrows and the lines beside headings. */
 class RowPainter {
   public:
@@ -24,6 +26,15 @@ class RowPainter {
 
     [[nodiscard]] const Panel &panel() const { return panel_; }
 
+    /* The box of a row, which its answer may push to the side. */
+    [[nodiscard]] Box rowBox(int32_t row) const { return panel_.row(row).moved(shift_, 0.0F); }
+
+    /* What is drawn from now on is pushed to the side. */
+    void push(float distance) { shift_ = panel_.scale * distance; }
+
+    /* At the right end of a row without a control, or else after its label. */
+    void drawMark(int32_t row, float labelEnd, const ViewRow &look) const;
+
     void drawSubmenuArrow(int32_t row) const;
     void drawChoiceArrows(int32_t row) const;
     void drawSwitch(int32_t row, bool on) const;
@@ -42,7 +53,9 @@ class RowPainter {
     void drawScrollbar(int32_t scroll, int32_t total) const;
 
   private:
-    [[nodiscard]] float rightEdge(float distance) const { return panel_.frame.right() - (panel_.scale * distance); }
+    [[nodiscard]] float rightEdge(float distance) const {
+        return panel_.frame.right() - (panel_.scale * distance) + shift_;
+    }
 
     [[nodiscard]] float middleOf(int32_t row) const {
         const Box box = panel_.row(row);
@@ -57,6 +70,7 @@ class RowPainter {
     const gfx::Shape &shape_;
     const gfx::Gradient &gradient_;
     Colors colors_;
+    float shift_ = 0.0F;
 };
 
 } // namespace ol

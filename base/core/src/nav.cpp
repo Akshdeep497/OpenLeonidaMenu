@@ -9,13 +9,20 @@ namespace ol {
 
 namespace {
 
-constexpr int32_t repeatDelay = 12; /* frames a direction is held before it repeats */
-constexpr int32_t repeatRate = 3;   /* frames between repeats */
-
 /* Some pages have hundreds of rows. */
-constexpr int32_t hurryAfter = 60; /* frames a direction is held before it repeats in every frame */
-constexpr int32_t rushAfter = 120; /* and before the cursor skips rows */
-constexpr int32_t rushRows = 3;    /* in each frame */
+constexpr RepeatSpeed quickSpeeds[] = {
+    {.after = 0.3F, .rate = 20.0F},
+    {.after = 0.5F, .rate = 45.0F},
+    {.after = 2.0F, .rate = 90.0F},
+    {.after = 4.0F, .rate = 180.0F},
+};
+constexpr float hurryAfter = 0.5F; /* seconds, from when on the cursor stops at the end of the page */
+
+/* For values that the player reads one by one. */
+constexpr RepeatSpeed calmSpeeds[] = {
+    {.after = 0.35F, .rate = 10.0F},
+    {.after = 1.5F, .rate = 20.0F},
+};
 
 bool isSection(const Page &page, int32_t index) {
     return page.items[index].kind() == ItemKind::Section;
@@ -70,11 +77,11 @@ void moveCursorToStart(Navigation::Level &level) {
 }
 
 /* As above, but not past the last row in this direction. */
-void moveCursorToEnd(Navigation::Level &level, int32_t step, int32_t rows) {
-    for (int32_t i = 0; i < rows; i++) {
+void moveCursorToEnd(Navigation::Level &level, int32_t side, int32_t steps) {
+    for (int32_t i = 0; i < steps; i++) {
         const int32_t before = level.cursor;
         const int32_t place = level.order().placeOf(before);
-        if ((moveCursor(level, step) - place) * step < 0) {
+        if ((moveCursor(level, side) - place) * side < 0) {
             level.cursor = before;
             return;
         }
@@ -140,8 +147,27 @@ void keepOnPage(Navigation::Level &level) {
     }
 }
 
-/* Changes a value by one step to the left (-1) or right (+1). Returns false when it stays the same. */
-bool adjust(const Item &item, int32_t direction) {
+/* How a value changes while a direction is held. A switch would only go on and off. */
+List<const RepeatSpeed> speedsOf(const Item &item) {
+    constexpr int32_t fewSteps = 20;
+    bool hasFewSteps = true;
+    if (item.kind() == ItemKind::Number) {
+        const auto &[min, max, step, initial] = *item.number().range;
+        hasFewSteps = static_cast<int64_t>(max) - min <= static_cast<int64_t>(fewSteps) * step;
+    } else if (item.kind() == ItemKind::Decimal) {
+        const FloatRange &range = *item.decimal().range;
+        hasFewSteps = range.max - range.min <= static_cast<float>(fewSteps) * range.step;
+    } else if (item.kind() != ItemKind::Choice) {
+        return {};
+    }
+    if (hasFewSteps) {
+        return calmSpeeds;
+    }
+    return quickSpeeds;
+}
+
+/* Changes a value by some steps to the left (below 0) or right. Returns false when it stays the same. */
+bool adjust(const Item &item, int32_t steps) {
     switch (item.kind()) {
     case ItemKind::Toggle:
         item.toggle() = !item.toggle();
@@ -149,13 +175,14 @@ bool adjust(const Item &item, int32_t direction) {
     case ItemKind::Number: {
         const auto &[value, range, unit] = item.number();
         const int32_t old = *value;
-        *value = clamp(old + (direction * range->step), range->min, range->max);
+        const int64_t wanted = old + (static_cast<int64_t>(steps) * range->step);
+        *value = static_cast<int32_t>(clamp<int64_t>(wanted, range->min, range->max));
         return *value != old;
     }
     case ItemKind::Decimal: {
         const auto &[value, range, unit] = item.decimal();
         const float old = *value;
-        *value = clamp(old + (static_cast<float>(direction) * range->step), range->min, range->max);
+        *value = clamp(old + (static_cast<float>(steps) * range->step), range->min, range->max);
         return *value != old;
     }
     case ItemKind::Choice: {
@@ -164,15 +191,39 @@ bool adjust(const Item &item, int32_t direction) {
         if (count == 0) {
             return false;
         }
-        *index = wrap(*index + direction, count);
-        return true;
+        const int32_t old = *index;
+        *index = wrap(old + steps, count);
+        return *index != old;
     }
     default:
         return false;
     }
 }
 
+bool hasValue(const Item &item) {
+    return item.kind() == ItemKind::Toggle || item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal ||
+           item.kind() == ItemKind::Choice;
+}
+
 } // namespace
+
+int32_t HeldDirection::update(const Input &input, uint32_t button, List<const RepeatSpeed> speeds, float seconds) {
+    if (input.isPressed(button) || !input.isHeld(button)) {
+        release();
+        return input.isPressed(button) ? 1 : 0;
+    }
+    held_ += seconds;
+    float rate = 0.0F;
+    for (const RepeatSpeed &speed : speeds) {
+        if (held_ >= speed.after) {
+            rate = speed.rate;
+        }
+    }
+    due_ += rate * seconds;
+    const auto steps = static_cast<int32_t>(due_);
+    due_ -= static_cast<float>(steps);
+    return steps;
+}
 
 bool ButtonTap::update(const Input &input, uint32_t button) {
     constexpr int32_t longestTap = 20; /* frames */
@@ -255,42 +306,31 @@ Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t open
 }
 
 void Navigation::releaseDirections() {
-    for (uint16_t &frames : heldFrames_) {
-        frames = 0;
+    for (HeldDirection &direction : held_) {
+        direction.release();
     }
 }
 
-/* A direction fires when pressed, then repeats while held, and faster after a while. */
-bool Navigation::fires(const Input &input, Direction direction) {
-    constexpr uint32_t directionButtons[DirectionCount] = {
-        buttons::padUp,
-        buttons::padDown,
-        buttons::padLeft,
-        buttons::padRight,
-    };
-    const uint32_t button = directionButtons[direction];
-    uint16_t &frames = heldFrames_[direction];
-    if (input.isPressed(button) || !input.isHeld(button)) {
-        frames = 0;
-        return input.isPressed(button);
-    }
-    if (frames < UINT16_MAX) {
-        frames++;
-    }
-    return frames >= hurryAfter || (frames >= repeatDelay && (frames - repeatDelay) % repeatRate == 0);
-}
-
-bool Navigation::move(const Input &input, Direction direction, int32_t step) {
-    if (!fires(input, direction)) {
-        return false;
-    }
-    const uint16_t frames = heldFrames_[direction];
-    if (frames < hurryAfter) {
-        moveCursor(current(), step);
+bool Navigation::move(const Input &input, Direction direction, float seconds) {
+    const int32_t side = direction == Up ? -1 : 1;
+    HeldDirection &held = held_[direction];
+    const int32_t steps = held.update(input, direction == Up ? buttons::padUp : buttons::padDown, quickSpeeds, seconds);
+    if (held.seconds() >= hurryAfter) {
+        moveCursorToEnd(current(), side, steps);
     } else {
-        moveCursorToEnd(current(), step, frames < rushAfter ? 1 : rushRows);
+        for (int32_t i = 0; i < steps; i++) {
+            moveCursor(current(), side);
+        }
     }
-    return true;
+    return steps > 0;
+}
+
+/* How many steps the value of an item changes by: below 0 for the left. */
+int32_t Navigation::stepsAside(const Input &input, const Item &item, float seconds) {
+    const List<const RepeatSpeed> speeds = speedsOf(item);
+    const int32_t left = held_[Left].update(input, buttons::padLeft, speeds, seconds);
+    const int32_t right = held_[Right].update(input, buttons::padRight, speeds, seconds);
+    return left > 0 && right > 0 ? 0 : right - left;
 }
 
 void Navigation::cancelTaps() {
@@ -478,29 +518,46 @@ void Navigation::activate(const Item &item, NavigationEvents &events) {
     events.changed = events.changed || use == ItemUse::Changed;
 }
 
-void Navigation::handlePage(const Input &input, NavigationEvents &events) {
+/* Tells once when a value cannot go on, and again for every press. */
+void Navigation::change(const Input &input, const Item &item, int32_t steps, NavigationEvents &events) {
+    if (adjust(item, steps)) {
+        isAtEnd_ = false;
+        item.changeFunction()(item);
+        events.changed = true;
+        return;
+    }
+    if (hasValue(item) && (!isAtEnd_ || input.isPressed(buttons::padLeft | buttons::padRight))) {
+        events.stoppedAt = steps < 0 ? -1 : 1;
+    }
+    isAtEnd_ = true;
+}
+
+void Navigation::handlePage(const Input &input, NavigationEvents &events, float seconds) {
     Level &level = current();
     keepOnPage(level);
     if (level.page->items.size() == 0) {
         return;
     }
-    const bool up = move(input, Up, -1);
-    const bool down = move(input, Down, 1);
+    const bool up = move(input, Up, seconds);
+    const bool down = move(input, Down, seconds);
     events.moved = events.moved || up || down;
 
-    const bool left = fires(input, Left);
-    const bool right = fires(input, Right);
-    if (!left && !right && !input.isPressed(buttons::square | buttons::cross)) {
+    const int32_t steps = stepsAside(input, level.page->items[level.cursor], seconds);
+    if (steps == 0 && !input.isPressed(buttons::square | buttons::cross)) {
         return;
     }
+    events.page = level.page;
+    events.row = level.cursor;
     /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
     const Item &item = *openOriginOf(*level.page, level.page->items[level.cursor]).item;
     if (!item.isUsable()) {
+        if (input.isPressed(buttons::cross | buttons::padLeft | buttons::padRight)) {
+            events.refused = &item;
+        }
         return;
     }
-    if (left != right && adjust(item, right ? 1 : -1)) {
-        item.changeFunction()(item);
-        events.changed = true;
+    if (steps != 0) {
+        change(input, item, steps, events);
     }
     const Setting *const setting = input.isPressed(buttons::square) ? settingFor(item) : nullptr;
     if (setting) {
@@ -513,7 +570,7 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events) {
     }
 }
 
-NavigationEvents Navigation::update(const Input &input) {
+NavigationEvents Navigation::update(const Input &input, float seconds) {
     NavigationEvents events;
     const bool isHotkey = hotkeyHold_ != 0 && (input.held & hotkeyHold_) == hotkeyHold_;
     const bool isCombo = openCombo_ != 0 && (input.held & openCombo_) == openCombo_;
@@ -537,7 +594,7 @@ NavigationEvents Navigation::update(const Input &input) {
         return events;
     }
     if (!input.isPressed(buttons::circle)) {
-        handlePage(input, events);
+        handlePage(input, events, seconds);
         finishFrame();
         events.searched = searchTap_.update(input, searchButton_);
         events.added = addTap_.update(input, addButton_);

@@ -99,6 +99,8 @@ class PersonSpawner {
 
     void reset() { step_ = Step::Idle; }
 
+    [[nodiscard]] bool isBusy() const { return step_ != Step::Idle; }
+
     void stop() {
         if (step_ != Step::Idle) {
             release();
@@ -177,6 +179,10 @@ bool requestPerson(const PersonRequest &request, PersonReady ready) {
 
 void updatePersonSpawning() {
     spawner.update();
+}
+
+bool isPersonSpawning() {
+    return spawner.isBusy();
 }
 
 void resetPersonSpawning() {

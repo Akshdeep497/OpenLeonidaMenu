@@ -163,6 +163,9 @@ class Shape : public Object {
     /* A ">" whose tip is at (x, y), or a "<" when the width and thickness are negative. */
     void drawArrow(float x, float y, float width, float height, float thickness, uint32_t color, double alpha) const;
 
+    /* A check mark that fills a square box. */
+    void drawCheck(const Box &box, float thickness, uint32_t color, double alpha) const;
+
   private:
     void beginGradient(const Gradient &gradient) const;
     void finishRound(const Box &box, float radius) const;

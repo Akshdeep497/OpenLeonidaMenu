@@ -3,6 +3,7 @@
 #include "fake_gfx.hpp"
 #include "fake_natives.hpp"
 
+#include "core/notice.hpp"
 #include "core/play.hpp"
 #include "core/view.hpp"
 #include "ol/game.hpp"
@@ -25,6 +26,7 @@ uint64_t readClock() {
 void showHelpBox(uintptr_t manager, const char *text) {
     if (manager == reinterpret_cast<uintptr_t>(game.helpManager)) {
         game.help = text;
+        game.message = text;
         game.helpCalls++;
     }
     if (game.onHelp) {
@@ -140,6 +142,12 @@ uint32_t frame(uint32_t buttons) {
     shared.fanSpeed = game.fanSpeed;
     fake::drawList().count = 0;
     ol_core_tick();
+    const char *const notice = currentNotice();
+    const std::string text = notice ? notice : "";
+    if (!text.empty() && text != game.notice) {
+        game.message = text;
+    }
+    game.notice = text;
     if (game.isHudVisible) {
         game.hud->render(1);
     }

@@ -1,5 +1,6 @@
 #include "core/teleport.hpp"
 
+#include "ol/feedback.hpp"
 #include "ol/game.hpp"
 #include "ol/motion.hpp"
 #include "ol/player.hpp"
@@ -135,7 +136,7 @@ class Teleport {
     void goBack() {
         target_ = origin_;
         finish();
-        showHelp("There is nothing to stand on there.");
+        showProblem("There is nothing to stand on there.");
     }
 
     void finish() {

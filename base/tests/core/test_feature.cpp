@@ -43,7 +43,7 @@ TEST(overlayTextLastsOneFrame) {
     CHECK(test::shows(" &amp; more</font></p>"));
     test::onFrame = nullptr;
     test::frame();
-    CHECK_EQUAL(fakeGfx.text, "");
+    CHECK(!test::shows(" &amp; more</font></p>"));
 }
 
 TEST(asianLettersGetAFontThatHasThem) {

@@ -3,6 +3,7 @@
 #include "core/api.hpp"
 #include "core/api_pages.hpp"
 #include "core/host.hpp"
+#include "core/notice.hpp"
 #include "ol/log.hpp"
 #include "ol/memory.hpp"
 #include "ol/native.hpp"
@@ -22,6 +23,16 @@ uint64_t lastHelpTime;
 /* The game shows every text it gets, one after the other. */
 bool isOnScreen(const char *text) {
     return sameText(lastHelp, text) && clockMicroseconds() - lastHelpTime < helpTime;
+}
+
+/* Such as ~b~, which only the help box understands. */
+bool hasCodes(const char *text) {
+    for (; *text != '\0'; text++) {
+        if (*text == '~') {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -77,6 +88,10 @@ void resetHelp() {
 }
 
 bool showHelp(const char *text) {
+    if (!hasCodes(text)) {
+        showNotice(text);
+        return !isOpeningUnseen();
+    }
     auto *const show = addresses::showHelp.function<void(uintptr_t manager, const char *text)>();
     const uintptr_t manager = memory::readPointer(addresses::helpManager.get());
     if (!show || !manager || memory::read<uint8_t>(addresses::helpEnabled.get()) == 0 || isOpeningUnseen()) {
