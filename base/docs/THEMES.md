@@ -6,7 +6,7 @@ programming for it: a theme is a folder with up to three files, which you copy t
 ```
 /data/openleonida/themes/
   Sunset/
-    theme.ini      the colours and the rest of the look
+    theme.toml     the colours and the rest of the look
     header.png     the picture at the top
     footer.png     the picture at the bottom
 ```
@@ -23,55 +23,56 @@ you see the one of the menu.
 4. Send the menu to the console again. It looks for themes only when it starts, but the game can stay open.
 5. In the menu, go to *Settings > Theme*. Your themes come after the others. With D-pad Left you get to them faster.
 
-## theme.ini
+## theme.toml
 
 This is a text file, with one thing on each line. Copy this example and change what you like:
 
-```ini
+```toml
 # Sunset, my first theme
 
 # The two main colours. Bars and controls run from the left one to the right one.
-left = #FF7A3C
-right = #4A1030
+left = "#FF7A3C"
+right = "#4A1030"
 
 # Behind the rows, and all texts
-background = #14080C
-text = #FFF0E0
+background = "#14080C"
+text = "#FFF0E0"
 
 # A colour for one part only
-Selected row, left = #FFB040
-Values = #FFD080
-Icons = #FFB040
+selected_row_left = "#FFB040"
+values = "#FFD080"
+icons = "#FFB040"
 
 # How much you can see of the game: 100 is nothing
-Bar opacity = 50
-Background opacity = 60
+bar_opacity = 50
+background_opacity = 60
 
 # 0 for sharp corners, 40 for very round ones
-Corner radius = 0
+corner_radius = 0
 
-Title font = Headline
-Option font = Condensed
+title_font = "headline"
+option_font = "condensed"
 ```
 
+- This is [TOML](https://toml.io), so many editors show you mistakes in it. A theme needs only the kinds of lines above.
+- Colours and fonts are in quotes, and numbers are not.
 - Colours are written as on web pages: `#` and six digits. Search the web for "colour picker" to find yours.
 - Every line may be missing. Then that part looks as in the first theme of the menu.
-- A line that starts with `#` is a note for yourself.
-- Capital letters do not matter.
+- What comes after a `#` outside of quotes is a note for yourself.
 
-| Key | Value |
+| Name | Value |
 |---|---|
 | `left`, `right` | the two main colours |
 | `text` | the colour of all texts |
-| `Title bar, left` and `Title bar, right` | the bar with the name of the page |
-| `Selected row, left` and `Selected row, right` | the bar of the row you are on |
-| `Controls, left` and `Controls, right` | switches, sliders and the scroll bar |
-| `Background` | behind the rows |
-| `Titles`, `Headings`, `Options`, `Values` | the colour of these texts |
-| `Icons` | the icons that have no colour of their own |
-| `Bar opacity`, `Background opacity` | 0 to 100 |
-| `Corner radius` | 0 to 40 |
-| `Title font`, `Option font` | `Condensed`, `Regular`, `Bold`, `Sans`, `Sans bold`, `Book`, `Machine`, `Headline` or `Handwriting` |
+| `title_bar_left`, `title_bar_right` | the bar with the name of the page |
+| `selected_row_left`, `selected_row_right` | the bar of the row you are on |
+| `controls_left`, `controls_right` | switches, sliders and the scroll bar |
+| `background` | behind the rows |
+| `titles`, `headings`, `options`, `values` | the colour of these texts |
+| `icons` | the icons that have no colour of their own |
+| `bar_opacity`, `background_opacity` | 0 to 100 |
+| `corner_radius` | 0 to 40 |
+| `title_font`, `option_font` | `condensed`, `regular`, `bold`, `sans`, `sans_bold`, `book`, `machine`, `headline` or `handwriting` |
 
 What you change yourself in *Settings > Colours & Fonts* and *Settings > Layout* comes before the theme. To see all of a
 theme, use *Reset colours and fonts* there, and set *Corner radius* back with Square.
@@ -97,7 +98,7 @@ Only use pictures that you may use, above all when you give your theme to others
 Look into `/data/openleonida/loader.log`. The lines with `themes:` say what was found and what is wrong, such as:
 
 ```
-themes: Sunset/theme.ini, line 4: "red" is not a colour like #E8705A
+themes: Sunset/theme.toml, line 4: "red" is not a colour like #E8705A
 themes: Sunset/header.png is not used: save it without interlacing
 ```
 

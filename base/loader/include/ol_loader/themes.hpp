@@ -6,7 +6,7 @@
 #include "core/theme_box.hpp"
 #include "ol_loader/process.hpp"
 
-/* The themes that the player puts on the console: a folder for each, with a theme.ini, a header.png and a footer.png.
+/* The themes that the player puts on the console: a folder for each, with a theme.toml, a header.png and a footer.png.
  * Any of the three may be missing. What cannot be used is left out, with a line in the log. */
 
 namespace ol::loader {

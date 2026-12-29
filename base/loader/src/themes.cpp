@@ -20,7 +20,7 @@ namespace ol::loader {
 
 namespace {
 
-constexpr const char *textFile = "theme.ini";
+constexpr const char *textFile = "theme.toml";
 constexpr const char *headerFile = "header.png";
 constexpr const char *footerFile = "footer.png";
 
@@ -83,14 +83,14 @@ OwnTheme readTheme(const std::string &folder, const std::string &name) {
     const std::optional<std::string> path = findFile(folder + "/" + name, textFile);
     const std::optional<std::string> text = path ? readSmallFile(*path, mostText) : std::nullopt;
     if (path && !text) {
-        log("themes: ", name, "/theme.ini is not used: it cannot be read or is too large");
+        log("themes: ", name, "/theme.toml is not used: it cannot be read or is too large");
     }
     auto [theme, problems] = readThemeText(text.value_or(""));
     for (size_t i = 0; i < std::min(problems.size(), mostProblems); i++) {
-        log("themes: ", name, "/theme.ini, ", problems[i]);
+        log("themes: ", name, "/theme.toml, ", problems[i]);
     }
     if (problems.size() > mostProblems) {
-        log("themes: ", name, "/theme.ini has ", problems.size() - mostProblems, " more lines that are not right");
+        log("themes: ", name, "/theme.toml has ", problems.size() - mostProblems, " more lines that are not right");
     }
     copyText(theme.name, name.c_str());
     return theme;
@@ -126,7 +126,7 @@ void readThemes(const std::string &folder, ThemeBox &box) {
         if (!isUsableName(name)) {
             log("themes: a folder is not used, as its name is too long or has special characters");
         } else if (!findFile(path, textFile) && !findFile(path, headerFile) && !findFile(path, footerFile)) {
-            log("themes: ", name, " has no theme.ini, header.png or footer.png");
+            log("themes: ", name, " has no theme.toml, header.png or footer.png");
         } else if (box.count == ThemeBox::most) {
             log("themes: ", name, " is not used, there is only room for ", int32_t{ThemeBox::most});
         } else {

@@ -14,8 +14,8 @@ struct ThemeText {
 };
 
 /*
- * Reads a theme.ini: `key = value` lines, with the words of the menu as keys. Case, spaces and signs in them do not
- * matter. A line that cannot be used changes nothing, and is one of the problems.
+ * Reads a theme.toml. It knows the part of TOML that a theme needs: `name = value` lines with a text in quotes or a
+ * whole number, and comments. A line that cannot be used changes nothing, and is one of the problems.
  */
 ThemeText readThemeText(std::string_view text);
 

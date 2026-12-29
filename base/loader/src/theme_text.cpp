@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <cctype>
+#include <iterator>
 #include <optional>
+#include <span>
 
+#include "ol/overlay.hpp"
 #include "ol/text.hpp"
 
 namespace ol::loader {
@@ -18,50 +21,67 @@ std::string_view trimmed(std::string_view text) {
                                            : text.substr(start, text.find_last_not_of(blanks) - start + 1);
 }
 
-/* A color starts with # too, so a comment behind a value needs a space before it. */
-std::string_view withoutComment(std::string_view value) {
-    for (size_t i = 1; i < value.size(); i++) {
-        if (value[i] == '#' && blanks.find(value[i - 1]) != std::string_view::npos) {
-            return trimmed(value.substr(0, i));
-        }
-    }
-    return value;
-}
-
-/* Only the letters and digits, in lower case. */
-std::string plain(std::string_view text) {
-    std::string out;
-    for (const char letter : text) {
-        if (std::isalnum(static_cast<uint8_t>(letter)) != 0) {
-            out += static_cast<char>(std::tolower(static_cast<uint8_t>(letter)));
-        }
-    }
-    return out;
-}
-
 /* The place of a name in a list, or nothing. */
-std::optional<int32_t> placeOf(std::string_view text, Names names) {
-    const std::string wanted = plain(text);
-    for (int32_t i = 0; i < names.size(); i++) {
-        if (!wanted.empty() && plain(names[i]) == wanted) {
-            return i;
-        }
-    }
-    return std::nullopt;
+std::optional<int32_t> placeOf(std::string_view name, std::span<const std::string_view> names) {
+    const auto place = std::ranges::find(names, name);
+    return place != names.end() ? std::optional(static_cast<int32_t>(place - names.begin())) : std::nullopt;
 }
 
-/* As #RRGGBB, where the # may be missing. */
-std::optional<uint32_t> colorIn(std::string_view text) {
-    constexpr size_t digits = 6;
-    text.remove_prefix(text.starts_with('#') ? 1 : 0);
-    if (text.size() != digits ||
-        !std::ranges::all_of(text, [](char digit) { return std::isxdigit(static_cast<uint8_t>(digit)) != 0; })) {
+/* The names in the file are not those in the menu, which may change. */
+constexpr std::string_view partNames[] = {
+    "title_bar_left",
+    "title_bar_right",
+    "selected_row_left",
+    "selected_row_right",
+    "controls_left",
+    "controls_right",
+    "background",
+    "titles",
+    "headings",
+    "options",
+    "values",
+    "icons",
+};
+static_assert(std::size(partNames) == coloredPartCount, "every part needs a name");
+
+constexpr std::string_view fonts[] = {
+    "condensed", "regular", "bold", "sans", "sans_bold", "book", "machine", "headline", "handwriting",
+};
+static_assert(std::size(fonts) == static_cast<size_t>(TextFont::Handwriting) + 1, "every font needs a name");
+
+struct Value {
+    std::string_view text; /* without its quotes */
+    bool hasQuotes;
+};
+
+/* Nothing when it is neither a text in quotes nor anything else before a comment. */
+std::optional<Value> valueIn(std::string_view text) {
+    if (!text.starts_with('"') && !text.starts_with('\'')) {
+        const std::string_view plain = trimmed(text.substr(0, text.find('#')));
+        return plain.empty() ? std::nullopt : std::optional(Value{.text = plain, .hasQuotes = false});
+    }
+    const size_t end = text.find(text.front(), 1);
+    if (end == std::string_view::npos) {
         return std::nullopt;
     }
-    return static_cast<uint32_t>(std::stoul(std::string(text), nullptr, 16));
+    const std::string_view rest = trimmed(text.substr(end + 1));
+    return rest.empty() || rest.starts_with('#')
+               ? std::optional(Value{.text = text.substr(1, end - 1), .hasQuotes = true})
+               : std::nullopt;
 }
 
-/* What a line of the file can say. */
+/* As #RRGGBB. */
+std::optional<uint32_t> colorIn(std::string_view text) {
+    constexpr size_t length = 7;
+    if (text.size() != length || !text.starts_with('#') || !std::ranges::all_of(text.substr(1), [](char digit) {
+            return std::isxdigit(static_cast<uint8_t>(digit)) != 0;
+        })) {
+        return std::nullopt;
+    }
+    return static_cast<uint32_t>(std::stoul(std::string(text.substr(1)), nullptr, 16));
+}
+
+/* What else a line of the file can say. */
 struct Key {
     enum class Kind : uint8_t { Color, Number, Font };
 
@@ -73,45 +93,50 @@ struct Key {
 };
 
 constexpr Key keys[] = {
-    {.name = "Left", .kind = Key::Kind::Color, .color = &OwnTheme::left},
-    {.name = "Right", .kind = Key::Kind::Color, .color = &OwnTheme::right},
-    {.name = "Text", .kind = Key::Kind::Color, .color = &OwnTheme::text},
-    {.name = "Bar opacity", .kind = Key::Kind::Number, .number = &OwnTheme::barOpacity, .range = &layout::barOpacity},
-    {.name = "Background opacity",
+    {.name = "left", .kind = Key::Kind::Color, .color = &OwnTheme::left},
+    {.name = "right", .kind = Key::Kind::Color, .color = &OwnTheme::right},
+    {.name = "text", .kind = Key::Kind::Color, .color = &OwnTheme::text},
+    {.name = "bar_opacity", .kind = Key::Kind::Number, .number = &OwnTheme::barOpacity, .range = &layout::barOpacity},
+    {.name = "background_opacity",
      .kind = Key::Kind::Number,
      .number = &OwnTheme::backgroundOpacity,
      .range = &layout::backgroundOpacity},
-    {.name = "Corner radius", .kind = Key::Kind::Number, .number = &OwnTheme::radius, .range = &layout::radius},
-    {.name = "Title font", .kind = Key::Kind::Font, .number = &OwnTheme::titleFont},
-    {.name = "Option font", .kind = Key::Kind::Font, .number = &OwnTheme::rowFont},
+    {.name = "corner_radius", .kind = Key::Kind::Number, .number = &OwnTheme::radius, .range = &layout::radius},
+    {.name = "title_font", .kind = Key::Kind::Font, .number = &OwnTheme::titleFont},
+    {.name = "option_font", .kind = Key::Kind::Font, .number = &OwnTheme::rowFont},
 };
 
-constexpr const char *noColorProblem = "is not a colour like #E8705A";
+constexpr const char *noQuotesProblem = "needs quotes, such as \"#E8705A\"";
 
 /* Each returns the problem, or nullptr. */
-const char *readColor(std::string_view value, uint32_t &out) {
-    const std::optional<uint32_t> color = colorIn(value);
-    out = color.value_or(out);
-    return color ? nullptr : noColorProblem;
+const char *readColor(const Value &value, uint32_t &out) {
+    const std::optional<uint32_t> color = colorIn(value.text);
+    out = color && value.hasQuotes ? *color : out;
+    if (!value.hasQuotes) {
+        return noQuotesProblem;
+    }
+    return color ? nullptr : "is not a colour like #E8705A";
 }
 
-const char *readNumber(std::string_view value, const IntRange &range, int32_t &out) {
-    const std::string_view digits = trimmed(value.substr(0, value.find('%')));
+const char *readNumber(const Value &value, const IntRange &range, int32_t &out) {
     int64_t number = 0;
-    if (!parseInteger(digits.data(), digits.size(), number)) {
-        return "is not a whole number";
+    if (value.hasQuotes || !parseInteger(value.text.data(), value.text.size(), number)) {
+        return "is not a whole number without quotes";
     }
     out = static_cast<int32_t>(clamp<int64_t>(number, range.min, range.max));
     return out == number ? nullptr : "is too low or too high, so the nearest number is used";
 }
 
-const char *readFont(std::string_view value, int32_t &out) {
-    const std::optional<int32_t> font = placeOf(value, fontNames);
+const char *readFont(const Value &value, int32_t &out) {
+    if (!value.hasQuotes) {
+        return noQuotesProblem;
+    }
+    const std::optional<int32_t> font = placeOf(value.text, fonts);
     out = font.value_or(out);
-    return font ? nullptr : "is not one of the fonts of the menu";
+    return font ? nullptr : "is not one of the fonts";
 }
 
-const char *readValue(const Key &key, std::string_view value, OwnTheme &theme) {
+const char *readValue(const Key &key, const Value &value, OwnTheme &theme) {
     switch (key.kind) {
     case Key::Kind::Color:
         return readColor(value, theme.*key.color);
@@ -123,20 +148,36 @@ const char *readValue(const Key &key, std::string_view value, OwnTheme &theme) {
     return nullptr;
 }
 
-const char *readLine(std::string_view name, std::string_view value, OwnTheme &theme) {
-    if (const std::optional<int32_t> part = placeOf(name, coloredPartNames)) {
-        return readColor(value, theme.colors[*part]);
-    }
-    const auto *const key =
-        std::ranges::find_if(keys, [name](const Key &each) { return plain(each.name) == plain(name); });
-    return key != std::end(keys) ? readValue(*key, value, theme) : "is not known";
-}
-
 /* As much of it as a line of the log should have. */
 std::string quoted(std::string_view text) {
     char part[40];
     copyText(part, sizeof part, text.data(), text.size());
     return '"' + std::string(part) + '"';
+}
+
+/* Returns the problem, or nothing. */
+std::string readLine(std::string_view line, OwnTheme &theme, std::vector<std::string_view> &known) {
+    const size_t sign = line.find('=');
+    if (sign == std::string_view::npos) {
+        return quoted(line) + " is not like \"name = value\"";
+    }
+    const std::string_view name = trimmed(line.substr(0, sign));
+    const std::string_view text = trimmed(line.substr(sign + 1));
+    const std::optional<int32_t> part = placeOf(name, partNames);
+    const auto *const key = std::ranges::find(keys, name, &Key::name);
+    if (!part && key == std::end(keys)) {
+        return quoted(name) + " is not known";
+    }
+    if (std::ranges::find(known, name) != known.end()) {
+        return quoted(name) + " is there already";
+    }
+    known.push_back(name);
+    const std::optional<Value> value = valueIn(text);
+    if (!value) {
+        return quoted(text) + ' ' + noQuotesProblem;
+    }
+    const char *const problem = part ? readColor(*value, theme.colors[*part]) : readValue(*key, *value, theme);
+    return problem ? quoted(value->text) + ' ' + problem : std::string();
 }
 
 } // namespace
@@ -158,6 +199,7 @@ ThemeText readThemeText(std::string_view text) {
     };
     std::ranges::fill(out.theme.colors, noColor);
     text.remove_prefix(text.starts_with(mark) ? mark.size() : 0);
+    std::vector<std::string_view> known;
     for (int32_t number = 1; !text.empty(); number++) {
         const size_t end = std::min(text.find('\n'), text.size());
         const std::string_view line = trimmed(text.substr(0, end));
@@ -165,17 +207,8 @@ ThemeText readThemeText(std::string_view text) {
         if (line.empty() || line.starts_with('#')) {
             continue;
         }
-        const std::string start = "line " + std::to_string(number) + ": ";
-        const size_t sign = line.find('=');
-        if (sign == std::string_view::npos) {
-            out.problems.push_back(start + quoted(line) + " is not like \"key = value\"");
-            continue;
-        }
-        const std::string_view name = trimmed(line.substr(0, sign));
-        const std::string_view value = withoutComment(trimmed(line.substr(sign + 1)));
-        if (const char *const problem = readLine(name, value, out.theme)) {
-            const bool isOfName = std::string_view(problem) == "is not known";
-            out.problems.push_back(start + quoted(isOfName ? name : value) + ' ' + problem);
+        if (const std::string problem = readLine(line, out.theme, known); !problem.empty()) {
+            out.problems.push_back("line " + std::to_string(number) + ": " + problem);
         }
     }
     return out;

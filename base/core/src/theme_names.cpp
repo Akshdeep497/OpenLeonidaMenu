@@ -1,8 +1,6 @@
 #include "ol/overlay.hpp"
 #include "ol/theme.hpp"
 
-/* The loader has these too, for the themes of the player. */
-
 namespace ol {
 
 const char *const coloredPartNames[] = {
