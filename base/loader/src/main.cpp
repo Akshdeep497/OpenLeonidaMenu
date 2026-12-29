@@ -150,6 +150,8 @@ const char *explain(LoaderLock::Turn turn) {
         return "The menu in the game cannot be replaced now. Go back to the game, then send the menu again.";
     case Turn::CodeChanged:
         return "Another tool stands in the way of replacing the menu. Restart the game, then send the menu again.";
+    case Turn::Overtaken:
+        return "A newer one waits.";
     case Turn::Starting:
     case Turn::Free:
     case Turn::MadeRoom:
@@ -159,13 +161,15 @@ const char *explain(LoaderLock::Turn turn) {
 }
 
 /* Until story mode is up, also when the game closes on the way there and starts again. */
-std::optional<Game> waitForStory() {
-    while (std::optional<Game> game = waitForGame()) {
-        switch (waitForStoryMode(*game)) {
+std::optional<Game> waitForStory(const LoaderLock &lock) {
+    while (std::optional<Game> game = waitForGame(lock)) {
+        switch (waitForStoryMode(*game, lock)) {
         case StoryWait::Ready:
             return game;
         case StoryWait::GameClosed:
             break;
+        case StoryWait::Replaced:
+            return std::nullopt;
         case StoryWait::TimedOut:
             notify("Story mode did not start. Send the menu again.");
             return std::nullopt;
@@ -269,14 +273,16 @@ int main() {
         Hex{kernel_get_fw_version()});
     if (!isMyTurn) {
         log("another loader is already running; exiting: ", explain(turn));
-        notify(explain(turn));
+        if (turn != Turn::Overtaken) {
+            notify(explain(turn));
+        }
         return 0;
     }
     if (turn == Turn::MadeRoom) {
         log("lock: the loader before this one made room");
     }
 
-    std::optional<Game> game = waitForStory();
+    std::optional<Game> game = waitForStory(lock);
     if (!game) {
         return 0;
     }

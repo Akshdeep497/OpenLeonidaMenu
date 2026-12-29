@@ -65,7 +65,7 @@ class Reload {
     Reload &operator=(const Reload &) = delete;
 
     void sendAnother() {
-        newcomer_ = std::thread([this] { turn_ = LoaderLock(path_.c_str()).waitForTurn(); });
+        newcomer_ = std::thread([this] { turn_ = LoaderLock(path_.c_str()).waitForTurn({.standstill = 0ms}); });
         while (!lock_->isAsked()) {
             std::this_thread::sleep_for(1ms);
         }

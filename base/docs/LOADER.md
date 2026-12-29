@@ -89,15 +89,18 @@ it could not read it. Run `make clean` again before a normal build.
 ## Sending another build
 
 Send the payload again while the game runs, and the new build takes the place of the old one. There is no need to restart
-the game. The player has to be in the game: a pause menu, a loading screen or a cutscene stops it. The settings stay,
-also those of options that were on.
+the game. In a pause menu, a loading screen or a cutscene, the new build waits, and takes over once the game goes on. The
+settings stay, also those of options that were on.
+
+A loader that still waits for the game to start just ends when a newer one comes, so the build that was sent last is the
+one that loads.
 
 The old loader does the work, as only it knows what the game had in place of its hooks. The new one asks it through the
 lock file, `/data/<id>/loader.lock`, and waits.
 
 | Step | File | |
 |---|---|---|
-| Ask | `loader_lock.cpp` | The new loader writes a number into the file. It gives up after 15 seconds. |
+| Ask | `loader_lock.cpp` | The new loader writes a number into the file. When the old menu cannot leave yet, it asks again, for 10 minutes. It gives up after 15 seconds without any answer, and at once when a newer loader waits. |
 | Pass it on | `handover.cpp` | The old loader asks its core through the `LeaveBox` in the shared block. Without an answer within 5 seconds, it takes that back and refuses, and the old menu goes on as before. |
 | Let go | `leaving.cpp` | The core closes the menu and saves the settings. The features [stop](api/features.md#making-room-for-another-build) and undo what they did, for 900 frames at most. Then the menu goes out of the HUD, and the core does nothing any more. |
 | Take out the hooks | `hooks.cpp`, `code_hooks.cpp` | The game gets back what it had. |
@@ -197,6 +200,6 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `does not let its code at … be changed` | only the option that needs this hook does not work |
 | `script: the game does not let the menu take part in one` | new objects and models may not work |
 | `another loader is already running` | the one that is there goes on; the rest of the line says why it was not replaced |
-| `the core did not answer, the menu stays` | the game was paused, loading or in a cutscene when another build was sent |
+| `the core does not answer, the menu stays until the game goes on` | the game is paused, loading or in a cutscene, and another build waits |
 | `another tool changed the … hook` | it stays, see [Sending another build](#sending-another-build) |
 | `whose loader is gone` | a loader ended without taking its menu out; restart the game |
