@@ -155,6 +155,14 @@ class Item {
         return item;
     }
 
+    /* For a submenu: a short text beside its arrow, such as what is chosen on its page. `write` is only called for rows
+     * in sight, but in every frame. */
+    [[nodiscard]] constexpr Item shows(WriteText write) const {
+        Item item = *this;
+        item.shown_ = write;
+        return item;
+    }
+
     /* The same item with another label. */
     [[nodiscard]] constexpr Item named(const char *label) const {
         Item item = *this;
@@ -215,6 +223,9 @@ class Item {
     /* What addedAs() got, or nullptr. */
     [[nodiscard]] constexpr WriteText addedItem() const { return addedAs_; }
 
+    /* What shows() got, or nullptr. */
+    [[nodiscard]] constexpr WriteText shownText() const { return shown_; }
+
     [[nodiscard]] constexpr ItemKind kind() const { return kind_; }
     [[nodiscard]] constexpr bool showsPosition() const { return showsPosition_; }
 
@@ -259,6 +270,7 @@ class Item {
     const char *id_ = nullptr;
     const char *searchWords_ = nullptr;
     WriteText addedAs_ = nullptr;
+    WriteText shown_ = nullptr;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     uint32_t color_ = noColor;

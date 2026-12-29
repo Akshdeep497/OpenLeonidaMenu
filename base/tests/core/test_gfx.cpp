@@ -353,6 +353,23 @@ TEST(aChoiceBetweenNumbersShowsOnlyItsName) {
     CHECK(!shows(">x2   2</font>"));
 }
 
+TEST(aSubmenuCanShowWhatIsChosenOnItsPage) {
+    static constexpr Page inner = {.title = "Inner"};
+    static constexpr Item items[] = {
+        Submenu("Model", inner).shows([](TextWriter &out) { out.append("Fox"); }),
+        Submenu("Plain", inner),
+    };
+    static constexpr Page page = {.title = "Guards", .items = items};
+    test::startWithoutHud();
+    show(page);
+    CHECK_EQUAL(shownRow(0).control, Control::Submenu);
+    CHECK_EQUAL(std::string(shownRow(0).value), "Fox");
+    CHECK_EQUAL(std::string(shownRow(1).value), "");
+    FakeMovie hud = makeHud();
+    hud.render(ready + 1);
+    CHECK(shows(">Fox</font>"));
+}
+
 TEST(aChoiceShowsItsPositionWhenThereIsRoom) {
     static const char *const names[] = {"Clear", "Rain", nullptr};
     static int32_t choice = 1;

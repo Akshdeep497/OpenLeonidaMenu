@@ -81,6 +81,7 @@ features show up by themselves.
 | Field | Meaning |
 |---|---|
 | `kind` | `section`, `action`, `toggle`, `number`, `choice`, `page` or `info` |
+| `value` | What it is set to, or the text of an `info`. A `page` only has one when its row shows a text, such as what is chosen there |
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
 | `decimals` | How many digits to show after the point |
