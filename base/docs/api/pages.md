@@ -44,6 +44,7 @@ Add to an item what it needs, in any order:
 |---|---|
 | `.icon(icons::car)` | an icon, then optionally another color than its own, and another icon behind it |
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
+| `.color(0xE8705A)` | a small sample of that color on the row, or of what a function returns: see below |
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
@@ -56,6 +57,25 @@ switched off. It has room for two lines, about 90 characters, and gets smaller w
 when there is no room below, and is left out when there is none at all. The user can switch it off with
 `config.theme.showsExplanations`. An `Item` has the pointer in any case, so only the text itself takes memory. The text
 has to stay in memory, like the label.
+
+A sample is for a row that stands for a color, so that the player sees it before choosing. When it depends on the value,
+give `color` a function, which returns `noColor` where there is no single honest one:
+
+```cpp
+constexpr const char *smokeNames[] = {"Natural", "Red", "Blue", nullptr};
+constexpr uint32_t smokeColors[] = {noColor, 0xE02020, 0x2040E0};
+int32_t smoke;
+
+uint32_t smokeColor(const Item &item) {
+    return smokeColors[*item.choice().index];
+}
+
+const Item smokeItems[] = {Choice("Smoke", smoke, smokeNames).color(smokeColor)};
+```
+
+The function is only called for rows in sight, but in every frame. The sample is at the right end, or beside the control,
+so it leaves the icon alone. `rgb(red, green, blue)` makes a color from numbers up to 255, and `rgbOf` from parts up to 1.
+`colorOf(part)` is the game's own color of a part of a [vehicle](vehicle.md#parts) or a [gun](inventory.md).
 
 The names in `icons` say what they show. The game has many more for its map, which work by their name:
 `icons::named("blip_store_tattoo")`.

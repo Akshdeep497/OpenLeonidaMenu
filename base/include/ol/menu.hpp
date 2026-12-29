@@ -69,6 +69,7 @@ enum class ItemKind : uint8_t { Section, Action, Toggle, Number, Decimal, Choice
 class Item {
   public:
     using WriteText = void (*)(TextWriter &out);
+    using ReadColor = uint32_t (*)(const Item &item);
 
     struct NumberValue {
         int32_t *value;
@@ -103,6 +104,24 @@ class Item {
         if (kind_ == ItemKind::Choice) {
             item.choice_.icons = list;
         }
+        return item;
+    }
+
+    /* Shows a sample of a color on the row, 0xRRGGBB. */
+    [[nodiscard]] constexpr Item color(uint32_t sample) const {
+        Item item = *this;
+        item.color_ = sample;
+        item.readColor_ = nullptr;
+        return item;
+    }
+
+    /* The same for a color that depends on the value or the context. The function returns noColor for no sample. It is
+     * only asked for rows in sight, but in every frame. */
+    template <typename Function>
+        requires requires(Function function) { static_cast<ReadColor>(function); }
+    [[nodiscard]] constexpr Item color(Function function) const {
+        Item item = *this;
+        item.readColor_ = function;
         return item;
     }
 
@@ -204,6 +223,9 @@ class Item {
     /* The icon for the current value. */
     [[nodiscard]] Icon currentIcon() const;
 
+    /* The color of its sample, or noColor. */
+    [[nodiscard]] uint32_t currentColor() const { return readColor_ ? readColor_(*this) : color_; }
+
     /* False for one that the running game version has no offsets for. */
     [[nodiscard]] bool isAvailable() const { return areKnown(needs_); }
 
@@ -236,6 +258,8 @@ class Item {
     WriteText addedAs_ = nullptr;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
+    uint32_t color_ = noColor;
+    ReadColor readColor_ = nullptr;
     Icon icon_;
     ItemFunction onChange_;
     ItemFunction onConfirm_;

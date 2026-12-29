@@ -84,6 +84,7 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     row.selected = selected;
     row.section = item.kind() == ItemKind::Section;
     row.disabled = !item.isAvailable();
+    row.sample = row.disabled ? noColor : item.currentColor();
     if (!row.disabled) {
         fillControl(row, item);
         const Setting *const setting = settingFor(item);

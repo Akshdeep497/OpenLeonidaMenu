@@ -171,4 +171,8 @@ List<VehiclePart> partsIn(List<const PartSlot> slots, List<VehiclePart> room);
  * it, like any gameText. */
 const char *nameOf(const VehiclePart &part);
 
+/* The color that the game shows for it in a shop, or noColor: only paints, tints, lights and the like have one, and
+ * patterns do not. */
+uint32_t colorOf(const VehiclePart &part);
+
 } // namespace ol

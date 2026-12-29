@@ -218,6 +218,9 @@ uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const c
         fakeGfx.buttonIcons.push_back(static_cast<int32_t>(readData<double>(args)));
     }
     fakeGfx.gradients += name == "beginGradientFill" ? 1 : 0;
+    if (name == "beginFill") {
+        fakeGfx.fills.push_back(static_cast<uint32_t>(readData<double>(args)));
+    }
     fakeGfx.lastContext = context;
     return success;
 }
@@ -267,6 +270,7 @@ void FakeMovie::render(int32_t times) {
     for (int32_t i = 0; i < times; i++) {
         fakeGfx.text.clear();
         fakeGfx.gradients = 0;
+        fakeGfx.fills.clear();
         ol_core_render(holder_);
     }
     fakeGfx.movedValues = countMovedValues();

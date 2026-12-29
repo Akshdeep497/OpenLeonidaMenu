@@ -182,6 +182,11 @@ void writeRow(JsonWriter &json, const Page &page, const Item &item, const char *
         json.field("picture", static_cast<const char *>(name));
     }
     if (item.isAvailable()) {
+        if (const uint32_t color = item.currentColor(); color != noColor) {
+            char text[8];
+            TextWriter(text).append(HexColor{color});
+            json.field("color", static_cast<const char *>(text));
+        }
         writeValue(json, item);
         writeLimits(json, item);
     } else {

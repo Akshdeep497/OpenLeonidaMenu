@@ -89,6 +89,22 @@ float RowPainter::drawChangedDot(int32_t row, float labelEnd) const {
     return dot.right();
 }
 
+void RowPainter::drawSample(int32_t row, float distance, uint32_t color) const {
+    constexpr uint32_t edgeColor = 0xC8C8C8; /* light, as black has to be seen on the dark panel */
+    const float edge = panel_.scale * 1.6F;
+    const float width = panel_.scale * sampleWidth;
+    const float height = panel_.content * 23.9F;
+    const float radius = panel_.content * 5.0F;
+    const Box box = {
+        .x = rightEdge(distance) - width,
+        .y = middleOf(row) - (height * 0.5F),
+        .width = width,
+        .height = height,
+    };
+    shape_.drawRound(box.grown(edge), radius + edge, edgeColor);
+    shape_.drawRound(box, radius, color);
+}
+
 void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {
     constexpr float longest = 235.0F;
     constexpr float shortest = 100.0F;

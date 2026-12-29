@@ -164,6 +164,13 @@ TEST(namesThePicturesOfARow) {
     CHECK(!page.has(R"("label":"No car","picture")"));
 }
 
+TEST(tellsTheColorOfARow) {
+    test::start();
+    const Answer page = ask(request(ApiBox::Call::Page, "pictures"));
+    CHECK(page.has(R"("label":"Car A","picture":"0xa1","color":"#1A2B3C")"));
+    CHECK(!page.has(R"("label":"No car","color")"));
+}
+
 TEST(sendsAPictureOnceItIsLoaded) {
     constexpr uint64_t name = 0xA1;
     static const std::vector<uint8_t> data(0x1000, 7);

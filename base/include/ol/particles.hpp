@@ -22,6 +22,9 @@ struct ParticlePlacing {
 /* For a choice: "Natural" first, "Rainbow" last. */
 extern const char *const particleColors[];
 
+/* The color with this place in the list, or noColor for the first and the last one. */
+uint32_t particleColorAt(int32_t place);
+
 /* Loads the file. Returns false until it is there. */
 bool loadParticles(uint32_t file);
 

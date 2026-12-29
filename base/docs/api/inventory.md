@@ -72,6 +72,9 @@ void addCamo() {
 A gun does not show its new parts until they are in use. They arrive some frames after `fit`, so call `useParts()` in
 the frames that follow, until it returns true.
 
+`nameOf(part)` is its name, and `colorOf(part)` the color that the game's own shops show for a finish, the metal, the
+polymer or the wood. It is `noColor` for other parts, and for a camo or a finish with two colors.
+
 ## Special weapons
 
 A `WeaponVariant` is a weapon with a fixed look, such as the gun of a character. `weaponVariants(room)` gives all of

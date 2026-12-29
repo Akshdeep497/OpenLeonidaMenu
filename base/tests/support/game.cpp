@@ -32,18 +32,21 @@ void showHelpBox(uintptr_t manager, const char *text) {
     }
 }
 
-/* Whether the cursor is on the row with this label. */
-bool isSelected(const char *label) {
+/* The row under the cursor, or nullptr. */
+const ViewRow *selectedRow() {
     static View view;
     if (!copyView(view) || !view.menuOpen) {
-        return false;
+        return nullptr;
     }
-    for (int32_t i = 0; i < view.rowCount; i++) {
-        if (view.rows[i].selected) {
-            return std::strcmp(view.rows[i].label, label) == 0;
-        }
-    }
-    return false;
+    const ViewRow *const begin = view.rows;
+    const ViewRow *const end = begin + view.rowCount;
+    const ViewRow *const row = std::find_if(begin, end, [](const ViewRow &each) { return each.selected; });
+    return row != end ? row : nullptr;
+}
+
+bool isSelected(const char *label) {
+    const ViewRow *const row = selectedRow();
+    return row && std::strcmp(row->label, label) == 0;
 }
 
 void putOffsets() {
@@ -180,6 +183,11 @@ bool select(const char *label) {
         press(buttons::padDown);
     }
     return false;
+}
+
+uint32_t selectedSample() {
+    const ViewRow *const row = selectedRow();
+    return row ? row->sample : noColor;
 }
 
 bool choose(const char *label) {

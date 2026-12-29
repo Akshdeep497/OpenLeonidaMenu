@@ -55,6 +55,10 @@ void addSpoiler() {
 `nameOf(part)` is its name in the player's language, or `nullptr` for the many parts without one. `part.id` is a number
 that you can save in the settings, and `partOf(id)` gives the part again.
 
+`colorOf(part)` is the color that the game's own shops show for a paint, a tint, a neon light and the like. It does not
+depend on the language, and is `noColor` for all other parts and for those without a single color, such as a pattern.
+Glass is shown as if it lay on white.
+
 ## Names and pictures
 
 `vehicle_list.hpp` has what a menu shows about each vehicle.

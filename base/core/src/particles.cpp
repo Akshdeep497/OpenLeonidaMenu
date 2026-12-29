@@ -58,6 +58,14 @@ void paint(int32_t number, int32_t color) {
 
 } // namespace
 
+uint32_t particleColorAt(int32_t place) {
+    if (place <= 0 || place >= rainbow) {
+        return noColor;
+    }
+    const auto &[red, green, blue] = shades[place - 1];
+    return rgbOf(red, green, blue);
+}
+
 bool loadParticles(uint32_t file) {
     if (ask(natives::particlesLoaded, file)) {
         return true;

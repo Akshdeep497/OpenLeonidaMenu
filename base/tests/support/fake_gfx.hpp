@@ -66,12 +66,13 @@ struct FakeGfxState {
     int32_t unloads = 0;
     int32_t loaderResizes = 0;
     int32_t unreleasedTexts = 0;
-    int32_t movedValues = 0;  /* objects whose storage was reused while the engine still links to it */
-    int32_t keptValues = 0;   /* objects that the core holds after the last render */
-    double imageWidth = 64.0; /* what every image reports; 0 while loading */
-    double textWidth = 100.0; /* and every text, unless letterWidth is set */
-    double letterWidth = 0.0; /* of one letter in every text */
-    int32_t gradients = 0;    /* shapes filled with one by the last render */
+    int32_t movedValues = 0;     /* objects whose storage was reused while the engine still links to it */
+    int32_t keptValues = 0;      /* objects that the core holds after the last render */
+    double imageWidth = 64.0;    /* what every image reports; 0 while loading */
+    double textWidth = 100.0;    /* and every text, unless letterWidth is set */
+    double letterWidth = 0.0;    /* of one letter in every text */
+    int32_t gradients = 0;       /* shapes filled with one by the last render */
+    std::vector<uint32_t> fills; /* the colors of the shapes in the last render */
     bool hasButtonIcons = true;
     std::vector<int32_t> buttonIcons; /* each time one gets a picture */
     double tint[3] = {};              /* the last color something was multiplied with */

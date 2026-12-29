@@ -20,6 +20,7 @@ struct ViewRow {
     char label[64];
     char value[80];
     Icon icon;
+    uint32_t sample = noColor; /* the color that it stands for */
     bool selected = false;
     bool section = false;
     bool disabled = false;

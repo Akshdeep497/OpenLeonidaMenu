@@ -48,6 +48,9 @@ bool select(const char *label);
 /* Moves to the row and presses Cross. */
 bool choose(const char *label);
 
+/* The color that the selected row shows a sample of, or noColor. */
+uint32_t selectedSample();
+
 /* Whether the last frame had this text. */
 bool shows(const char *text);
 

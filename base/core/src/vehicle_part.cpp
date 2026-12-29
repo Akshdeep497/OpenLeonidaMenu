@@ -4,6 +4,7 @@
 #include "core/item_text.hpp"
 #include "core/objects.hpp"
 #include "core/part_names.hpp"
+#include "core/swatch.hpp"
 #include "ol/game_text.hpp"
 #include "ol/memory.hpp"
 #include "ol/vehicle.hpp"
@@ -16,10 +17,14 @@ struct PartData {
     uint8_t unknown1[0xc];
     PartSlot slot;
     uint32_t item;
-    uint8_t unknown2[0x2c];
+    uint8_t unknown2[0x1c];
+    uint32_t changeCount;
+    uint32_t unknown3;
+    uintptr_t changes; /* ids of what it does to a vehicle */
     uint64_t kinds;
 };
 
+static_assert(offsetof(PartData, changeCount) == 0x30, "the data of parts must match the game");
 static_assert(offsetof(PartData, kinds) == 0x40, "the data of parts must match the game");
 
 /* A ready-made look of a vehicle. The model comes after what all assets have. */
@@ -64,6 +69,12 @@ VehiclePart read(uintptr_t address) {
     }
     const auto data = memory::read<PartData>(asset.data);
     return {.id = asset.id, .slot = data.slot, .item = data.item, .kinds = data.kinds};
+}
+
+uint32_t glassColorOf(const VehiclePart &part) {
+    const uintptr_t asset = AssetTable(addresses::vehicleParts).find(part.id);
+    const uintptr_t data = asset ? memory::readPointer(asset + offsetof(Asset, data)) : 0;
+    return data ? lightTintOf(data + offsetof(PartData, changeCount), data + offsetof(PartData, changes)) : noColor;
 }
 
 /* The assets of the parts that a vehicle wears. */
@@ -124,6 +135,30 @@ const char *nameOf(const VehiclePart &part) {
     const uint32_t key = part.item != 0 ? itemTextKey(part.item, ItemText::Name) : 0;
     const char *name = gameText(key);
     return name ? name : englishPartName(key);
+}
+
+uint32_t colorOf(const VehiclePart &part) {
+    switch (part.slot) {
+    case PartSlot::Respray:
+    case PartSlot::BodyTrim:
+    case PartSlot::MirrorFinish:
+    case PartSlot::ExhaustFinish:
+    case PartSlot::RimColour:
+    case PartSlot::CaliperColour:
+    case PartSlot::Headlights:
+    case PartSlot::FrontNeonColour:
+    case PartSlot::SideNeonColour:
+    case PartSlot::RearNeonColour:
+        return swatchOf(part.item);
+    case PartSlot::WindowTint:
+    case PartSlot::WindowShade:
+        return swatchOf(part.item, Surface::Glass);
+    case PartSlot::HeadlightTint:
+    case PartSlot::TailLightTint:
+        return glassColorOf(part);
+    default:
+        return noColor;
+    }
 }
 
 VehiclePart Vehicle::partIn(PartSlot slot) const {

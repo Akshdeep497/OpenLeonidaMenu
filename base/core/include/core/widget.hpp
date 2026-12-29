@@ -11,6 +11,7 @@ class RowPainter {
     /* Distances from the panel's right edge, in stage units at a scale of 100%. */
     static constexpr float choiceTextEnd = 161.7F;
     static constexpr float sliderTextMiddle = 56.7F;
+    static constexpr float sampleWidth = 27.0F;
 
     struct Colors {
         uint32_t accent;
@@ -29,6 +30,9 @@ class RowPainter {
 
     /* A dot after the label. Returns where it ends. */
     [[nodiscard]] float drawChangedDot(int32_t row, float labelEnd) const;
+
+    /* A sample of a color. `distance` is where it ends. */
+    void drawSample(int32_t row, float distance, uint32_t color) const;
 
     /* The slider becomes shorter when the label, which ends at labelEnd, needs its place. */
     void drawSlider(int32_t row, float labelEnd, float fill) const;

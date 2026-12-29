@@ -3,6 +3,7 @@
 #include "core/item_catalog.hpp"
 #include "core/item_text.hpp"
 #include "core/request.hpp"
+#include "core/swatch.hpp"
 #include "ol/game_text.hpp"
 #include "ol/inventory.hpp"
 #include "ol/memory.hpp"
@@ -332,6 +333,11 @@ const char *nameOf(const WeaponPart &part) {
 
 const char *finishOf(const WeaponPart &part) {
     return gameText(itemTextKey(part.id, ItemText::Finish));
+}
+
+uint32_t colorOf(const WeaponPart &part) {
+    const bool isLook = contains(lookSlots, part.slot);
+    return isLook ? swatchOf(part.id) : noColor;
 }
 
 Gun::operator bool() const {

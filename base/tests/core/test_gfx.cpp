@@ -10,6 +10,7 @@
 #include "ol/gfx.hpp"
 #include "ol/ol.hpp"
 
+#include <algorithm>
 #include <cstring>
 
 using namespace ol;
@@ -409,6 +410,68 @@ TEST(iconsWithoutAColorGetTheOneOfTheTheme) {
     hud.render(ready + 1);
     CHECK_EQUAL(shownRow(0).icon.color, 0x010101U);
     CHECK_EQUAL(shownRow(1).icon.color, 0xff0033U);
+}
+
+TEST(aRowCanShowASampleOfAColor) {
+    static const char *const names[] = {"None", "Red", "Green", nullptr};
+    static constexpr uint32_t colors[] = {noColor, 0xfe0102, 0x03fd04};
+    static int32_t choice;
+    static bool on;
+    static constexpr IntRange range = {.min = 0, .max = 9, .step = 1, .initial = 0};
+    static constexpr Page inner = {.title = "Inner"};
+    static constexpr Item items[] = {
+        Choice("Smoke", choice, names).color([](const Item &item) { return colors[*item.choice().index]; }),
+        Action("Black", [] {}).color(0x000000),
+        Number("Shade", choice, range).color(0x112233),
+        Submenu("Inner", inner).color(0x112234),
+        Toggle("Light", on).color(0x112235),
+        Action("Missing", [] {}).color(0x112236).needs(needs<addresses::warp>),
+        Info("Plain", nullptr),
+    };
+    static constexpr Page page = {.title = "Colors", .items = items};
+    const auto draws = [](uint32_t color) { return std::ranges::count(fakeGfx.fills, color); };
+    test::startWithoutHud();
+    test::remove(addresses::warp);
+    choice = 0;
+    show(page);
+    CHECK_EQUAL(shownRow(0).sample, noColor);
+    CHECK_EQUAL(shownRow(1).sample, 0U);
+    CHECK_EQUAL(shownRow(5).sample, noColor);
+    CHECK_EQUAL(shownRow(6).sample, noColor);
+
+    choice = 1;
+    show(page);
+    CHECK_EQUAL(shownRow(0).sample, 0xfe0102U);
+    FakeMovie hud = makeHud();
+    hud.render(ready + 1);
+    for (const uint32_t color : {0xfe0102U, 0x112233U, 0x112234U, 0x112235U}) {
+        CHECK_EQUAL(draws(color), 1);
+    }
+    CHECK_EQUAL(draws(0x112236), 0);
+
+    choice = 2;
+    config.theme.showsIcons = false;
+    show(page);
+    hud.render(1);
+    CHECK_EQUAL(draws(0xfe0102), 0);
+    CHECK_EQUAL(draws(0x03fd04), 1);
+}
+
+TEST(onlyRowsInSightAreAskedForTheirColor) {
+    static int32_t asked;
+    static constexpr auto ask = [](const Item & /*item*/) {
+        asked++;
+        return noColor;
+    };
+    static constexpr Item items[] = {
+        Info("A", nullptr).color(ask), Info("B", nullptr).color(ask), Info("C", nullptr).color(ask),
+        Info("D", nullptr).color(ask), Info("E", nullptr).color(ask),
+    };
+    static constexpr Page page = {.title = "Letters", .items = items};
+    test::startWithoutHud();
+    asked = 0;
+    show(page, 2);
+    CHECK_EQUAL(asked, 2);
 }
 
 /* --- Images ---------------------------------------------------------------------------------- */

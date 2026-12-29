@@ -80,6 +80,18 @@ struct FloatRange {
 /* Colors are 0xRRGGBB. This is in their place where there is none. */
 inline constexpr uint32_t noColor = UINT32_MAX;
 
+/* A color from its parts, each from 0 to 255. */
+constexpr uint32_t rgb(uint32_t red, uint32_t green, uint32_t blue) {
+    return (red << 16U) | (green << 8U) | blue;
+}
+
+/* The same with parts from 0 to 1, as effects of the game have them. */
+constexpr uint32_t rgbOf(float red, float green, float blue) {
+    constexpr float most = 255.0F;
+    return rgb(static_cast<uint32_t>(red * most), static_cast<uint32_t>(green * most),
+               static_cast<uint32_t>(blue * most));
+}
+
 /* The number of elements in an array. */
 template <typename T, size_t size> constexpr int32_t count(const T (& /*array*/)[size]) {
     return static_cast<int32_t>(size);

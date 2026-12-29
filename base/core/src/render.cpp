@@ -196,6 +196,23 @@ void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow 
     value.setVisible(fits());
 }
 
+/* How far from the right edge the sample of a color ends, which leaves room for the control. */
+constexpr float sampleEndBeside(Control control) {
+    switch (control) {
+    case Control::Submenu:
+        return 48.0F;
+    case Control::Switch:
+        return 78.0F;
+    case Control::Slider:
+        return 95.0F; /* between the slider and its number */
+    case Control::Choice:
+        return 125.2F; /* between the name and the arrows */
+    case Control::None:
+        break;
+    }
+    return paddingRight;
+}
+
 /* The value and the control. `labelEnd` is where the label ends. */
 void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row,
                              float labelEnd) const {
@@ -211,6 +228,11 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
     Box box = textLine(panel.row(index), size);
     const float right = box.right();
     box.width -= panel.scale * paddingRight;
+    if (row.sample != noColor) {
+        constexpr float gap = 14.0F;
+        painter.drawSample(index, sampleEndBeside(row.control), row.sample);
+        box.width -= row.control == Control::None ? panel.scale * (RowPainter::sampleWidth + gap) : 0.0F;
+    }
     switch (row.control) {
     case Control::Submenu:
         painter.drawSubmenuArrow(index);

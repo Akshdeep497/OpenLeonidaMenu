@@ -85,6 +85,7 @@ features show up by themselves.
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
 | `decimals` | How many digits to show after the point |
 | `picture` | The name of its picture, such as `"0x1b9c4d02"`. Only on rows that have one |
+| `color` | The color that the row stands for now, such as `"#1E5BFF"`. Only on rows that have one |
 | `press` | `true` on a number or choice where Cross does something of its own |
 | `changes` | `true` for a page that is filled when it opens, such as people nearby. Do not keep its rows |
 
