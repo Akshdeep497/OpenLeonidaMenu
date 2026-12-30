@@ -338,6 +338,40 @@ TEST(stripsEveryGarmentSlot) {
     CHECK(clothes().strip());
     test::frame();
     CHECK(wardrobe.worn() == Ids({5}));
+    /* Already naked: strip does nothing. */
+    CHECK(!clothes().strip());
+    CHECK_EQUAL(wardrobe.drafts, 0);
+}
+
+TEST(underwearDoesNotCountAsTrousersOrTakeOffADress) {
+    constexpr uint32_t boxers = 85;
+    constexpr uint32_t briefs = 86;
+    test::start();
+    Town town;
+    town.wardrobe.sell(boxers, ClothesSlot::Underwear, FakeWardrobe::men);
+    town.wardrobe.sell(briefs, ClothesSlot::Undies, FakeWardrobe::women);
+
+    /* With keepDressed on, taking off trousers does not leave someone in underwear. */
+    town.wardrobe.wear({Nose, Tee, Chinos, boxers});
+    CHECK(clothes().takeOff(ClothesSlot::Trousers));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Nose, boxers}));
+
+    /* With keepDressed off, trousers come off and underwear stays. */
+    CHECK(clothes().takeOff(ClothesSlot::Trousers, false));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Nose, boxers}));
+
+    /* Putting on underwear or undies does not take off a dress. */
+    town.wardrobe.wear({Nose, Gown});
+    CHECK(clothes().putOn({.id = briefs, .slot = ClothesSlot::Undies}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Gown, Nose, briefs}));
+
+    town.wardrobe.wear({Nose, Gown});
+    CHECK(clothes().putOn({.id = boxers, .slot = ClothesSlot::Underwear}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Gown, Nose, boxers}));
 }
 
 TEST(putsSomethingUnderAJacket) {

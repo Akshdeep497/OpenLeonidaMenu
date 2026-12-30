@@ -254,13 +254,15 @@ class Clothes {
     [[nodiscard]] bool isCoveredBy(const ClothesPiece &piece) const;
 
     /* Takes off what is in some slots and puts on some pieces, which also replace what is in their slots. The pieces of
-     * one change stay together, such as a shirt and a jacket. Whoever is dressed gets some clothes instead of being
-     * left without. This takes some frames. For a piece that the game refuses, the old one stays on. Returns false when
-     * nothing is left, or when the last change is still on its way. */
-    bool change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const;
+     * one change stay together, such as a shirt and a jacket. With `keepDressed`, whoever is dressed gets some clothes
+     * instead of being left without. This takes some frames. For a piece that the game refuses, the old one stays on.
+     * Returns false when nothing is left, or when the last change is still on its way. */
+    bool change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff, bool keepDressed = true) const;
 
-    bool putOn(const ClothesPiece &piece) const { return change({&piece, 1}, {}); }
-    bool takeOff(ClothesSlot slot) const { return change({}, {&slot, 1}); }
+    bool putOn(const ClothesPiece &piece, bool keepDressed = true) const {
+        return change({&piece, 1}, {}, keepDressed);
+    }
+    bool takeOff(ClothesSlot slot, bool keepDressed = true) const { return change({}, {&slot, 1}, keepDressed); }
 
     /* Takes off all clothes and accessories, without putting anything back on. */
     bool strip() const;

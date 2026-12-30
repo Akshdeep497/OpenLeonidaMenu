@@ -944,8 +944,8 @@ bool Clothes::isCoveredBy(const ClothesPiece &piece) const {
     return layer == Layer::Over || !isWayTagged(piece.id, style, isOpenTag);
 }
 
-bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {
-    return tailor.start(wearer_, putOn, takeOff);
+bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff, bool keepDressed) const {
+    return tailor.start(wearer_, putOn, takeOff, keepDressed);
 }
 
 bool Clothes::strip() const {
@@ -956,6 +956,9 @@ bool Clothes::strip() const {
         if (count < mostClothesOnPerson) {
             slots[count++] = piece.slot;
         }
+    }
+    if (count == 0) {
+        return false;
     }
     return tailor.start(wearer_, {}, {slots, count}, false);
 }
