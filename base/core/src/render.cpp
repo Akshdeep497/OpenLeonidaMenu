@@ -513,7 +513,7 @@ class MenuObjects {
 
     gfx::Object root_;
     gfx::Object menu_;
-    gfx::Shape shadowShape_;
+    gfx::Shape backShape_;
     gfx::MaskedLayer blurLayer_; /* the blurred scene, cut to the panel */
     gfx::Image blur_;
     gfx::Tint blurTint_;
@@ -616,7 +616,7 @@ void MenuObjects::release() {
     blurTint_.release();
     blur_.release();
     blurLayer_.releaseLayer();
-    shadowShape_.releaseShape();
+    backShape_.releaseShape();
     menu_.release();
     root_.release();
 }
@@ -656,7 +656,7 @@ bool MenuObjects::build() {
 
 bool MenuObjects::buildBackground() {
     constexpr double blurBrightness = 0.45;
-    if (!shadowShape_.create(menu_) || !blurLayer_.create(menu_) || !blur_.create(blurLayer_) ||
+    if (!backShape_.create(menu_) || !blurLayer_.create(menu_) || !blur_.create(blurLayer_) ||
         !blurTint_.create(blurLayer_) || !sheet_.create(menu_)) {
         return false;
     }
@@ -716,25 +716,18 @@ bool MenuObjects::loadImages(const View &view) {
 }
 
 void MenuObjects::clearPanels() const {
-    shadowShape_.clear();
+    backShape_.clear();
     blurLayer_.mask().clear();
     sheet_.clear();
     blur_.place({.x = 0.0F, .y = 0.0F, .width = stageWidth, .height = stageHeight});
 }
 
-/* A tinted sheet over the blurred scene, on its border and a soft black shadow that falls slightly downwards. */
+/* A tinted sheet over the blurred scene, on its border. */
 void MenuObjects::drawPanel(const Panel &panel, const PanelArt &art, const Theme &theme) const {
-    constexpr double alphas[] = {0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.15};
-    const float size = panel.scale * 31.5F;
-    const float drop = panel.scale * 3.5F;
-    for (int32_t i = 0; i < count(alphas); i++) {
-        const float grow = size * (1.0F - (static_cast<float>(i) / static_cast<float>(count(alphas))));
-        shadowShape_.drawRound(panel.frame.grown(grow).moved(0.0F, drop), panel.radius + grow, 0, alphas[i]);
-    }
     if (const int32_t border = borderOf(theme); border > 0) {
         const float thickness = panel.scale * static_cast<float>(border);
-        shadowShape_.drawRound(panel.frame.grown(thickness), panel.radius + thickness,
-                               colorOf(theme, ColoredPart::Border));
+        backShape_.drawRound(panel.frame.grown(thickness), panel.radius + thickness,
+                             colorOf(theme, ColoredPart::Border));
     }
     blurLayer_.mask().drawRound(panel.frame, panel.radius, white);
     art.layer.mask().clear();
@@ -995,7 +988,7 @@ void MenuObjects::updateMenu(const View &view) {
     marks_.clear();
     categoryMarks_.clear();
     if (view.isWindow) {
-        shadowShape_.drawRound({.width = stageWidth, .height = stageHeight}, 0.0F, 0, dimAlpha);
+        backShape_.drawRound({.width = stageWidth, .height = stageHeight}, 0.0F, 0, dimAlpha);
     }
     updateCategories(panel, view);
 
