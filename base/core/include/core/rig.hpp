@@ -29,6 +29,7 @@ class Rig {
 
   private:
     void hookOn();
+    void rouse() const;
 
     Vehicle puller_;
     Vehicle trailer_;
@@ -39,7 +40,8 @@ class Rig {
     uint32_t landed_ = 0; /* a paced frame */
     uint8_t stays_ = 0;   /* of the hitch */
     bool hadLoad_ = false;
-    bool isHooking_ = false;
+    bool comes_ = false;      /* along with the vehicle */
+    bool isSettling_ = false; /* for a moment after it landed */
 };
 
 } // namespace ol

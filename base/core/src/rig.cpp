@@ -76,6 +76,7 @@ void Rig::start(const Vehicle &puller) {
     forward_ = into(axes, trailer_.forward());
     right_ = into(axes, trailer_.right());
     stays_ = memory::read<uint8_t>(towing.hitch + Towing::trailerStays);
+    memory::write<uint8_t>(towing.hitch + Towing::trailerStays, 0);
     puller.detachTrailer();
 }
 
@@ -99,13 +100,14 @@ void Rig::land() {
     if (!trailer_) {
         return;
     }
-    const bool comes = follow();
+    comes_ = follow();
     trailer_.setFrozen(false);
-    if (comes) {
-        landed_ = pacedFrames();
-        isHooking_ = true;
+    landed_ = pacedFrames();
+    isSettling_ = true;
+    if (comes_) {
         hookOn();
     }
+    rouse();
 }
 
 bool Rig::follow() const {
@@ -131,11 +133,33 @@ bool Rig::follow() const {
 
 void Rig::update() {
     constexpr uint32_t mostFrames = 30;
-    if (isHooking_) {
-        isHooking_ = trailer_ && pacedFrames() - landed_ < mostFrames;
+    constexpr uint32_t framesBetween = 10;
+    if (!isSettling_) {
+        return;
     }
-    if (isHooking_) {
+    const uint32_t since = pacedFrames() - landed_;
+    isSettling_ = trailer_ && since < mostFrames;
+    if (isSettling_ && comes_) {
         hookOn();
+    }
+    if (isSettling_ && since % framesBetween == 0) {
+        rouse();
+    }
+}
+
+/* Both were held still, and the game leaves them hanging in the air like that. */
+void Rig::rouse() const {
+    constexpr Vec3 down = {.z = -0.5F};
+    constexpr float still = 0.1F; /* metres per second */
+    if (!areKnown(needs<Entity::velocityNeeds, Entity::wakeNeeds>)) {
+        return;
+    }
+    const Vehicle both[] = {puller_, trailer_};
+    for (const Vehicle &vehicle : both) {
+        if (vehicle && vehicle.speed() < still) {
+            vehicle.wake();
+            vehicle.setVelocity(down);
+        }
     }
 }
 
@@ -145,7 +169,6 @@ void Rig::hookOn() {
     }
     if (puller_.hasTrailer()) {
         memory::write<uint8_t>(Towing::of(puller_).hitch + Towing::trailerStays, stays_);
-        isHooking_ = false;
     }
 }
 

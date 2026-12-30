@@ -98,6 +98,10 @@ class Entity {
     void setInvincible(bool on) const;
 
     void setFrozen(bool on) const;
+
+    /* The game leaves what stood still for a while asleep: it hangs in the air then, until something touches it. */
+    void wake() const;
+
     void setVisible(bool on) const;
 
     /* Whether it belongs to the life on the streets, or was made by a mission or a menu. */
@@ -117,6 +121,7 @@ class Entity {
     static constexpr auto moveNeeds = listOf<natives::entityMove, natives::rayStart, natives::rayResult>;
     static constexpr auto velocityNeeds = listOf<natives::entityVelocity, natives::entitySetVelocity>;
     static constexpr auto spinNeeds = listOf<natives::entitySpinning, natives::entitySpin>;
+    static constexpr auto wakeNeeds = listOf<natives::entityWake>;
     static constexpr auto turnNeeds = listOf<natives::entityRotate>;
     static constexpr auto invincibleNeeds =
         listOf<natives::entityInvincible, natives::pedKeepSeat, natives::pedDamageScale>;

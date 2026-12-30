@@ -186,6 +186,10 @@ void Entity::setFrozen(bool on) const {
     natives::entityFreeze.call(handle_, on);
 }
 
+void Entity::wake() const {
+    natives::entityWake.call(handle_);
+}
+
 void Entity::setVisible(bool on) const {
     natives::entityVisible.call(handle_, on);
 }

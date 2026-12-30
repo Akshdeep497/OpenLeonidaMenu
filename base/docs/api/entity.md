@@ -34,6 +34,7 @@ whether it is still there. One that is gone ignores what you do to it, and answe
 | `velocity()`, `speed()`, `setVelocity(velocity)`, `push(direction, speed)`, `spin()`, `setSpin(...)` | how it moves |
 | `health()`, `setInvincible(on)` | |
 | `setFrozen(on)`, `setVisible(on)` | |
+| `wake()` | moves again after standing still |
 | `isStreetLife()`, `isFromMission()` | who made it |
 | `keep()`, `letGo()` | keeps the game from removing it when the player is far away, and ends that |
 | `remove()` | takes it out of the world |

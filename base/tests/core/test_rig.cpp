@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "core/teleport.hpp"
 #include "fake_entities.hpp"
 #include "fake_natives.hpp"
 #include "recorded.hpp"
@@ -40,6 +41,8 @@ class FakeRig {
     static inline int32_t attached;
     static inline int32_t dropped;
     static inline bool isFrozen[3];
+    static inline bool isAsleep[3]; /* and hangs in the air */
+    static inline Vec3 velocity[3];
 
     static void use() {
         using test::put;
@@ -54,11 +57,12 @@ class FakeRig {
         std::memset(hook, 0, sizeof hook);
         std::memset(rope, 0, sizeof rope);
         std::ranges::fill(isFrozen, false);
+        std::ranges::fill(isAsleep, false);
+        std::ranges::fill(velocity, Vec3{});
         Vehicles::use(EntityKind::Vehicle);
         test::Recorded<natives::pedVehicle>::use();
         test::Recorded<natives::pedVehicle>::result = Vehicles::firstHandle;
         test::Recorded<natives::vehicleOnGround>::use();
-        test::Recorded<natives::entitySetVelocity>::use();
         test::Recorded<natives::entitySpin>::use();
         put(values::entityArchetype, 0x20);
         put(values::entityRight, 0x40);
@@ -70,6 +74,9 @@ class FakeRig {
         put(natives::entityMove, move);
         put(natives::entityRotate, rotate);
         put(natives::entityFreeze, freeze);
+        put(natives::entityVelocity, answerVelocity);
+        put(natives::entitySetVelocity, setVelocity);
+        put(natives::entityWake, +[](NativeContext *context) { isAsleep[slotOf(context)] = false; });
         put(natives::surfaceHeight, answerSurface);
         put(natives::rayStart, startRay);
         put(natives::rayResult, answerRay);
@@ -113,8 +120,8 @@ class FakeRig {
     /* Lets the game do its part of each frame. */
     static void frames(int32_t count) {
         for (int32_t i = 0; i < count; i++) {
-            /* One that is frozen does nothing. */
-            if (isLettingGo && !isFrozen[lorry] && --framesToLetGo <= 0) {
+            /* One that is frozen does nothing, and a trailer that stays on may not come off. */
+            if (isLettingGo && !isFrozen[lorry] && stays() == 0 && --framesToLetGo <= 0) {
                 unhook();
                 isLettingGo = false;
             }
@@ -187,6 +194,16 @@ class FakeRig {
     static void move(NativeContext *context) { Vehicles::set(slotOf(context), placeField, vectorIn(context, 2)); }
     static void rotate(NativeContext *context) { face(slotOf(context), vectorIn(context, 2).z); }
     static void freeze(NativeContext *context) { isFrozen[slotOf(context)] = context->args[2].u != 0; }
+
+    static void answerVelocity(NativeContext *context) {
+        std::memcpy(context->result, &velocity[slotOf(context)], sizeof(Vec3));
+    }
+
+    static void setVelocity(NativeContext *context) {
+        const int32_t slot = slotOf(context);
+        velocity[slot] = vectorIn(context, 2);
+        isAsleep[slot] = isAsleep[slot] || velocity[slot].length() == 0.0F;
+    }
 
     static void attach(NativeContext *context) {
         attached++;
@@ -321,6 +338,53 @@ TEST(aTrailerThatIsNotLetGoStillComesAlong) {
     go(far);
     CHECK(FakeRig::isBehind());
     CHECK(FakeRig::isHooked());
+}
+
+TEST(aTrailerThatStaysOnIsLetGoForTheWay) {
+    FakeRig::use();
+    FakeRig::setStays(1);
+    CHECK(Player::teleport(FakeRig::start + Vec3{.z = 200.0F}));
+    FakeRig::frames(5);
+    CHECK(!FakeRig::isHooked());
+    FakeRig::frames(100);
+    CHECK(FakeRig::isBehind());
+    CHECK(FakeRig::isHooked());
+    CHECK_EQUAL(FakeRig::stays(), 1);
+}
+
+TEST(nothingHangsInTheAirAfterwards) {
+    constexpr Vec3 up = FakeRig::start + Vec3{.z = 200.0F};
+    const auto checkFalls = [] {
+        for (const int32_t each : {lorry, trailer}) {
+            CHECK(!FakeRig::isFrozen[each]);
+            CHECK(!FakeRig::isAsleep[each]);
+            CHECK(FakeRig::velocity[each].z < 0.0F);
+        }
+    };
+    for (const int32_t framesToLetGo : {2, 1000}) {
+        FakeRig::use();
+        FakeRig::framesToLetGo = framesToLetGo;
+        go(up);
+        checkFalls();
+
+        FakeRig::use();
+        FakeRig::framesToLetGo = framesToLetGo;
+        CHECK(Player::teleport(up));
+        FakeRig::frames(framesToLetGo == 2 ? 10 : 25);
+        CHECK(FakeRig::isFrozen[lorry]);
+        CHECK(FakeRig::isFrozen[trailer]);
+        stopTeleport();
+        checkFalls();
+    }
+}
+
+TEST(aTrailerThatIsLetGoLateIsHookedOnAgain) {
+    FakeRig::use();
+    FakeRig::framesToLetGo = 40;
+    go(far);
+    CHECK_EQUAL(FakeRig::attached, 1);
+    CHECK(FakeRig::isHooked());
+    CHECK(FakeRig::isBehind());
 }
 
 TEST(aTrailerThatIsGoneDoesNotHoldTheLorry) {

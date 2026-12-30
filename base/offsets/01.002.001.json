@@ -61,6 +61,7 @@
     "entity_set_health": { "uid": "0x742054ea53d89812", "address": "0x6f5e690" },
     "entity_invincible": { "uid": "0x3bd903475a3c78c9", "address": "0x6f63a70" },
     "entity_freeze": { "uid": "0x9fd360b8bf34b0c", "address": "0x6f7a970" },
+    "entity_wake": { "uid": "0xf1df8cf8efcee52", "address": "0x708f5f0", "note": "moves again after standing still" },
     "entity_visible": { "uid": "0x37b27ed0e86b4b03", "address": "0x6f60110" },
     "entity_keep": { "uid": "0xf7d1a79123e63d77", "address": "0x6f6b500", "note": "keeps the game from removing it, unless a script has it" },
     "entity_let_go": { "uid": "0xbe729dc69d64058b", "address": "0x6f6c6d0", "note": "ends entity_keep for the script that did it; takes a pointer to the handle, and empties that" },
