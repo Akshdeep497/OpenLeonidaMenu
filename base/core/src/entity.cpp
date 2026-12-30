@@ -1,6 +1,7 @@
 #include "ol/entity.hpp"
 
 #include "core/objects.hpp"
+#include "ol/angle.hpp"
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
 #include "ol/nearby.hpp"
@@ -92,6 +93,17 @@ Vec3 Entity::right() const {
     return axis(*this, values::entityRight, {.x = 1.0F, .y = 0.0F, .z = 0.0F});
 }
 
+void Entity::turnTo(const Vec3 &forward, const Vec3 &right) const {
+    constexpr int32_t usualOrder = 2;
+    const float roofUp = (right.x * forward.y) - (right.y * forward.x);
+    const Vec3 rotation = {
+        .x = headingOf(-forward.z, forward.horizontalLength()), /* the angle between two lengths */
+        .y = headingOf(right.z, roofUp),
+        .z = headingOf(forward.x, forward.y),
+    };
+    natives::entityRotate.call(handle_, rotation, usualOrder, true);
+}
+
 void Entity::setPosition(const Vec3 &position) const {
     natives::entityMove.call(handle_, position, 1, 0, 0, 0);
 }
@@ -128,6 +140,14 @@ void Entity::setVelocity(const Vec3 &velocity) const {
 void Entity::setSpin(float pitch, float roll, float yaw) const {
     Vec3 spin = (right() * pitch) + (forward() * roll);
     spin.z += yaw;
+    setSpin(spin);
+}
+
+Vec3 Entity::spin() const {
+    return natives::entitySpinning.call<Vec3>(handle_);
+}
+
+void Entity::setSpin(const Vec3 &spin) const {
     natives::entitySpin.call(handle_, spin);
 }
 
@@ -135,6 +155,13 @@ void Entity::keep() const {
     /* It goes with the script that has it, and the one that is running may end soon. */
     if (const ScriptScope script(ScriptScope::Which::Main); script) {
         natives::entityKeep.call(handle_, true, true);
+    }
+}
+
+void Entity::letGo() const {
+    if (const ScriptScope script(ScriptScope::Which::Main); script) {
+        Handle emptied = handle_; // NOLINT(misc-const-correctness): the native writes it
+        natives::entityLetGo.call(&emptied);
     }
 }
 

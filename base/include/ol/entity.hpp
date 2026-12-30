@@ -57,6 +57,10 @@ class Entity {
     [[nodiscard]] Vec3 forward() const;
     [[nodiscard]] Vec3 right() const;
 
+    /* Turns it on the spot, until its front and its right side point there. Both are one metre long, and at a right
+     * angle. */
+    void turnTo(const Vec3 &forward, const Vec3 &right) const;
+
     /* Moves it there at once, also through walls. For a place far away, use Player::teleport. */
     void setPosition(const Vec3 &position) const;
 
@@ -75,9 +79,16 @@ class Entity {
     /* Radians per second around its own right side and nose, and around the world's up. */
     void setSpin(float pitch, float roll, float yaw) const;
 
+    /* The same around the axes of the world, to give one entity the spin of another. */
+    [[nodiscard]] Vec3 spin() const;
+    void setSpin(const Vec3 &spin) const;
+
     /* Keeps the game from removing it when the player is far away. A script of the game that has it loses it, so look
      * at isFromMission() first when the menu did not make it. */
     void keep() const;
+
+    /* Ends keep(), so that the game removes it like the others when nobody is near. */
+    void letGo() const;
 
     /* In the game's points. 0 for who is dead. */
     [[nodiscard]] int32_t health() const;
@@ -105,9 +116,11 @@ class Entity {
     /* For the `needs` of a menu item that uses these. */
     static constexpr auto moveNeeds = listOf<natives::entityMove, natives::rayStart, natives::rayResult>;
     static constexpr auto velocityNeeds = listOf<natives::entityVelocity, natives::entitySetVelocity>;
+    static constexpr auto spinNeeds = listOf<natives::entitySpinning, natives::entitySpin>;
+    static constexpr auto turnNeeds = listOf<natives::entityRotate>;
     static constexpr auto invincibleNeeds =
         listOf<natives::entityInvincible, natives::pedKeepSeat, natives::pedDamageScale>;
-    static constexpr auto keepNeeds = listOf<natives::entityKeep>;
+    static constexpr auto keepNeeds = listOf<natives::entityKeep, natives::entityLetGo>;
     static constexpr auto removeNeeds =
         listOf<addresses::entityDelete, addresses::vehicleDelete, addresses::entityObject>;
 
