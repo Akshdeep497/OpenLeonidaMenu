@@ -20,6 +20,9 @@ class FakeMovie;
 namespace test {
 
 /* Starts over with the given text in settings.ini and themes of the player, and runs until the menu can be shown. */
+/* A theme of the player that says nothing but its name. */
+OwnTheme ownTheme(const char *name);
+
 void start(const char *settings = nullptr, List<const OwnTheme> themes = {});
 
 /* The same without a HUD, for tests that render one themselves. */

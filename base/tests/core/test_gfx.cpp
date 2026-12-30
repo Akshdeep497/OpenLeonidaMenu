@@ -187,7 +187,7 @@ TEST(showsTheMenuOnlyWithItsImages) {
     fakeGfx.imageWidth = 0.0;
     FakeMovie hud = makeHud();
     hud.render(settle + 40);
-    CHECK_EQUAL(fakeGfx.loaders, 5 + (4 * mostRows));
+    CHECK_EQUAL(fakeGfx.loaders, 3 + (4 * mostRows)); /* two headers and the scene, and the icons */
     CHECK(fakeGfx.loads >= 3);
     CHECK(!isRenderReady());
     test::frame();
@@ -219,13 +219,13 @@ TEST(reloadsAnIconOnlyWhenItChanges) {
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/50730424");
-    CHECK_EQUAL(fakeGfx.loads, 6); /* the headers and footers of both panels, the scene and the icon */
+    CHECK_EQUAL(fakeGfx.loads, 3); /* the header, the scene and the icon */
     CHECK_EQUAL(fakeGfx.unloads, 0);
 
     show(secondPage);
     hud.render(20);
     CHECK_EQUAL(fakeGfx.url, "img://7862371198674901435/-751319898");
-    CHECK_EQUAL(fakeGfx.loads, 7);
+    CHECK_EQUAL(fakeGfx.loads, 4);
     CHECK_EQUAL(fakeGfx.unloads, 1);
 }
 
@@ -255,7 +255,7 @@ TEST(anIconCanHaveAnotherBehindIt) {
     show(page);
     FakeMovie hud = makeHud();
     hud.render(ready + 15);
-    CHECK_EQUAL(fakeGfx.loads, 7); /* the headers and footers of both panels, the scene and both icons */
+    CHECK_EQUAL(fakeGfx.loads, 4); /* the header, the scene and both icons */
 }
 
 TEST(aChoiceCanHaveAnIconForEachName) {
@@ -319,7 +319,7 @@ TEST(valuesThatAreNotNormalHaveADot) {
     static constexpr Item items[] = {
         Number("Speed", test::speed, range),
         Number("Size", test::size, floatRange),
-        Choice("Color", test::color, accentNames),
+        Choice("Color", test::color, test::colorNames),
         Number("Not a setting", other, range),
         Toggle("Flag", test::flag),
     };
@@ -432,6 +432,23 @@ TEST(aNumberThatIsTooLongIsMadeSmaller) {
     CHECK(sizeOf(">2000 km/h<") < normal);
 }
 
+TEST(aLongNameLeavesRoomForItsValue) {
+    static const char *const names[] = {"Off", "Very slow", nullptr};
+    static int32_t speed = 0;
+    static constexpr Item items[] = {Choice("Slow motion while the menu is open", speed, names), Info("A", nullptr)};
+    static constexpr Page page = {.title = "Settings", .items = items};
+    test::startWithoutHud();
+    fakeGfx.letterWidth = 20.0;
+    FakeMovie hud = makeHud();
+    show(page);
+    hud.render(ready + 1);
+    const std::string &text = fakeGfx.text;
+    const size_t label = text.find(">Slow motion while the menu is open<");
+    CHECK(label != std::string::npos);
+    CHECK(text.rfind("size=\"32\"", label) == std::string::npos ||
+          text.rfind("size=\"", label) > text.rfind("size=\"32\"", label));
+}
+
 TEST(longPagesHaveAScrollbar) {
     static constexpr Item items[] = {Info("A", nullptr), Info("B", nullptr), Info("C", nullptr)};
     static constexpr Page page = {.title = "Letters", .items = items};
@@ -439,10 +456,10 @@ TEST(longPagesHaveAScrollbar) {
     FakeMovie hud = makeHud();
     show(page, 3);
     hud.render(ready + 1);
-    const int32_t gradients = fakeGfx.gradients;
+    const size_t fills = fakeGfx.fills.size();
     show(page, 2);
     hud.render(1);
-    CHECK_EQUAL(fakeGfx.gradients, gradients + 1);
+    CHECK_EQUAL(fakeGfx.fills.size(), fills + 2);
 }
 
 TEST(theScrollbarAndIconsCanBeSwitchedOff) {
@@ -452,27 +469,28 @@ TEST(theScrollbarAndIconsCanBeSwitchedOff) {
     FakeMovie hud = makeHud();
     show(page, 2);
     hud.render(ready + 1);
-    const int32_t gradients = fakeGfx.gradients;
+    const size_t fills = fakeGfx.fills.size();
     CHECK_EQUAL(shownRow(0).icon.texture, 1);
 
     config.theme.showsScrollbar = false;
     config.theme.showsIcons = false;
     show(page, 2);
     hud.render(1);
-    CHECK_EQUAL(fakeGfx.gradients, gradients - 1);
+    CHECK_EQUAL(fakeGfx.fills.size(), fills - 2);
     CHECK_EQUAL(shownRow(0).icon.texture, 0);
 }
 
 TEST(iconsWithoutAColorGetTheOneOfTheTheme) {
-    static constexpr Item items[] = {Info("A", nullptr).icon(1), Info("B", nullptr).icon(1, 0xff0033)};
+    static constexpr Item items[] = {Info("A", nullptr).icon(1)};
     static constexpr Page page = {.title = "Letters", .items = items};
     test::startWithoutHud();
     FakeMovie hud = makeHud();
-    config.theme.colors[static_cast<int32_t>(ColoredPart::Icons)] = 0;
-    show(page, 2);
+    config.theme.colors[static_cast<int32_t>(ColoredPart::Icons)] = 0x00FF00;
+    config.theme.colors[static_cast<int32_t>(ColoredPart::SelectedText)] = 0x0000FF;
+    show(page);
     hud.render(ready + 1);
-    CHECK_EQUAL(shownRow(0).icon.color, 0x010101U);
-    CHECK_EQUAL(shownRow(1).icon.color, 0xff0033U);
+    CHECK_EQUAL(fakeGfx.tint[2], 1.0); /* on the bar of the selected row */
+    CHECK_EQUAL(fakeGfx.tint[1], 0.0);
 }
 
 TEST(eitherAllRowsLeaveRoomForAnIconOrNoneHasOne) {
@@ -570,7 +588,7 @@ struct Texture {
 
 using Vec2 = detail::ImageVec2;
 
-uint8_t pixels[ThemeBox::pictureWidth * ThemeBox::headerHeight * 4];
+uint8_t pixels[ThemeBox::headerWidth * ThemeBox::mostHeaderLines * 4];
 Texture shownTexture;
 Vec2 blurSize;
 
@@ -618,27 +636,27 @@ TEST(servesOnlyItsOwnImages) {
     CHECK(!requestImage("img://0/1936745588"));
     CHECK(!requestImage("img://0/18693754890"));
 
-    CHECK(requestImage("img://0/1869375489"));
+    CHECK(requestImage(headerUrl(1).text()));
     CHECK_EQUAL(pixelAt(0, 1), 0x070809);
     CHECK_EQUAL(pixelAt(1, 1), 0x0A0B0C);
 }
 
 TEST(servesThePicturesOfATheme) {
-    const OwnTheme themes[] = {{.name = "Beach"}};
-    test::startWithoutHud("accent=themes/Beach\n", themes);
+    const OwnTheme themes[] = {test::ownTheme("Beach")};
+    test::startWithoutHud("theme=themes/Beach\n", themes);
     test::put(addresses::gfxCreateImage, fakeCreateImage);
     test::frame();
     ThemeBox &box = test::game.host.shared->themes;
     box.header[3] = 0x12;
     box.header[4] = 0x34;
     box.header[5] = 0x56;
-    box.answer = {.hasHeader = 1, .hasFooter = 0, .wanted = box.wanted};
+    box.answer = {.hasHeader = 1, .headerLines = 109, .wanted = box.wanted};
     test::frame();
-    CHECK(requestImage(artUrl(currentArt().header).text()));
-    CHECK_EQUAL(shownTexture.width, uint32_t{ThemeBox::pictureWidth});
-    CHECK_EQUAL(shownTexture.height, uint32_t{ThemeBox::headerHeight});
+    CHECK(requestImage(headerUrl(currentHeader()).text()));
+    CHECK_EQUAL(shownTexture.width, uint32_t{ThemeBox::headerWidth});
+    CHECK_EQUAL(shownTexture.height, 109U);
     CHECK_EQUAL(pixelAt(1, 0), 0x123456U);
-    CHECK(!requestImage(artUrl(currentArt().header + 1).text())); /* it has no footer */
+    CHECK(!requestImage(headerUrl(currentHeader() + 1).text()));
 }
 
 TEST(servesTheBlurredScene) {

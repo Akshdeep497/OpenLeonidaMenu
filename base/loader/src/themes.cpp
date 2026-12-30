@@ -22,7 +22,6 @@ namespace {
 
 constexpr const char *textFile = "theme.toml";
 constexpr const char *headerFile = "header.png";
-constexpr const char *footerFile = "footer.png";
 
 /* Case does not matter, as it does not on most computers either. */
 bool comesBefore(std::string_view a, std::string_view b) {
@@ -97,7 +96,7 @@ OwnTheme readTheme(const std::string &folder, const std::string &name) {
 }
 
 /* The picture as the menu shows it, or nothing. */
-std::optional<std::vector<uint8_t>> readPicture(const std::string &path, int32_t height, uint32_t background,
+std::optional<std::vector<uint8_t>> readPicture(const std::string &path, int32_t lines, uint32_t background,
                                                 const char *&problem) {
     constexpr off_t mostBytes = 0x800000;
     const std::optional<std::string> bytes = readSmallFile(path, mostBytes);
@@ -110,7 +109,7 @@ std::optional<std::vector<uint8_t>> readPicture(const std::string &path, int32_t
     if (problem) {
         return std::nullopt;
     }
-    return fitPicture(file.image, ThemeBox::pictureWidth, static_cast<uint32_t>(height), background);
+    return fitPicture(file.image, ThemeBox::headerWidth, static_cast<uint32_t>(lines), background);
 }
 
 } // namespace
@@ -125,8 +124,8 @@ void readThemes(const std::string &folder, ThemeBox &box) {
         }
         if (!isUsableName(name)) {
             log("themes: a folder is not used, as its name is too long or has special characters");
-        } else if (!findFile(path, textFile) && !findFile(path, headerFile) && !findFile(path, footerFile)) {
-            log("themes: ", name, " has no theme.toml, header.png or footer.png");
+        } else if (!findFile(path, textFile) && !findFile(path, headerFile)) {
+            log("themes: ", name, " has no theme.toml or header.png");
         } else if (box.count == ThemeBox::most) {
             log("themes: ", name, " is not used, there is only room for ", int32_t{ThemeBox::most});
         } else {
@@ -136,21 +135,20 @@ void readThemes(const std::string &folder, ThemeBox &box) {
     log("themes: ", box.count, " in ", folder);
 }
 
-bool ThemePictures::give(const OwnTheme &theme, const char *file, int32_t height, size_t place) const {
-    const std::string folder = folder_ + "/" + theme.name;
-    const std::optional<std::string> path = findFile(folder, file);
+bool ThemePictures::giveHeader(const OwnTheme &theme, int32_t lines) const {
+    const std::optional<std::string> path = findFile(folder_ + "/" + theme.name, headerFile);
     if (!path) {
         return false;
     }
     const uint32_t ownBackground = theme.colors[static_cast<int32_t>(ColoredPart::Background)];
-    const uint32_t background = ownBackground != noColor ? ownBackground : Accent{}.background;
+    const uint32_t background = ownBackground != noColor ? ownBackground : 0;
     const char *problem = nullptr;
-    const std::optional<std::vector<uint8_t>> pixels = readPicture(*path, height, background, problem);
+    const std::optional<std::vector<uint8_t>> pixels = readPicture(*path, lines, background, problem);
     if (!pixels) {
-        log("themes: ", theme.name, "/", file, " is not used: ", problem);
+        log("themes: ", theme.name, "/header.png is not used: ", problem);
         return false;
     }
-    return process_.write(box_ + place, *pixels);
+    return process_.write(box_ + offsetof(ThemeBox, header), *pixels);
 }
 
 /* `wanted` comes last in the answer, and tells the core that the rest is there. */
@@ -170,13 +168,13 @@ void ThemePictures::poll() {
         return;
     }
     theme->name[OwnTheme::nameSize - 1] = '\0';
-    const bool hasHeader = give(*theme, headerFile, ThemeBox::headerHeight, offsetof(ThemeBox, header));
-    const bool hasFooter = give(*theme, footerFile, ThemeBox::footerHeight, offsetof(ThemeBox, footer));
-    log("themes: ", static_cast<const char *>(theme->name), hasHeader ? " with its header" : " without a header",
-        hasFooter ? " and its footer" : " and without a footer");
+    const int32_t height = theme->headerHeight == OwnTheme::notSet ? ThemeBox::fullHeader : theme->headerHeight;
+    const int32_t lines = ThemeBox::headerLines(height);
+    const bool hasHeader = giveHeader(*theme, lines);
+    log("themes: ", static_cast<const char *>(theme->name), hasHeader ? " with its header" : " without a header");
     const uint64_t answer = box_ + offsetof(ThemeBox, answer);
-    const uint32_t hasPictures[] = {hasHeader ? 1U : 0U, hasFooter ? 1U : 0U};
-    if (process_.write(answer, bytesOf(hasPictures))) {
+    const ThemeBox::Answer header = {.hasHeader = hasHeader ? 1U : 0U, .headerLines = lines, .wanted = answered_};
+    if (process_.write(answer, bytesOf(header).first(offsetof(ThemeBox::Answer, wanted)))) {
         static_cast<void>(process_.write(answer + offsetof(ThemeBox::Answer, wanted), bytesOf(wanted)));
     }
 }

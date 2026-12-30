@@ -1,88 +1,115 @@
 # Your own themes
 
-You can give the menu your own colours, your own picture at the top and your own picture at the bottom. You need no
-programming for it: a theme is a folder with up to three files, which you copy to the console.
+You can give the menu your own colours, shapes and picture at the top. You need no programming for it: a theme is a
+folder with up to two files, which you copy to the console.
 
 ```
 /data/openleonida/themes/
-  Sunset/
+  Sunset beach/
     theme.toml     the colours and the rest of the look
     header.png     the picture at the top
-    footer.png     the picture at the bottom
 ```
 
-The name of the folder is the name of the theme in the menu. Each of the three files may be missing: without a picture,
-you see the one of the menu.
+The name of the folder is the name of the theme in the menu. Either file may be missing: without a picture, you see the
+one of the first theme of the menu.
 
 ## Make one
 
 1. Connect to the console with FTP, as you do for other files.
 2. Open `/data/openleonida/themes/`. The menu makes this folder when it starts. In another menu that was made from this
    one, `openleonida` has another name.
-3. Make a folder in it, such as `Sunset`, and put your files there.
+3. Make a folder in it, such as `Sunset beach`, and put your files there.
 4. Send the menu to the console again. It looks for themes only when it starts, but the game can stay open.
-5. In the menu, go to *Settings > Theme*. Your themes come after the others. With D-pad Left you get to them faster.
+5. In the menu, go to *Settings > Theme*. Your themes come after the built-in ones. With D-pad Left you get to them faster.
 
 ## theme.toml
 
 This is a text file, with one thing on each line. Copy this example and change what you like:
 
 ```toml
-# Sunset, my first theme
+# Sunset beach, my first theme
 
-# The two main colours. Bars and controls run from the left one to the right one.
-left = "#FF7A3C"
-right = "#4A1030"
+title_bar = "#4A1030"
+title = "#FFF0E0"
 
-# Behind the rows, and all texts
-background = "#14080C"
-text = "#FFF0E0"
+# The selected row runs from the left colour to the right one
+selected_row_left = "#FFE3C8"
+selected_row_right = "#FFC9A8"
+selected_row_edge = "#FF7A3C"
+selected_text = "#2A0F18"
+selected_values = "#A03010"
+selected_controls = "#C2451F"
+selected_row_shape = "rounded"
 
-# A colour for one part only
-selected_row_left = "#FFB040"
+# The other rows
+background = "#1C0C12"
+options = "#FFF0E0"
 values = "#FFD080"
+controls = "#FF7A3C"
 icons = "#FFB040"
+headings = "#FFB040"
+disabled = "#A08890"
 
 # How much you can see of the game: 100 is nothing
-bar_opacity = 50
-background_opacity = 60
+background_opacity = 90
 
 # 0 for sharp corners, 40 for very round ones
-corner_radius = 0
+corner_radius = 16
+control_shape = "round"
+
+# A thin edge around the menu
+border = "#FF7A3C"
+border_width = 2
 
 title_font = "headline"
 option_font = "condensed"
 ```
 
 - This is [TOML](https://toml.io), so many editors show you mistakes in it. A theme needs only the kinds of lines above.
-- Colours and fonts are in quotes, and numbers are not.
+- Colours and words are in quotes, and numbers are not.
 - Colours are written as on web pages: `#` and six digits. Search the web for "colour picker" to find yours.
 - Every line may be missing. Then that part looks as in the first theme of the menu.
 - What comes after a `#` outside of quotes is a note for yourself.
 
+### Colours
+
+| Name | What gets it |
+|---|---|
+| `title_bar`, `title` | the bar with the name of the page, and its text |
+| `selected_row_left`, `selected_row_right` | the bar of the row you are on, from one side to the other |
+| `selected_row_edge` | the short edge at its left end, when its shape is `full` |
+| `selected_text`, `selected_values`, `selected_controls` | what is on it |
+| `background` | behind the rows |
+| `options`, `values` | the names of the rows, and their values and arrows |
+| `controls` | switches, sliders and the scroll bar |
+| `icons` | the icons that have no colour of their own |
+| `headings`, `heading_lines` | the headings between rows, and the lines beside them |
+| `disabled` | rows you cannot use now, and other quiet texts |
+| `button_bar`, `button_text` | the line that tells what the buttons do |
+| `explanation`, `explanation_text` | the box under the menu that explains the row, and its text |
+| `messages` | what the menu tells you after an action; its text is black or white by itself |
+| `border` | the edge of the menu and the inner lines |
+
+### Shapes and fonts
+
 | Name | Value |
 |---|---|
-| `left`, `right` | the two main colours |
-| `text` | the colour of all texts |
-| `title_bar_left`, `title_bar_right` | the bar with the name of the page |
-| `selected_row_left`, `selected_row_right` | the bar of the row you are on |
-| `controls_left`, `controls_right` | switches, sliders and the scroll bar |
-| `background` | behind the rows |
-| `titles`, `headings`, `options`, `values` | the colour of these texts |
-| `icons` | the icons that have no colour of their own |
-| `bar_opacity`, `background_opacity` | 0 to 100 |
+| `header_height` | 70 to 300; the first theme has 190 |
+| `background_opacity` | 0 to 100 |
 | `corner_radius` | 0 to 40 |
+| `border_width` | 0 to 8, the edge around the menu |
+| `inner_line_width` | 0 to 8, the lines under the header and above the button hints |
+| `selected_row_shape` | `full`, `rounded` or `pill` |
+| `control_shape` | `straight` or `round` |
 | `title_font`, `option_font` | `condensed`, `regular`, `bold`, `sans`, `sans_bold`, `book`, `machine`, `headline` or `handwriting` |
 
 What you change yourself in *Settings > Colours & fonts* and *Settings > Layout* comes before the theme. To see all of a
-theme, use *Reset colours and fonts* there, and set *Round corners* back with Square.
+theme, use *Reset colours and fonts* and *Reset layout* there.
 
-## The pictures
+## The picture
 
-| File | Best size |
-|---|---|
-| `header.png` | 806 × 218 pixels |
-| `footer.png` | 806 × 76 pixels |
+The best size for `header.png` is 806 × 218 pixels. With another `header_height` it is lower: 806 × 109 for 95, for
+example.
 
 - Another size works too. The picture is made larger or smaller until it fills its place, and what is too wide or too high
   is cut off on both sides. So keep the important things in the middle.
@@ -98,14 +125,14 @@ Only use pictures that you may use, above all when you give your theme to others
 Look into `/data/openleonida/loader.log`. The lines with `themes:` say what was found and what is wrong, such as:
 
 ```
-themes: Sunset/theme.toml, line 4: "red" is not a colour like #E8705A
-themes: Sunset/header.png is not used: save it without interlacing
+themes: Sunset beach/theme.toml, line 4: "red" is not a colour like #E8705A
+themes: Sunset beach/header.png is not used: save it without interlacing
 ```
 
 | What you see | Why |
 |---|---|
 | Your theme is not in the list | The menu has to be sent again after you copy a theme. The folder has to be in `themes`, not in another folder there. Only the first 16 are used, in the order of the alphabet, and a name may have 63 letters at most. |
-| `Sunset (missing)` | You chose this theme, but its folder is gone or has another name. The menu looks as with its first theme until the folder is back or you choose another one. |
+| `Sunset beach (missing)` | You chose this theme, but its folder is gone or has another name. The menu looks as with its first theme until the folder is back or you choose another one. |
 | The picture of the menu instead of yours | The log says what is wrong with the file. |
 | The new picture does not show | Choose another theme and then yours again, or send the menu again. |
 

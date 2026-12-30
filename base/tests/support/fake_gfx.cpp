@@ -313,8 +313,11 @@ void installFakeGfx(Host &host) {
     test::put(addresses::gfxInvokeMember, invokeMember);
     test::put(addresses::gfxRelease, release);
     putLayout();
-    host.header = {.data = data, .width = 2, .height = 2};
-    host.footer = host.header;
+    for (const char *name : {"first", "second"}) {
+        HeaderPicture &header = host.headers[name[0] == 'f' ? 0 : 1];
+        copyText(header.name, name);
+        header.picture = {.data = data, .width = 2, .height = 2};
+    }
 }
 
 } // namespace ol

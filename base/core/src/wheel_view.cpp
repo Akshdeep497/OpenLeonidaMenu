@@ -4,8 +4,8 @@
 #include "core/images.hpp"
 #include "core/nav.hpp"
 #include "core/play.hpp"
-#include "core/themes.hpp"
 #include "core/view.hpp"
+#include "core/widget.hpp"
 #include "ol/angle.hpp"
 #include "ol/gfx.hpp"
 #include "ol/log.hpp"
@@ -14,9 +14,6 @@
 namespace ol {
 
 namespace {
-
-constexpr uint32_t white = 0xFFFFFF;
-constexpr uint32_t quietColor = 0xAFAFAF;
 
 /* Sizes in stage units, at the normal size of the menu. */
 constexpr float outerRadius = 660.0F;
@@ -142,8 +139,8 @@ struct SliceObjects {
     gfx::Image icon;
     gfx::Text text;
 
-    bool create(const gfx::Object &wheel, const gfx::TextShadow &shadow) {
-        if (!icon.create(wheel) || !text.create(wheel, shadow)) {
+    bool create(const gfx::Object &wheel) {
+        if (!icon.create(wheel) || !text.create(wheel)) {
             return false;
         }
         text.set("multiline", true);
@@ -201,15 +198,15 @@ class WheelObjects {
   private:
     bool build() {
         if (!root_.openRoot() || !wheel_.create("flash.display.Sprite") || !root_.addChild(wheel_) ||
-            !sheet_.create(wheel_) || !iconTint_.create(sheet_) || !gradient_.create() || !shadow_.create()) {
+            !sheet_.create(wheel_) || !iconTint_.create(sheet_) || !gradient_.create()) {
             return false;
         }
         for (SliceObjects &slice : slices_) {
-            if (!slice.create(wheel_, shadow_)) {
+            if (!slice.create(wheel_)) {
                 return false;
             }
         }
-        if (!title_.create(wheel_, shadow_) || !note_.create(wheel_, shadow_) || !page_.create(wheel_, shadow_)) {
+        if (!title_.create(wheel_) || !note_.create(wheel_) || !page_.create(wheel_)) {
             return false;
         }
         note_.set("multiline", true);
@@ -224,7 +221,6 @@ class WheelObjects {
         note_.release();
         title_.release();
         iconTint_.release();
-        shadow_.release();
         gradient_.release();
         sheet_.releaseShape();
         wheel_.release();
@@ -232,14 +228,13 @@ class WheelObjects {
     }
 
     void drawSlice(const Slice &slice, const Item &item, bool isChosen) const;
-    void updateSlice(SliceObjects &objects, const Slice &slice, const Item &item);
+    void updateSlice(SliceObjects &objects, const Slice &slice, const Item &item, bool isChosen);
     void updatePage() const;
 
     gfx::Object root_;
     gfx::Object wheel_;
     gfx::Shape sheet_; /* behind the texts and icons */
     gfx::Gradient gradient_;
-    gfx::TextShadow shadow_;
     gfx::Tint iconTint_; /* of one after the other */
     SliceObjects slices_[mostSlices];
     gfx::Text title_;
@@ -250,10 +245,10 @@ class WheelObjects {
 };
 
 void WheelObjects::drawSlice(const Slice &slice, const Item &item, bool isChosen) const {
-    constexpr double usual = 0.80;
-    constexpr double chosen = 0.88;
+    constexpr double usual = 0.90;
+    constexpr double chosen = 0.96;
     constexpr float edge = 14.0F;
-    const Theme theme = shownTheme();
+    const Theme &theme = config.theme;
     const gfx::RingPart part = slice.part(innerRadius);
     sheet_.drawRingPart(part, colorOf(theme, ColoredPart::Background), usual);
     if (isChosen) {
@@ -267,18 +262,19 @@ void WheelObjects::drawSlice(const Slice &slice, const Item &item, bool isChosen
         sheet_.drawRingPart(part, gradient_);
     }
     if (isSwitchedOn(item)) {
-        sheet_.drawRingPart(slice.part(outerRadius - edge), colorOf(theme, ColoredPart::ControlsLeft), 1.0);
+        sheet_.drawRingPart(slice.part(outerRadius - edge), colorOf(theme, ColoredPart::Controls), 1.0);
     }
 }
 
-void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const Item &item) {
-    const Theme theme = shownTheme();
+void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const Item &item, bool isChosen) {
+    const Theme &theme = config.theme;
+    const RowColors colors = isChosen ? RowColors::ofSelected(theme) : RowColors::of(theme);
     const Icon icon = item.currentIcon();
     const Box middle = slice.middle();
     const bool hasIcon = theme.showsIcons && icon.texture != 0;
     const SplitLabel label(item.label(), slice.room());
-    const uint32_t color = item.isAvailable() ? colorOf(theme, ColoredPart::RowText) : quietColor;
-    const auto font = static_cast<TextFont>(theme.rowFont);
+    const uint32_t color = item.isAvailable() ? colors.label : colors.quiet;
+    const TextFont font = rowFontOf(theme);
     TextSpan lines[3];
     int32_t size = 0;
     const char *const texts[] = {label.first(), label.second()};
@@ -292,7 +288,7 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
         lines[size++] = {
             .text = isOn ? "On" : "Off",
             .size = sized(32.0F),
-            .color = isOn ? colorOf(theme, ColoredPart::ValueText) : quietColor,
+            .color = isOn ? colors.value : colors.quiet,
             .font = font,
         };
     }
@@ -302,14 +298,13 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
         objects.icon.hide();
         return;
     }
-    const uint32_t ofTheme = icon.color != 0 ? icon.color : theme.colors[static_cast<int32_t>(ColoredPart::Icons)];
     const float side = scaled(66.0F);
     const float bottom = middle.y + half - (objects.text.textHeight() * 0.5F);
     objects.icon.show(iconUrl(icon.texture).text(), icon.texture);
     objects.icon.poll();
     objects.icon.place({.x = middle.x - (side * 0.5F), .y = bottom - side, .width = side, .height = side});
     iconTint_.moveTo(objects.icon.object());
-    iconTint_.set(ofTheme != noColor ? ofTheme : white);
+    iconTint_.set(icon.color != 0 ? icon.color : colors.icon);
 }
 
 /* Which page it is, small at the bottom of the disc. */
@@ -323,16 +318,16 @@ void WheelObjects::updatePage() const {
     TextSpan line = {
         .text = TextWriter(text).append("L1 / R1: page ", page).text(),
         .size = sized(28.0F),
-        .color = quietColor,
-        .font = static_cast<TextFont>(config.theme.rowFont),
+        .color = colorOf(config.theme, ColoredPart::QuietText),
+        .font = rowFontOf(config.theme),
     };
     placeLines(page_, middleX, middleY + scaled(176.0F), scaled(400.0F), {&line, 1});
 }
 
 /* All of it on every render, or the engine does not show it. */
 void WheelObjects::update() {
-    constexpr double discAlpha = 0.86;
-    const Theme theme = shownTheme();
+    constexpr double discAlpha = 0.94;
+    const Theme &theme = config.theme;
     const int32_t size = wheelView.size.load();
     const int32_t chosen = wheelView.chosen.load();
     sheet_.clear();
@@ -342,7 +337,7 @@ void WheelObjects::update() {
         if (item) {
             const Slice slice(i, size);
             drawSlice(slice, *item, i == chosen);
-            updateSlice(slices_[i], slice, *item);
+            updateSlice(slices_[i], slice, *item, i == chosen);
         } else {
             slices_[i].hide();
         }
@@ -359,7 +354,7 @@ void WheelObjects::update() {
         .text = item ? item->label() : "Quick wheel",
         .size = sized(56.0F),
         .color = colorOf(theme, ColoredPart::TitleText),
-        .font = static_cast<TextFont>(theme.titleFont),
+        .font = titleFontOf(theme),
     };
     TextSpan below[2];
     for (int32_t i = 0; i < count(below); i++) {
@@ -367,7 +362,7 @@ void WheelObjects::update() {
             .text = notes[i],
             .size = sized(34.0F),
             .color = colorOf(theme, ColoredPart::ValueText),
-            .font = static_cast<TextFont>(theme.rowFont),
+            .font = rowFontOf(theme),
         };
     }
     const bool hasSecond = second.length() > 0;
@@ -382,8 +377,8 @@ void WheelObjects::showChanged(const Item &item) {
     constexpr float y = 1560.0F;
     constexpr float halfHeight = 44.0F;
     constexpr float padding = 40.0F;
-    constexpr double alpha = 0.86;
-    const Theme theme = shownTheme();
+    constexpr double alpha = 0.94;
+    const Theme &theme = config.theme;
     char text[144];
     TextWriter out(text);
     out.append(item.label(), ": ");
@@ -396,7 +391,7 @@ void WheelObjects::showChanged(const Item &item) {
         .text = text,
         .size = sized(46.0F),
         .color = colorOf(theme, ColoredPart::TitleText),
-        .font = static_cast<TextFont>(theme.titleFont),
+        .font = titleFontOf(theme),
     };
     placeLines(title_, middleX, y, scaled(900.0F), {&line, 1});
     const float width = title_.textWidth() + scaled(2.0F * padding);

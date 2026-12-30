@@ -29,18 +29,28 @@ std::optional<int32_t> placeOf(std::string_view name, std::span<const std::strin
 
 /* The names in the file are not those in the menu, which may change. */
 constexpr std::string_view partNames[] = {
-    "title_bar_left",
-    "title_bar_right",
+    "title_bar",
+    "title",
     "selected_row_left",
     "selected_row_right",
-    "controls_left",
-    "controls_right",
+    "selected_row_edge",
+    "selected_text",
+    "selected_values",
+    "selected_controls",
     "background",
-    "titles",
-    "headings",
     "options",
     "values",
+    "controls",
     "icons",
+    "headings",
+    "heading_lines",
+    "disabled",
+    "button_bar",
+    "button_text",
+    "explanation",
+    "explanation_text",
+    "messages",
+    "border",
 };
 static_assert(std::size(partNames) == coloredPartCount, "every part needs a name");
 
@@ -48,6 +58,15 @@ constexpr std::string_view fonts[] = {
     "condensed", "regular", "bold", "sans", "sans_bold", "book", "machine", "headline", "handwriting",
 };
 static_assert(std::size(fonts) == static_cast<size_t>(TextFont::Handwriting) + 1, "every font needs a name");
+
+constexpr std::string_view controlShapes[] = {"straight", "round"};
+constexpr std::string_view selectionShapes[] = {"full", "rounded", "pill"};
+
+/* The setting of the menu goes one step lower, for what the theme says. */
+constexpr IntRange borderRange = {.min = 0, .max = layout::border.max};
+constexpr IntRange opacityRange = {.min = 0, .max = layout::backgroundOpacity.max};
+constexpr IntRange radiusRange = {.min = 0, .max = layout::radius.max};
+constexpr IntRange headerRange = {.min = 70, .max = layout::header.max};
 
 struct Value {
     std::string_view text; /* without its quotes */
@@ -83,27 +102,22 @@ std::optional<uint32_t> colorIn(std::string_view text) {
 
 /* What else a line of the file can say. */
 struct Key {
-    enum class Kind : uint8_t { Color, Number, Font };
-
     std::string_view name;
-    Kind kind;
-    uint32_t OwnTheme::*color = nullptr;
-    int32_t OwnTheme::*number = nullptr;
-    const IntRange *range = nullptr;
+    int32_t OwnTheme::*number;
+    const IntRange *range = nullptr;                /* for a number */
+    std::span<const std::string_view> choices = {}; /* or else the words to choose from */
 };
 
 constexpr Key keys[] = {
-    {.name = "left", .kind = Key::Kind::Color, .color = &OwnTheme::left},
-    {.name = "right", .kind = Key::Kind::Color, .color = &OwnTheme::right},
-    {.name = "text", .kind = Key::Kind::Color, .color = &OwnTheme::text},
-    {.name = "bar_opacity", .kind = Key::Kind::Number, .number = &OwnTheme::barOpacity, .range = &layout::barOpacity},
-    {.name = "background_opacity",
-     .kind = Key::Kind::Number,
-     .number = &OwnTheme::backgroundOpacity,
-     .range = &layout::backgroundOpacity},
-    {.name = "corner_radius", .kind = Key::Kind::Number, .number = &OwnTheme::radius, .range = &layout::radius},
-    {.name = "title_font", .kind = Key::Kind::Font, .number = &OwnTheme::titleFont},
-    {.name = "option_font", .kind = Key::Kind::Font, .number = &OwnTheme::rowFont},
+    {.name = "header_height", .number = &OwnTheme::headerHeight, .range = &headerRange},
+    {.name = "background_opacity", .number = &OwnTheme::backgroundOpacity, .range = &opacityRange},
+    {.name = "corner_radius", .number = &OwnTheme::radius, .range = &radiusRange},
+    {.name = "border_width", .number = &OwnTheme::border, .range = &borderRange},
+    {.name = "inner_line_width", .number = &OwnTheme::innerLines, .range = &borderRange},
+    {.name = "title_font", .number = &OwnTheme::titleFont, .choices = fonts},
+    {.name = "option_font", .number = &OwnTheme::rowFont, .choices = fonts},
+    {.name = "control_shape", .number = &OwnTheme::controls, .choices = controlShapes},
+    {.name = "selected_row_shape", .number = &OwnTheme::selection, .choices = selectionShapes},
 };
 
 constexpr const char *noQuotesProblem = "needs quotes, such as \"#E8705A\"";
@@ -127,25 +141,18 @@ const char *readNumber(const Value &value, const IntRange &range, int32_t &out) 
     return out == number ? nullptr : "is too low or too high, so the nearest number is used";
 }
 
-const char *readFont(const Value &value, int32_t &out) {
+const char *readChoice(const Value &value, std::span<const std::string_view> choices, int32_t &out) {
     if (!value.hasQuotes) {
         return noQuotesProblem;
     }
-    const std::optional<int32_t> font = placeOf(value.text, fonts);
-    out = font.value_or(out);
-    return font ? nullptr : "is not one of the fonts";
+    const std::optional<int32_t> place = placeOf(value.text, choices);
+    out = place.value_or(out);
+    return place ? nullptr : "is not one of the words that can stand here";
 }
 
 const char *readValue(const Key &key, const Value &value, OwnTheme &theme) {
-    switch (key.kind) {
-    case Key::Kind::Color:
-        return readColor(value, theme.*key.color);
-    case Key::Kind::Number:
-        return readNumber(value, *key.range, theme.*key.number);
-    case Key::Kind::Font:
-        return readFont(value, theme.*key.number);
-    }
-    return nullptr;
+    return key.range ? readNumber(value, *key.range, theme.*key.number)
+                     : readChoice(value, key.choices, theme.*key.number);
 }
 
 /* As much of it as a line of the log should have. */
@@ -187,14 +194,15 @@ ThemeText readThemeText(std::string_view text) {
     ThemeText out = {
         .theme =
             {
-                .left = noColor,
-                .right = noColor,
-                .text = noColor,
-                .barOpacity = OwnTheme::notSet,
+                .headerHeight = OwnTheme::notSet,
                 .backgroundOpacity = OwnTheme::notSet,
                 .radius = OwnTheme::notSet,
+                .border = OwnTheme::notSet,
+                .innerLines = OwnTheme::notSet,
                 .titleFont = OwnTheme::notSet,
                 .rowFont = OwnTheme::notSet,
+                .controls = OwnTheme::notSet,
+                .selection = OwnTheme::notSet,
             },
     };
     std::ranges::fill(out.theme.colors, noColor);

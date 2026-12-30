@@ -7,8 +7,8 @@ menu/
   config.mk      the name of your menu and its folder on the console
   VERSION        the version of your menu
   main.cpp       the first page, and the list of features
-  theme.cpp      the color themes, each with two colors for its bars, and a background and text color if you like
-  assets/        header.png and footer.png
+  theme.cpp      the themes: their colors, shapes and fonts, and which header they have
+  assets/        headers/, with the pictures at the top of the menu
   offsets/       your own game addresses, one file per game version
   pages/         one folder per entry of the first page
   tests/         your tests; may be empty
@@ -20,7 +20,8 @@ make for example `menu/common/`.
 ## First steps
 
 1. Set the name and id in `menu/config.mk`, and the version in `menu/VERSION`.
-2. Replace the images in `menu/assets/`. They are stretched to the panel, so keep the shape.
+2. Replace the pictures in `menu/assets/headers/` and the themes in `menu/theme.cpp`, which name them. A picture is 806
+   pixels wide, and 218 high for a header of 190 (or 109 for 95).
    Your players can add [themes of their own](THEMES.md) when the choice of a theme uses `themeNames`.
 3. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
    mention it. If it has tests in `menu/tests/`, delete those too.

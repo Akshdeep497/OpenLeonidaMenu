@@ -2,12 +2,52 @@
 
 namespace ol {
 
-const char *const accentNames[] = {"Red", "Green", "Blue", nullptr};
-const Accent accents[] = {
-    {.left = 0xFF0000, .right = 0x800000},
-    {.left = 0x00FF00, .right = 0x008000},
-    {.left = 0x0000FF, .right = 0x000080},
+namespace {
+
+/* All colors are the same, but for the ones that a test looks at. */
+constexpr Look lookWith(uint32_t main, uint32_t other) {
+    return {
+        .colors =
+            {
+                .titleBar = main,
+                .titleText = 0xFFFFFF,
+                .selectionLeft = main,
+                .selectionRight = other,
+                .selectionMark = other,
+                .selectedText = 0xFFFFFF,
+                .selectedValues = 0xFFFFFF,
+                .selectedControls = 0xFFFFFF,
+                .background = 0x0A0A0A,
+                .rowText = 0xFFFFFF,
+                .valueText = 0xFFFFFF,
+                .controls = main,
+                .icons = 0xFFFFFF,
+                .headingText = 0xFFFFFF,
+                .headingLines = main,
+                .quietText = 0x8C8C8C,
+                .buttonBar = other,
+                .buttonText = 0xFFFFFF,
+                .explanationBar = 0x0A0A0A,
+                .explanationText = 0xFFFFFF,
+                .message = main,
+                .border = main,
+            },
+        .radius = 15,
+        .titleFont = TextFont::Condensed,
+        .rowFont = TextFont::Condensed,
+        .controls = ControlShape::Round,
+    };
+}
+
+constexpr BuiltInTheme themes[] = {
+    {.name = "Red", .header = "first", .look = lookWith(0xFF0000, 0x800000)},
+    {.name = "Green", .header = "second", .look = lookWith(0x00FF00, 0x008000)},
+    {.name = "Blue", .header = "first", .look = lookWith(0x0000FF, 0x000080)},
 };
+
+} // namespace
+
+const List<const BuiltInTheme> builtInThemes = themes;
 
 namespace test {
 
@@ -32,6 +72,7 @@ bool plainSwitch;
 uint64_t car;
 int32_t slot;
 const char *slotNames[2] = {"", ""};
+const char *const colorNames[] = {"Red", "Green", "Blue", nullptr};
 int32_t usedSlot;
 
 namespace {
@@ -41,7 +82,7 @@ constexpr FloatRange sizeRange = {.min = 0.5F, .max = 2.0F, .step = 0.25F, .init
 
 constexpr Setting settings[] = {
     {"flag", flag, true},      {"speed", speed, speedRange},
-    {"size", size, sizeRange}, {"color", color, accentNames, 1},
+    {"size", size, sizeRange}, {"color", color, colorNames, 1},
     {"numbers", numbers},      {"name", name},
 };
 

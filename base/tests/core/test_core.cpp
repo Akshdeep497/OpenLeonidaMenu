@@ -14,7 +14,7 @@
 using namespace ol;
 
 TEST(loadsSavedSettings) {
-    test::start("max_options=6\naccent=2\n");
+    test::start("max_options=6\ntheme=Blue\n");
     CHECK_EQUAL(config.theme.rows, 6);
     CHECK_EQUAL(config.theme.accent, 2);
 }
@@ -484,8 +484,8 @@ TEST(textsHaveTheColorsAndFontsOfTheTheme) {
     CHECK(!test::shows(R"(face="$font22")"));
     CHECK(!test::shows("#123456"));
 
-    config.theme.titleFont = static_cast<int32_t>(TextFont::Machine);
-    config.theme.rowFont = static_cast<int32_t>(TextFont::Book);
+    config.theme.titleFont = static_cast<int32_t>(TextFont::Machine) + 1; /* after that of the theme */
+    config.theme.rowFont = static_cast<int32_t>(TextFont::Book) + 1;
     config.theme.colors[static_cast<int32_t>(ColoredPart::RowText)] = 0x123456;
     test::frames(2);
     CHECK(test::shows(R"(face="$font22")"));

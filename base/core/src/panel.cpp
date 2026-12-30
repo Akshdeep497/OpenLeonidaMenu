@@ -15,8 +15,8 @@ constexpr int32_t anchorLeft = 231;
 constexpr int32_t anchorRight = 3609;
 constexpr int32_t anchorTop = 367;
 
-constexpr int32_t footerHeight = 65;
-constexpr float hintsHeight = 58.0F;
+constexpr int32_t hintsHeight = 60;
+constexpr int32_t captionHeight = 65;   /* of the card */
 constexpr float stripGap = 8.0F;        /* between the panel and what stands above or under it */
 constexpr int32_t categoriesShare = 60; /* percent of the width of the page */
 constexpr int32_t categoriesGap = 14;
@@ -31,19 +31,15 @@ int32_t scaled(const Theme &theme, int32_t size) {
 
 /* 0 for one that is switched off. */
 int32_t headerOf(const Theme &theme) {
-    return theme.showsHeader ? scaled(theme, theme.header) : 0;
+    return theme.showsHeader ? scaled(theme, headerHeightOf(theme)) : 0;
 }
 
-int32_t footerOf(const Theme &theme) {
-    return theme.showsFooter ? scaled(theme, footerHeight) : 0;
+int32_t hintsOf(const Theme &theme) {
+    return theme.hints == static_cast<int32_t>(HintPlace::InMenu) ? scaled(theme, hintsHeight) : 0;
 }
 
 bool hasCategories(const Theme &theme) {
     return theme.style == static_cast<int32_t>(MenuStyle::Categories);
-}
-
-bool hasHintsInside(const Theme &theme) {
-    return hasCategories(theme) && theme.hints == static_cast<int32_t>(HintPlace::UnderMenu);
 }
 
 /* Beside the categories, which have the picture, the page starts with its title bar. */
@@ -51,21 +47,24 @@ int32_t pageHeaderOf(const Theme &theme) {
     return hasCategories(theme) ? 0 : headerOf(theme);
 }
 
-/* The footer beside the categories is for the hints. */
-int32_t pageFooterOf(const Theme &theme) {
-    if (!hasCategories(theme)) {
-        return footerOf(theme);
-    }
-    return hasHintsInside(theme) ? scaled(theme, footerHeight) : 0;
+/* Of the title, the rows and what else there is. */
+int32_t heightOf(const Theme &theme, int32_t rowCount, int32_t others) {
+    return ((rowCount + 1) * scaled(theme, theme.row)) + others;
 }
 
-int32_t heightOf(const Theme &theme, int32_t rowCount, int32_t header, int32_t footer) {
-    return header + ((rowCount + 1) * scaled(theme, theme.row)) + footer;
+int32_t pageHeight(const Theme &theme, int32_t rowCount) {
+    return heightOf(theme, rowCount, pageHeaderOf(theme) + hintsOf(theme));
 }
 
-/* Of the panel with the header, which is the highest one. */
+int32_t categoriesHeight(const Theme &theme, int32_t rowCount) {
+    return heightOf(theme, rowCount, headerOf(theme));
+}
+
+/* Of the higher one of the two panels. */
 int32_t menuHeight(const Theme &theme, int32_t rowCount) {
-    return heightOf(theme, rowCount, headerOf(theme), footerOf(theme));
+    const int32_t page = pageHeight(theme, rowCount);
+    const int32_t categories = hasCategories(theme) ? categoriesHeight(theme, rowCount) : 0;
+    return page > categories ? page : categories;
 }
 
 int32_t categoriesWidth(const Theme &theme) {
@@ -109,62 +108,72 @@ int32_t Panel::fittingRows(const Theme &theme) {
 }
 
 int32_t Panel::rowsBeside(const Theme &theme, int32_t categoryRows) {
-    const int32_t space =
-        menuHeight(theme, categoryRows) - heightOf(theme, 0, pageHeaderOf(theme), pageFooterOf(theme));
+    const int32_t space = categoriesHeight(theme, categoryRows) - pageHeight(theme, 0);
     return clamp(space / scaled(theme, theme.row), 1, mostRows);
 }
 
 /* It is put where at least one row fits. fittingRows() keeps the others on the screen. */
 Panel::Panel(const Theme &theme, int32_t rowCount)
-    : hintsInside(hasHintsInside(theme)), radius(static_cast<float>(scaled(theme, theme.radius))),
-      scale(static_cast<float>(theme.scale) / 100.0F), content(scale), rowCount(rowCount) {
-    const int32_t headerSize = pageHeaderOf(theme);
-    const int32_t footerSize = pageFooterOf(theme);
+    : radius(static_cast<float>(scaled(theme, radiusOf(theme)))), scale(static_cast<float>(theme.scale) / 100.0F),
+      content(scale), rowCount(rowCount) {
     left = static_cast<float>(clamp(anchorX(theme) + theme.offsetX, safeLeft, safeRight - menuWidth(theme)));
     frame = {
         .x = left + static_cast<float>(besidePage(theme)),
         .y = static_cast<float>(clamp(anchorTop + theme.offsetY, safeTop, safeBottom - menuHeight(theme, 1))),
         .width = static_cast<float>(scaled(theme, theme.width)),
-        .height = static_cast<float>(heightOf(theme, rowCount, headerSize, footerSize)),
+        .height = static_cast<float>(pageHeight(theme, rowCount)),
     };
-    divide(theme, headerSize, footerSize);
-    hints = {
-        .x = frame.x,
-        .y = frame.bottom() + (scale * stripGap),
-        .width = frame.width,
-        .height = scale * hintsHeight,
-    };
-    if (hintsInside) {
-        hints = footer;
-    } else if (theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom)) {
-        hints.x = static_cast<float>(safeLeft);
-        hints.y = static_cast<float>(safeBottom);
-        hints.width = static_cast<float>(safeRight - safeLeft);
+    divide(theme, pageHeaderOf(theme));
+    const auto hintsSize = static_cast<float>(scaled(theme, hintsHeight));
+    if (theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom)) {
+        hints = {
+            .x = static_cast<float>(safeLeft),
+            .y = static_cast<float>(safeBottom),
+            .width = static_cast<float>(safeRight - safeLeft),
+            .height = hintsSize,
+        };
+    } else {
+        hints = {.x = frame.x, .y = frame.bottom() - hintsSize, .width = frame.width, .height = hintsSize};
     }
     if (theme.row < fullRow) {
         content *= static_cast<float>(theme.row) / static_cast<float>(fullRow);
     }
+    const SelectionShape shape = selectionShapeOf(theme);
+    if (shape != SelectionShape::Full) {
+        constexpr float inset = 7.0F;
+        constexpr float slightlyRound = 8.0F;
+        selectionInset = scale * inset;
+        selectionRadius = shape == SelectionShape::Pill ? selectionAt(0.0F).height * 0.5F : scale * slightlyRound;
+    }
 }
 
 Panel Panel::ofCategories(const Theme &theme, const Panel &page, int32_t rowCount) {
-    const int32_t headerSize = headerOf(theme);
-    const int32_t footerSize = footerOf(theme);
     Panel panel = page;
     panel.rowCount = rowCount;
     panel.frame.x = page.left;
     panel.frame.width = static_cast<float>(categoriesWidth(theme));
-    panel.frame.height = static_cast<float>(heightOf(theme, rowCount, headerSize, footerSize));
-    panel.divide(theme, headerSize, footerSize);
+    panel.frame.height = static_cast<float>(categoriesHeight(theme, rowCount));
+    panel.divide(theme, headerOf(theme));
     return panel;
+}
+
+Box Panel::selectionAt(float place) const {
+    constexpr float smaller = 0.3F; /* above and below, of what it is at the sides */
+    const Box row = rowAt(place);
+    return {
+        .x = row.x + selectionInset,
+        .y = row.y + (selectionInset * smaller),
+        .width = row.width - (2.0F * selectionInset),
+        .height = row.height - (2.0F * selectionInset * smaller),
+    };
 }
 
 /* The highest strip decides, so that going to a row with a shorter text does not move it to the other side. */
 Box Panel::strip(const Theme &theme, float height, float highest) const {
     const float gap = scale * stripGap;
-    const auto place = static_cast<HintPlace>(theme.hints);
-    const float menuBottom = place == HintPlace::UnderMenu && !hintsInside ? hints.bottom() : frame.bottom();
-    const float lowest = static_cast<float>(safeBottom) - (place == HintPlace::ScreenBottom ? gap : 0.0F);
-    Box strip = {.x = frame.x, .y = menuBottom + gap, .width = frame.width, .height = height};
+    const bool hasHintsBelow = theme.hints == static_cast<int32_t>(HintPlace::ScreenBottom);
+    const float lowest = static_cast<float>(safeBottom) - (hasHintsBelow ? gap : 0.0F);
+    Box strip = {.x = frame.x, .y = frame.bottom() + gap, .width = frame.width, .height = height};
     if (strip.y + highest <= lowest) {
         return strip;
     }
@@ -176,23 +185,20 @@ Box Panel::strip(const Theme &theme, float height, float highest) const {
 }
 
 /* Puts the parts into the frame. */
-void Panel::divide(const Theme &theme, int32_t headerHeight, int32_t footerHeight) {
+void Panel::divide(const Theme &theme, int32_t headerHeight) {
     const auto rowHeight = static_cast<float>(scaled(theme, theme.row));
     header = frame;
     header.height = static_cast<float>(headerHeight);
     titleBar = below(header, rowHeight);
     firstRow = below(titleBar, rowHeight);
-    footer = frame;
-    footer.height = static_cast<float>(footerHeight);
-    footer.y = frame.bottom() - footer.height;
 }
 
 Card::Card(const Theme &theme, const Panel &panel) {
     const auto gap = static_cast<float>(scaled(theme, cardGap));
     const auto width = static_cast<float>(scaled(theme, cardWidth));
     const float pictureHeight = width * 0.5F;
-    const auto captionHeight = static_cast<float>(scaled(theme, footerHeight));
-    const float height = panel.titleBar.height + pictureHeight + captionHeight;
+    const auto captionSize = static_cast<float>(scaled(theme, captionHeight));
+    const float height = panel.titleBar.height + pictureHeight + captionSize;
     const float lowest = static_cast<float>(safeBottom) - height;
     frame = {
         .x = panel.left - gap - width,
@@ -206,7 +212,7 @@ Card::Card(const Theme &theme, const Panel &panel) {
     title = frame;
     title.height = panel.titleBar.height;
     picture = below(title, pictureHeight);
-    caption = below(picture, captionHeight);
+    caption = below(picture, captionSize);
 }
 
 Theme windowTheme(const Theme &theme, int32_t rowCount) {
@@ -214,7 +220,6 @@ Theme windowTheme(const Theme &theme, int32_t rowCount) {
     window.style = static_cast<int32_t>(MenuStyle::Classic);
     window.anchor = static_cast<int32_t>(Anchor::Centre);
     window.showsHeader = false;
-    window.showsFooter = false;
     window.offsetX = 0;
     window.offsetY = ((static_cast<int32_t>(stageHeight) - menuHeight(window, rowCount)) / 2) - anchorTop;
     return window;

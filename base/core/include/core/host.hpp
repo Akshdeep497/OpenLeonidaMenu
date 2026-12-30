@@ -29,14 +29,21 @@ struct Picture {
     Format format;
 };
 
+/* The picture at the top of the menu, in one of the built-in themes. */
+struct HeaderPicture {
+    char name[24]; /* as in BuiltInTheme */
+    Picture picture;
+};
+
 struct Host {
+    static constexpr int32_t mostHeaders = 16;
+
     uint64_t offsets[offsetCount]; /* live addresses and plain values, by OffsetId::index */
     uint64_t imageBase;
 
     uint64_t (*clock)(); /* microseconds; may be nullptr */
 
-    Picture header;
-    Picture footer;
+    HeaderPicture headers[mostHeaders]; /* the unused ones have no name */
 
     const char *gameVersion;
     const char *gameTitle;

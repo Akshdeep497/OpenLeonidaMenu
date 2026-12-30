@@ -25,12 +25,12 @@ TEST(defaultPlace) {
     CHECK_EQUAL(panel.frame.x, 2804.0F);
     CHECK_EQUAL(panel.frame.y, 367.0F);
     CHECK_EQUAL(panel.frame.width, 805.0F);
-    CHECK_EQUAL(panel.frame.height, 218.0F + (18.0F * 64.0F) + 75.0F);
+    CHECK_EQUAL(panel.frame.height, 218.0F + (18.0F * 64.0F) + 69.0F);
     CHECK_EQUAL(panel.header.height, 218.0F);
     CHECK_EQUAL(panel.firstRow.height, 64.0F);
-    CHECK_EQUAL(panel.footer.height, 75.0F);
-    CHECK_EQUAL(panel.footer.bottom(), panel.frame.bottom());
-    CHECK_EQUAL(panel.row(17).y, panel.footer.y);
+    CHECK_EQUAL(panel.hints.height, 69.0F);
+    CHECK_EQUAL(panel.hints.bottom(), panel.frame.bottom());
+    CHECK_EQUAL(panel.row(17).y, panel.hints.y);
     CHECK_EQUAL(panel.content, panel.scale);
     CHECK_EQUAL(Panel::fittingRows(config.theme), 19);
 }
@@ -97,23 +97,47 @@ TEST(partsThatAreSwitchedOffTakeNoRoom) {
     test::startWithoutHud();
     const Panel whole = panelWith(5);
     config.theme.showsHeader = false;
-    config.theme.showsFooter = false;
+    config.theme.hints = static_cast<int32_t>(HintPlace::Off);
     const Panel panel = panelWith(5);
     CHECK_EQUAL(panel.titleBar.y, panel.frame.y);
     CHECK_EQUAL(panel.row(4).bottom(), panel.frame.bottom());
-    CHECK_EQUAL(panel.frame.height, whole.frame.height - whole.header.height - whole.footer.height);
+    CHECK_EQUAL(panel.frame.height, whole.frame.height - whole.header.height - whole.hints.height);
     CHECK_EQUAL(card().caption.height, 75.0F);
 }
 
-TEST(hintsStandOutsideThePanel) {
+TEST(hintsCanBeAtTheBottomOfTheScreen) {
     test::startWithoutHud();
-    const Panel panel = panelWith(19);
-    CHECK_EQUAL(panel.hints.width, panel.frame.width);
-    CHECK(panel.hints.y > panel.frame.bottom());
-    CHECK(panel.hints.bottom() < stageHeight);
-
     config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
-    CHECK_EQUAL(panelWith(1).hints.y, lowest);
+    const Panel panel = panelWith(5);
+    CHECK_EQUAL(panel.hints.y, lowest);
+    CHECK_EQUAL(panel.row(4).bottom(), panel.frame.bottom());
+}
+
+TEST(aNumberOfTheThemeCanBeReplaced) {
+    test::startWithoutHud();
+    CHECK_EQUAL(panelWith(5).radius, 17.0F);
+    config.theme.radius = 0;
+    CHECK_EQUAL(panelWith(5).radius, 0.0F);
+    config.theme.header = 100;
+    CHECK_EQUAL(panelWith(5).header.height, 115.0F);
+    resetLayout();
+    CHECK_EQUAL(panelWith(5).radius, 17.0F);
+    CHECK_EQUAL(panelWith(5).header.height, 218.0F);
+}
+
+TEST(theSelectedRowMayHaveRoundEnds) {
+    OwnTheme pill = test::ownTheme("Pill");
+    pill.selection = static_cast<int32_t>(SelectionShape::Pill);
+    test::start("theme=themes/Pill\n", {&pill, 1});
+    const Panel panel = panelWith(5);
+    const Box bar = panel.selectionAt(2.0F);
+    CHECK_EQUAL(panel.selectionRadius, bar.height * 0.5F);
+    CHECK(bar.x > panel.row(2).x && bar.right() < panel.row(2).right());
+    CHECK(bar.y > panel.row(2).y && bar.bottom() < panel.row(2).bottom());
+
+    config.theme.accent = 0;
+    CHECK_EQUAL(panelWith(5).selectionRadius, 0.0F);
+    CHECK_EQUAL(panelWith(5).selectionAt(2.0F).y, panelWith(5).row(2).y);
 }
 
 TEST(theCategoriesStandLeftOfThePage) {
@@ -130,7 +154,7 @@ TEST(theCategoriesStandLeftOfThePage) {
     CHECK_EQUAL(page.titleBar.y, page.frame.y);
     CHECK_EQUAL(page.frame.y, categories.frame.y);
     CHECK_EQUAL(categories.frame.y, classic.frame.y);
-    CHECK_EQUAL(categories.row(13).bottom(), categories.footer.y);
+    CHECK_EQUAL(categories.row(13).bottom(), categories.frame.bottom());
     CHECK_EQUAL(card().frame.right(), page.left - 48.0F);
 
     config.theme.anchor = static_cast<int32_t>(Anchor::Left);
@@ -158,14 +182,12 @@ TEST(aPageIsNeverHigherThanTheCategories) {
     }
 }
 
-TEST(hintsAreInTheFooterBesideTheCategories) {
+TEST(hintsAreBelowThePageBesideTheCategories) {
     test::startWithoutHud();
     config.theme.style = static_cast<int32_t>(MenuStyle::Categories);
-    CHECK(panelWith(5).hintsInside);
-    CHECK_EQUAL(panelWith(5).hints.y, panelWith(5).footer.y);
+    CHECK_EQUAL(panelWith(5).hints.y, panelWith(5).row(4).bottom());
     CHECK_EQUAL(panelWith(5).hints.bottom(), panelWith(5).frame.bottom());
 
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
-    CHECK(!panelWith(5).hintsInside);
     CHECK_EQUAL(panelWith(5).row(4).bottom(), panelWith(5).frame.bottom());
 }

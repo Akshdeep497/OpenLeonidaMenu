@@ -107,11 +107,16 @@ class Object {
     Value value_;
 };
 
+struct GradientColors {
+    uint32_t left;
+    uint32_t right;
+};
+
 /* From one color to another, across a box. */
 class Gradient {
   public:
     bool create();
-    void setColors(const Accent &accent, double alpha = 1.0) const;
+    void setColors(const GradientColors &colors, double alpha = 1.0) const;
 
     /* Runs from left to right, turned clockwise by `turn` radians. */
     void place(const Box &box, float turn = 0.0F) const;
@@ -219,6 +224,7 @@ class TextShadow {
 
 class Text : public Object {
   public:
+    bool create(const Object &parent);
     bool create(const Object &parent, const TextShadow &shadow);
     void place(const char *html, const Box &box, bool visible = true) const;
 

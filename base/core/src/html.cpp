@@ -4,8 +4,6 @@ namespace ol {
 
 namespace {
 
-constexpr uint32_t slashColor = 0x8C8C8C;
-
 const char *nameOf(Align align) {
     switch (align) {
     case Align::Center:
@@ -76,7 +74,7 @@ void writeHtmlLine(TextWriter &out, Align align, List<const TextSpan> spans) {
     out.append("</p>");
 }
 
-void writeHtmlChoice(TextWriter &out, const TextSpan &name, int32_t position, int32_t count) {
+void writeHtmlChoice(TextWriter &out, const TextSpan &name, uint32_t slashColor, int32_t position, int32_t count) {
     char chosen[128];
     char total[16];
     TextWriter(chosen).append(name.text, "   ", position);

@@ -102,15 +102,6 @@ void fillAnswer(ViewRow &row, const RowAnswer &answer) {
     }
 }
 
-/* An icon keeps the color that its item gives it. */
-void colorIcon(Icon &icon, const Theme &theme) {
-    constexpr uint32_t darkest = 0x010101; /* 0 is for no color */
-    const uint32_t color = theme.colors[static_cast<int32_t>(ColoredPart::Icons)];
-    if (icon.color == 0 && color != noColor) {
-        icon.color = color > 0 ? color : darkest;
-    }
-}
-
 /* Names line up, so either all rows leave room for an icon or none has one. A page has them when that is so for at
  * least half of its rows, or when one says something by its color, such as a green check mark. */
 bool hasIcons(const Page &page) {
@@ -142,7 +133,6 @@ int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int3
             if (level.pinned.contains(row) && rows[i].icon.texture == 0) {
                 rows[i].icon = {.texture = icons::pin};
             }
-            colorIcon(rows[i].icon, theme);
         }
     }
     return rowCount;
@@ -311,7 +301,7 @@ void publishView(const Navigation &navigation, const Theme &theme, const Movemen
         /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
         __builtin_memset(&next, 0, sizeof next);
         next.theme = theme;
-        next.art = currentArt();
+        next.header = currentHeader();
     }
     next.movement = movement;
     if (isMenuShown(navigation)) {

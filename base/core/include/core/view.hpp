@@ -86,7 +86,7 @@ struct View {
     Drawing picture = {};
     Overlay overlay;
     Theme theme = {};
-    Art art;
+    uint32_t header = 0; /* the number of its picture */
 };
 
 /* What the buttons do right now, for an open menu. */

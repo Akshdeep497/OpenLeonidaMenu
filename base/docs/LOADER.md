@@ -7,7 +7,7 @@ game, and stays until the game closes to keep the log and the settings file, and
   loader (its own process)                  game
   ------------------------                  -----------------------------
   picks the offsets, checks them            core and its table of addresses
-  maps memory, copies the core    ------>   header and footer images
+  maps memory, copies the core    ------>   the pictures of the themes
   points five calls at the core             trampolines for the five hooks
   saves log lines and settings    <------   shared block
   turns songs into sound          ------>   music in the shared block

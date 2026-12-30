@@ -138,8 +138,8 @@ bool Gradient::create() {
            matrix_.create("flash.geom.Matrix");
 }
 
-void Gradient::setColors(const Accent &accent, double alpha) const {
-    colors_.call("splice", 0.0, 2.0, accent.left, accent.right); /* replaces both elements */
+void Gradient::setColors(const GradientColors &colors, double alpha) const {
+    colors_.call("splice", 0.0, 2.0, colors.left, colors.right); /* replaces both elements */
     alphas_.call("splice", 0.0, 2.0, alpha, alpha);
 }
 
@@ -315,7 +315,7 @@ void TextShadow::release() {
     shadow_.release();
 }
 
-bool Text::create(const Object &parent, const TextShadow &shadow) {
+bool Text::create(const Object &parent) {
     if (!Object::create("flash.text.TextField")) {
         return false;
     }
@@ -325,7 +325,11 @@ bool Text::create(const Object &parent, const TextShadow &shadow) {
     set("selectable", false);
     set("mouseEnabled", false);
     setVisible(false);
-    if (!parent.addChild(*this)) {
+    return parent.addChild(*this);
+}
+
+bool Text::create(const Object &parent, const TextShadow &shadow) {
+    if (!create(parent)) {
         return false;
     }
     set("filters", shadow.filters_);

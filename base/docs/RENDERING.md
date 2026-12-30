@@ -92,14 +92,14 @@ The engine asks for an image by a URL, and the image hook answers the menu's own
 
 | URL | Image |
 |---|---|
-| `img://0/1869375489`, `...490` | header and footer, from `menu/assets/` |
 | `img://0/1869375491` | the blurred scene |
-| `img://0/1870000002` and higher | header and footer of a [theme of the player](THEMES.md), with a new number each time |
+| `img://0/1870000001` to `...016` | the headers of the built-in themes, from `menu/assets/headers/` |
+| `img://0/1870000018` and higher | the header of a [theme of the player](THEMES.md), with a new number each time |
 | `img://7862371198674901435/<texture>` | a map icon the game has loaded, as a signed 32-bit number |
 
-A theme of the player can have other pictures. `themes.cpp` asks the loader for them when the theme changes, and the old
-ones stay until it answers. They have the size of the normal ones and only go into the panel that shows them, as the
-game's memory for images is small.
+A theme of the player can have a header of its own. `themes.cpp` asks the loader for it when the theme changes, and the
+old one stays until it answers. Only the panel that shows the header loads it, as the game's memory for images is
+small.
 
 ## The preview card
 
@@ -125,11 +125,14 @@ therefore looks into the list of the frame that is being drawn, and adds the las
 
 The game keeps a blurred copy of the scene while the counter `blurRequests` is above zero. The menu
 adds one while it is open. That copy is stretched over the whole stage, cut to the rounded panel with a
-mask, darkened to 45 % and covered with a `0A0A0A` sheet at 40 %. The shadow around it is a stack of
-translucent rounded rectangles.
+mask, darkened to 45 % and covered with a sheet in the background colour of the theme. The shadow around it is a stack of
+translucent rounded rectangles, and a border is one more behind the panel.
 
-The coloured bars behind the title and the selected row are shapes in the same layer as the header and footer, so that
-the rounded corners cut them when those are switched off.
+The bars behind the title, the selected row and the button hints are shapes in the same layer as the header, so that the
+rounded corners cut them.
+
+The selected row has colours of its own, as its bar may be bright. While the bar glides, a row gets them once it is more
+than half covered. Texts on the menu have no shadow; only those that stand free over the game do.
 
 Text uses `$font30`, the game's menu font, unless the user chooses another one of the fonts that the game has loaded.
 That font has no Chinese, Japanese or Korean letters, so a text with those uses `$font11`. The game gives that one the

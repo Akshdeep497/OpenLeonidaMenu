@@ -38,6 +38,7 @@ extern uint64_t car;
 /* A page with a row for the chosen slot, and one with a row for each. */
 extern int32_t slot;
 extern const char *slotNames[2];
+extern const char *const colorNames[];
 extern int32_t usedSlot;
 
 /* The switch of a feature without a `stop`. Whether the menu has it, set before test::start. */

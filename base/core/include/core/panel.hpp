@@ -12,13 +12,13 @@ struct Panel {
     Box header;
     Box titleBar;
     Box firstRow;
-    Box footer;
-    Box hints; /* what the buttons do, outside of the frame unless hintsInside */
-    bool hintsInside = false;
+    Box hints;  /* what the buttons do: the last line of the menu, or of the screen */
     float left; /* edge of the whole menu, with the categories */
     float radius;
     float scale;   /* of paddings and lines */
     float content; /* of text and icons, which shrink to fit low rows */
+    float selectionRadius = 0.0F;
+    float selectionInset = 0.0F; /* of the bar of the selected row */
     int32_t rowCount;
 
     Panel(const Theme &theme, int32_t rowCount);
@@ -31,7 +31,10 @@ struct Panel {
     /* The same for a place between two rows. */
     [[nodiscard]] Box rowAt(float place) const { return firstRow.moved(0.0F, place * firstRow.height); }
 
-    /* A strip as wide as the panel: under it and the hints, or above it when there is no room for the highest one.
+    /* The bar of a selected row at such a place. */
+    [[nodiscard]] Box selectionAt(float place) const;
+
+    /* A strip as wide as the panel: under it, or above it when there is no room for the highest one.
      * Without room there either, its height is 0. */
     [[nodiscard]] Box strip(const Theme &theme, float height, float highest) const;
 
@@ -42,7 +45,7 @@ struct Panel {
     static int32_t rowsBeside(const Theme &theme, int32_t categoryRows);
 
   private:
-    void divide(const Theme &theme, int32_t headerHeight, int32_t footerHeight);
+    void divide(const Theme &theme, int32_t headerHeight);
 };
 
 /* The card beside the menu: a title, a picture twice as wide as high, and a caption. */
@@ -55,7 +58,7 @@ struct Card {
     Card(const Theme &theme, const Panel &panel);
 };
 
-/* The same look for a window with so many rows: alone in the middle of the screen, without the pictures of the menu. */
+/* The same look for a window with so many rows: alone in the middle of the screen, without the picture of the menu. */
 Theme windowTheme(const Theme &theme, int32_t rowCount);
 
 /* Pulls the offsets back to where the panel stops at the edge of the screen. */

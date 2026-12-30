@@ -12,7 +12,7 @@ inline constexpr size_t explanationCapacity = 200;
 
 class ExplanationText {
   public:
-    bool create(const gfx::Object &menu, const gfx::TextShadow &shadow);
+    bool create(const gfx::Object &menu);
     void release();
 
     /* Returns the place of the strip to draw behind it. Its height is 0 when there is no text, or no room for it. */

@@ -48,14 +48,6 @@ bool isUsable(const Picture &picture) {
     return picture.data && picture.width > 0 && picture.height > 0;
 }
 
-/* One of our own that the loader brought, or an empty one. */
-Picture pictureAt(const char *url) {
-    if (sameText(url, urls::header)) {
-        return host()->header;
-    }
-    return sameText(url, urls::footer) ? host()->footer : artAt(url);
-}
-
 void *blurredScene(const void *creator, const void *args) {
     constexpr int32_t largest = 0x2000;
     const uint64_t manager = field(creator, values::creatorTextures);
@@ -128,7 +120,7 @@ void *createImage(const void *creator, const void *args, const void *url) {
     if (sameText(text, urls::blur)) {
         return blurredScene(creator, args);
     }
-    const Picture picture = pictureAt(text);
+    const Picture picture = headerAt(text);
     return isUsable(picture) ? newImage(picture) : nullptr;
 }
 

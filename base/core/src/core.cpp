@@ -466,11 +466,11 @@ void runFrame() {
         .besideCategories = Panel::rowsBeside(config.theme, navigation.firstPageRows()),
         .inWindow = Panel::fittingRows(windowTheme(config.theme, mostRows)),
     });
-    const Movement movement = updateMovement(navigation, shownTheme(), frameTime);
+    const Movement movement = updateMovement(navigation, config.theme, frameTime);
     updatePreview(navigation, config.theme, movement.opacity);
-    updateArt();
+    updateHeader();
     updateSpeed();
-    publishView(navigation, shownTheme(), movement);
+    publishView(navigation, config.theme, movement);
     setSceneBlur(navigation.isOpen() || movement.opacity > 0.0F);
     if (isLeaving() && continueLeaving()) {
         startup.store(Startup::Gone);

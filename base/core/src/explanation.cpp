@@ -22,9 +22,9 @@ constexpr float stripHeight(float size, int32_t lines, float scale) {
 
 } // namespace
 
-bool ExplanationText::create(const gfx::Object &menu, const gfx::TextShadow &shadow) {
+bool ExplanationText::create(const gfx::Object &menu) {
     for (gfx::Text &line : lines_) {
-        if (!line.create(menu, shadow)) {
+        if (!line.create(menu)) {
             return false;
         }
     }
@@ -89,7 +89,7 @@ float ExplanationText::measure(const char *text, const Panel &panel, const Theme
     const Fit fit = {
         .room = panel.frame.width - (2.0F * panel.scale * paddingSide),
         .size = panel.scale * size,
-        .font = static_cast<TextFont>(theme.rowFont),
+        .font = rowFontOf(theme),
     };
     if (text[0] == '\0') {
         return 0.0F;
@@ -122,7 +122,7 @@ Box ExplanationText::show(const char *text, const Panel &panel, const Theme &the
     const float height = measure(text, panel, theme, textSize);
     const float highest = stripHeight(panel.scale * textSize, mostLines, panel.scale);
     const Box strip = height > 0.0F ? panel.strip(theme, height, highest) : Box{};
-    place(strip, panel, colorOf(theme, ColoredPart::RowText));
+    place(strip, panel, colorOf(theme, ColoredPart::ExplanationText));
     return strip;
 }
 
