@@ -2,7 +2,6 @@
 
 #include "core/script_slot.hpp"
 #include "ol/memory.hpp"
-#include "ol/script.hpp"
 
 namespace ol {
 
@@ -116,6 +115,14 @@ uintptr_t threadVariable(const ValueId &fromTheEnd) {
     return end != 0 ? end - fromTheEnd.get() : 0;
 }
 
+/* The other script goes on in the context of the one that runs. The one that the menu makes for natives has no room
+ * for that. */
+bool isInsideAScript() {
+    const uintptr_t running = threadVariable(values::scriptVariable);
+    const uintptr_t context = running != 0 ? *reinterpret_cast<const uintptr_t *>(running) : 0;
+    return context != 0 && *reinterpret_cast<const uintptr_t *>(context) == addresses::scriptPooledContextClass.get();
+}
+
 template <typename Function> Function *virtualFunction(uintptr_t object, uintptr_t place) {
     const uintptr_t functions = *reinterpret_cast<const uintptr_t *>(object);
     return *reinterpret_cast<Function *const *>(functions + place);
@@ -216,8 +223,7 @@ bool ScriptObject::has(const Method &method) const {
 }
 
 bool ScriptObject::isReady() const {
-    const uint32_t running = runningScript();
-    if (address_ == 0 || running == 0 || running == script_) {
+    if (address_ == 0 || !isInsideAScript()) {
         return false;
     }
     const uintptr_t objects = threadVariable(values::scriptObjectsVariable);

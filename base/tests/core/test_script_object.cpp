@@ -52,7 +52,7 @@ TEST(callsAMethodOfAnotherScript) {
     CHECK(callsIt());
     CHECK_EQUAL(given.size(), 3U);
     CHECK_EQUAL(given[0], object->address());
-    CHECK_EQUAL(Objects::released, 1);
+    CHECK_EQUAL(Objects::released, 0);
     CHECK(Objects::isPutBack());
 }
 
@@ -93,9 +93,6 @@ TEST(doesNotCallAMethodThatIsNotAsExpected) {
 
 TEST(waitsUntilTheScriptCanRun) {
     start();
-    Objects::run(Objects::owner);
-    CHECK(!callsIt());
-    Objects::run(Objects::running);
     Objects::setState(Objects::owner, 7);
     CHECK(!callsIt());
     Objects::setState(Objects::owner, 2);
@@ -103,6 +100,23 @@ TEST(waitsUntilTheScriptCanRun) {
     Objects::detachThread();
     CHECK(!callsIt());
     CHECK_EQUAL(Objects::calls, 1);
+}
+
+/* The first script of the game has its turn just before the menu, and it is the one with the most useful objects. */
+TEST(callsAMethodOfTheScriptThatHadItsTurn) {
+    start();
+    Objects::run(Objects::owner);
+    CHECK(ScriptObject::service(name, shop).isReady());
+    CHECK(callsIt());
+    CHECK(Objects::isPutBack());
+}
+
+TEST(needsAScriptOfTheGameToCallFrom) {
+    start();
+    Objects::runNone();
+    CHECK(!ScriptObject::service(name, shop).isReady());
+    CHECK(!callsIt());
+    CHECK_EQUAL(Objects::calls, 0);
 }
 
 TEST(tellsWhenAMethodDidNotEnd) {

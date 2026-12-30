@@ -51,8 +51,8 @@ class ScriptObject {
     /* Whether the game has this method where it is expected. */
     [[nodiscard]] bool has(const Method &method) const;
 
-    /* Whether its script can run something now. It cannot in the middle of its own work, so try again in the next
-     * frame. */
+    /* Whether its script can run something now. It can also when it is the one that runs, as the menu has its turn
+     * after the script's own. If not, try again in the next frame. */
     [[nodiscard]] bool isReady() const;
 
     /* Returns false when it did not run to its end. `result` is for a method that gives one number back, and
@@ -67,9 +67,9 @@ class ScriptObject {
 };
 
 inline constexpr auto scriptObjectNeeds =
-    listOf<addresses::objectNumber, addresses::scriptFind, addresses::scriptEnter, addresses::scriptInvoke,
-           addresses::scriptContextPool, addresses::scriptPooledContextClass, addresses::scriptServices,
-           addresses::scriptObjects, addresses::scriptThreadClass, addresses::inventoryLock, addresses::lockEnter,
-           addresses::lockLeave, values::scriptVariable, values::scriptObjectsVariable>;
+    listOf<addresses::scriptFind, addresses::scriptEnter, addresses::scriptInvoke, addresses::scriptContextPool,
+           addresses::scriptPooledContextClass, addresses::scriptServices, addresses::scriptObjects,
+           addresses::scriptThreadClass, addresses::inventoryLock, addresses::lockEnter, addresses::lockLeave,
+           values::scriptVariable, values::scriptObjectsVariable>;
 
 } // namespace ol

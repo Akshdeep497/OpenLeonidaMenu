@@ -65,12 +65,12 @@ class ScriptObjects {
         setField(tables_, 0x15a8 + (2 * 0x40), reinterpret_cast<uintptr_t>(offered_.data()));
         setField(tables_, 0x15b4 + (2 * 0x40), static_cast<uint32_t>(sizeof(uintptr_t)));
         functions_[0xa0 / 8] = reinterpret_cast<uintptr_t>(+[](uintptr_t /*context*/, uint32_t /*isLast*/) {});
-        functions_[0xb8 / 8] = reinterpret_cast<uintptr_t>(+[](uintptr_t /*context*/, void * /*visit*/) {});
-        outer_ = {};
-        outer_.functions = reinterpret_cast<uintptr_t>(functions_);
-        outer_.uses = 1;
+        functions_[0xb8 / 8] = reinterpret_cast<uintptr_t>(goOn);
+        context_ = {};
+        context_.functions = reinterpret_cast<uintptr_t>(functions_);
+        context_.uses = 1;
         run(running);
-        variables_[0] = reinterpret_cast<uintptr_t>(&outer_);
+        variables_[0] = reinterpret_cast<uintptr_t>(&context_);
         variables_[1] = tablesPointer_;
         update();
         test::put(addresses::objectNumber, runningNumber);
@@ -126,13 +126,18 @@ class ScriptObjects {
     /* As in another version of the game. */
     static void changeCode(uint32_t place) { code_[place] ^= 1U; }
     static void setState(uint32_t script, uint8_t state) { threads_[script].data[0x34c] = state; }
-    static void run(uint32_t script) { outer_.script = reinterpret_cast<uintptr_t>(threads_[script].data); }
+    static void run(uint32_t script) {
+        script_ = reinterpret_cast<uintptr_t>(threads_[script].data);
+        context_.script = script_;
+    }
+    /* As when only the menu made a context, for natives. */
+    static void runNone() { context_.functions = reinterpret_cast<uintptr_t>(&threadClass_); }
     static void detachThread() { variables_[1] = 0; }
 
     /* Whether everything is as before a call. */
     static bool isPutBack() {
-        return variables_[0] == reinterpret_cast<uintptr_t>(&outer_) && locks == 0 && outer_.state == 0 &&
-               outer_.uses == 1 && inner_.uses == 0;
+        return variables_[0] == reinterpret_cast<uintptr_t>(&context_) && locks == 0 && context_.script == script_ &&
+               context_.state == 0 && context_.uses == 1;
     }
 
   private:
@@ -199,24 +204,27 @@ class ScriptObjects {
         }
     }
 
+    /* The game takes the context that is there, also for the same script. */
     static void enter(uintptr_t script, uintptr_t /*context*/, uint8_t *visit, uint32_t /*use*/, uint32_t /*number*/) {
-        inner_ = {};
-        inner_.functions = reinterpret_cast<uintptr_t>(functions_);
-        inner_.script = script;
-        inner_.state = 2;
-        inner_.uses = 1;
-        setField(visit, 0x0, outer_.script);
+        setField(visit, 0x0, context_.script);
         setField(visit, 0x8, script);
         setField(visit, 0x10, variables_[0]);
-        setField(visit, 0x18, reinterpret_cast<uintptr_t>(&inner_));
-        setField(visit, 0x20, outer_.state);
-        variables_[0] = reinterpret_cast<uintptr_t>(&inner_);
+        setField(visit, 0x18, variables_[0]);
+        setField(visit, 0x20, context_.state);
+        context_.script = script;
+        context_.state = 2;
+        context_.uses++;
+    }
+
+    static void goOn(Context *context, const uint8_t *visit) {
+        std::memcpy(&context->script, visit, sizeof context->script);
     }
 
     static void invoke(Context *context, const Code *code, uint32_t count, const uint64_t *arguments, uint64_t *result,
                        uint32_t results) {
         calls++;
-        if (context != &inner_ || locks != 1 || code->program != reinterpret_cast<uintptr_t>(program_)) {
+        if (context != &context_ || context->script != find(owner) || context->uses != 2 || locks != 1 ||
+            code->program != reinterpret_cast<uintptr_t>(program_)) {
             return;
         }
         for (const Known &known : methods_) {
@@ -236,8 +244,8 @@ class ScriptObjects {
     static inline std::vector<Service> services_;
     static inline std::vector<uint64_t> offered_;
     static inline Thread threads_[count_];
-    static inline Context outer_;
-    static inline Context inner_;
+    static inline Context context_;
+    static inline uintptr_t script_; /* that has its turn */
     static inline uintptr_t variables_[3];
     static inline uintptr_t functions_[0x20];
     static inline uintptr_t others_;
