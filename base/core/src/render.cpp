@@ -247,7 +247,7 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
         }
         break;
     case Control::Switch:
-        painter.drawSwitch(index, row.on);
+        painter.drawSwitch(index, row.on, row.fill);
         break;
     case Control::Slider:
         painter.drawSlider(index, labelEnd, row.fill);
@@ -479,7 +479,9 @@ class MenuObjects {
     void drawBar(const gfx::Shape &shape, const Box &box) const;
     void drawEdges(const gfx::Shape &shape, const Box &box, float thickness) const;
     void drawPageEdges(const Panel &panel, const Theme &theme) const;
-    void drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme, List<const ViewRow> rows) const;
+    void drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme, List<const ViewRow> rows,
+                  float place) const;
+    void placePage(const Panel &panel, const Movement &movement) const;
     void updateCard(const Panel &panel, const View &view) const;
 
     gfx::Object root_;
@@ -491,7 +493,9 @@ class MenuObjects {
     gfx::Shape sheet_; /* over the blurred scene */
     PanelArt art_;
     PanelArt categoriesArt_;
-    gfx::Shape marks_; /* the controls on the rows; see widget.hpp */
+    gfx::Object page_; /* the rows, which slide in */
+    gfx::Shape marks_; /* the controls on them; see widget.hpp */
+    gfx::Shape categoryMarks_;
     gfx::Gradient gradient_;
     gfx::TextShadow textShadow_;
     TitleTexts title_;
@@ -577,6 +581,8 @@ void MenuObjects::release() {
     textShadow_.release();
     gradient_.release();
     marks_.releaseShape();
+    categoryMarks_.releaseShape();
+    page_.release();
     art_.release();
     categoriesArt_.release();
     sheet_.releaseShape();
@@ -633,14 +639,31 @@ bool MenuObjects::buildBackground() {
     return categoriesArt_.create(menu_) && art_.create(menu_);
 }
 
-bool MenuObjects::buildFront() {
-    for (int32_t i = 0; i < mostRows; i++) {
-        if (!rows_[i].createIcons(menu_) || !categories_[i].createIcons(menu_)) {
+/* The icons are behind the marks, and those behind the texts. */
+bool buildRows(RowObjects (&rows)[mostRows], gfx::Shape &marks, const gfx::Object &parent,
+               const gfx::TextShadow &shadow) {
+    for (RowObjects &row : rows) {
+        if (!row.createIcons(parent)) {
             return false;
         }
     }
-    if (!marks_.create(menu_) || !gradient_.create() || !title_.create(menu_, textShadow_) ||
-        !categoriesTitle_.create(menu_, textShadow_)) {
+    if (!marks.create(parent)) {
+        return false;
+    }
+    for (RowObjects &row : rows) {
+        if (!row.createTexts(parent, shadow)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool MenuObjects::buildFront() {
+    if (!page_.create("flash.display.Sprite") || !menu_.addChild(page_) ||
+        !buildRows(rows_, marks_, page_, textShadow_) || !buildRows(categories_, categoryMarks_, menu_, textShadow_)) {
+        return false;
+    }
+    if (!gradient_.create() || !title_.create(menu_, textShadow_) || !categoriesTitle_.create(menu_, textShadow_)) {
         return false;
     }
     for (HintObjects &hint : hints_) {
@@ -648,15 +671,7 @@ bool MenuObjects::buildFront() {
             return false;
         }
     }
-    if (!explanation_.create(menu_, textShadow_)) {
-        return false;
-    }
-    for (int32_t i = 0; i < mostRows; i++) {
-        if (!rows_[i].createTexts(menu_, textShadow_) || !categories_[i].createTexts(menu_, textShadow_)) {
-            return false;
-        }
-    }
-    return true;
+    return explanation_.create(menu_, textShadow_);
 }
 
 bool MenuObjects::buildCard() {
@@ -828,8 +843,9 @@ void drawAnswer(const gfx::Shape &shape, const Box &row, float scale, const RowA
     }
 }
 
-void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme,
-                           List<const ViewRow> rows) const {
+/* `place` is that of the selected row, or on the way there. */
+void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Theme &theme, List<const ViewRow> rows,
+                           float place) const {
     constexpr double edgeAlpha = 0.6;
     const double alpha = opacity(theme.barOpacity);
     shape.clear();
@@ -839,12 +855,12 @@ void MenuObjects::drawBars(const gfx::Shape &shape, const Panel &panel, const Th
         if (!rows[i].selected) {
             continue;
         }
-        const Box row = panel.row(i);
+        const Box bar = panel.rowAt(place);
         useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, alpha);
-        drawBar(shape, row);
+        drawBar(shape, bar);
         useColors(theme, ColoredPart::SelectionLeft, ColoredPart::SelectionRight, edgeAlpha);
-        drawEdges(shape, row, panel.scale * edgeThickness);
-        drawAnswer(shape, row, panel.scale, rows[i].answer);
+        drawEdges(shape, bar, panel.scale * edgeThickness);
+        drawAnswer(shape, panel.row(i), panel.scale, rows[i].answer);
     }
 }
 
@@ -901,7 +917,7 @@ void MenuObjects::updateCategories(const Panel &page, const View &view, const Ro
         drawPanel(panel, categoriesArt_, view.theme);
         showPart(categoriesArt_.header, filled(panel.header, 700.0F, 190.0F), view.theme.showsHeader);
         showPart(categoriesArt_.footer, filled(panel.footer, 700.0F, 65.0F), view.theme.showsFooter);
-        drawBars(categoriesArt_.bars, panel, view.theme, rows);
+        drawBars(categoriesArt_.bars, panel, view.theme, rows, view.movement.categoryBar);
         updateCategoryButtons(panel, view.theme);
     } else {
         categoriesTitle_.hide();
@@ -909,10 +925,19 @@ void MenuObjects::updateCategories(const Panel &page, const View &view, const Ro
         categoryButtons_[1].hide();
     }
     useColors(view.theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
-    const RowPainter painter(panel, marks_, gradient_, {.accent = style.value, .arrows = style.value});
+    const RowPainter painter(panel, categoryMarks_, gradient_, {.accent = style.value, .arrows = style.value});
     RowStyle quiet = style;
     quiet.value = noteColor;
     updateRows(categories_, painter, quiet, rows);
+}
+
+/* The texts are not cut at the edge of the panel, so the page only comes a short way and is faint at first. */
+void MenuObjects::placePage(const Panel &panel, const Movement &movement) const {
+    constexpr float farthest = 56.0F;
+    constexpr float faintest = 0.35F;
+    const float distance = movement.slide < 0.0F ? -movement.slide : movement.slide;
+    page_.set("x", movement.slide * panel.scale * farthest);
+    page_.set("alpha", 1.0F - (distance * (1.0F - faintest)));
 }
 
 void MenuObjects::updateMenu(const View &view) {
@@ -928,10 +953,11 @@ void MenuObjects::updateMenu(const View &view) {
     const bool hasCategories = view.categoryCount > 0;
     clearPanels();
     marks_.clear();
+    categoryMarks_.clear();
     updateCategories(panel, view, style);
 
     drawPanel(panel, art_, theme);
-    drawBars(art_.bars, panel, theme, rows);
+    drawBars(art_.bars, panel, theme, rows, view.movement.bar);
     showPart(art_.header, panel.header, theme.showsHeader && !hasCategories);
     showPart(art_.footer, panel.footer, theme.showsFooter && !panel.hintsInside && panel.footer.height > 0.0F);
     if (hasCategories) {
@@ -949,9 +975,11 @@ void MenuObjects::updateMenu(const View &view) {
     const RowPainter painter(panel, marks_, gradient_,
                              {.accent = colorOf(theme, ColoredPart::ControlsLeft), .arrows = style.value});
     if (theme.showsScrollbar) {
-        painter.drawScrollbar(view.scroll, view.total);
+        painter.drawScrollbar(view.movement.scroll, view.total);
     }
     updateRows(rows_, painter, style, rows);
+    placePage(panel, view.movement);
+    menu_.set("alpha", view.movement.opacity);
     menu_.setVisible(true);
 }
 
@@ -1063,8 +1091,9 @@ void renderMenu(const void *holder) {
         }
     }
     objects.updateOverlay(view.overlay);
-    objects.updateMessage(view.menuOpen || isGamePaused() ? "" : view.explanation, view.theme);
-    if (!view.menuOpen || !loaded || isGamePaused()) {
+    const bool hasMenu = view.movement.opacity > 0.0F;
+    objects.updateMessage(hasMenu || isGamePaused() ? "" : view.explanation, view.theme);
+    if (!hasMenu || !loaded || isGamePaused()) {
         objects.hideMenu();
         return;
     }

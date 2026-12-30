@@ -54,7 +54,7 @@ void RowPainter::drawChoiceArrows(int32_t row) const {
     drawArrow(row, 37.8F, width, height, thickness);
 }
 
-void RowPainter::drawSwitch(int32_t row, bool on) const {
+void RowPainter::drawSwitch(int32_t row, bool on, float place) const {
     const float width = panel_.scale * 47.6F;
     const float height = panel_.content * 23.9F;
     const float radius = height * 0.5F;
@@ -73,7 +73,7 @@ void RowPainter::drawSwitch(int32_t row, bool on) const {
     const float edge = panel_.content * 3.0F;
     const float size = height - (2.0F * edge);
     const Box knob = {
-        .x = on ? box.right() - edge - size : box.x + edge,
+        .x = box.x + edge + ((width - size - (2.0F * edge)) * place),
         .y = box.y + edge,
         .width = size,
         .height = size,
@@ -190,7 +190,7 @@ void RowPainter::drawHeadingLines(int32_t row, float textWidth) const {
     drawGradient(line.moved(right - width - left, 0.0F), height * 0.5F, pi);
 }
 
-void RowPainter::drawScrollbar(int32_t scroll, int32_t total) const {
+void RowPainter::drawScrollbar(float scroll, int32_t total) const {
     if (total <= panel_.rowCount) {
         return;
     }
@@ -206,7 +206,7 @@ void RowPainter::drawScrollbar(int32_t scroll, int32_t total) const {
     const float item = track.height / static_cast<float>(total);
     const Box thumb = {
         .x = track.x,
-        .y = track.y + (item * static_cast<float>(scroll)),
+        .y = track.y + (item * scroll),
         .width = track.width,
         .height = item * rows,
     };

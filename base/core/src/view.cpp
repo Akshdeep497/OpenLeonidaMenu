@@ -23,6 +23,7 @@ float fraction(float value, float min, float max) {
 }
 
 void fillControl(ViewRow &row, const Item &item) {
+    row.fill = controlPosition(item);
     switch (item.kind()) {
     case ItemKind::Submenu:
         row.control = Control::Submenu;
@@ -31,18 +32,10 @@ void fillControl(ViewRow &row, const Item &item) {
         row.control = Control::Switch;
         row.on = item.toggle();
         break;
-    case ItemKind::Number: {
-        const auto &[value, range, unit] = item.number();
+    case ItemKind::Number:
+    case ItemKind::Decimal:
         row.control = Control::Slider;
-        row.fill = fraction(static_cast<float>(*value), static_cast<float>(range->min), static_cast<float>(range->max));
         break;
-    }
-    case ItemKind::Decimal: {
-        const auto &[value, range, unit] = item.decimal();
-        row.control = Control::Slider;
-        row.fill = fraction(*value, range->min, range->max);
-        break;
-    }
     case ItemKind::Choice:
         row.control = Control::Choice;
         row.position = *item.choice().index + 1;
@@ -178,7 +171,6 @@ void fillMenu(View &view, const Navigation &navigation) {
     const Page &page = *level.page;
     view.menuOpen = true;
     view.card = isPreviewVisible();
-    view.hasPicture = lastPreviewDrawing(view.picture);
     TextWriter(view.title).append(page.title);
     /* The first page is not worth the room, and the categories stand beside the menu anyway. */
     if (const List<const Navigation::Level> levels = navigation.levels(); levels.size() > 2) {
@@ -188,7 +180,6 @@ void fillMenu(View &view, const Navigation &navigation) {
     TextWriter(view.position)
         .append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));
 
-    view.scroll = level.scroll;
     view.total = order.size();
     view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);
     fillExplanation(view, level);
@@ -200,7 +191,37 @@ void fillMenu(View &view, const Navigation &navigation) {
     }
 }
 
+/* The control of the selected row may be on its way to a new value. */
+void placeControl(View &view) {
+    for (ViewRow &row : view.rows) {
+        if (row.selected && (row.control == Control::Switch || row.control == Control::Slider)) {
+            row.fill = view.movement.control;
+        }
+    }
+}
+
 } // namespace
+
+bool isMenuShown(const Navigation &navigation) {
+    return navigation.isOpen() && !isArrangingWheel();
+}
+
+float controlPosition(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Toggle:
+        return item.toggle() ? 1.0F : 0.0F;
+    case ItemKind::Number: {
+        const auto &[value, range, unit] = item.number();
+        return fraction(static_cast<float>(*value), static_cast<float>(range->min), static_cast<float>(range->max));
+    }
+    case ItemKind::Decimal: {
+        const auto &[value, range, unit] = item.decimal();
+        return fraction(*value, range->min, range->max);
+    }
+    default:
+        return 0.0F;
+    }
+}
 
 void fillHints(Hints &hints, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
@@ -234,16 +255,25 @@ void resetView() {
     clearOverlay();
 }
 
-void publishView(const Navigation &navigation, const Theme &theme) {
-    /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
-    __builtin_memset(&next, 0, sizeof next);
-    next.theme = theme;
-    next.art = currentArt();
-    if (navigation.isOpen() && !isArrangingWheel()) {
+void publishView(const Navigation &navigation, const Theme &theme, const Movement &movement) {
+    const bool isFadingOut = !isMenuShown(navigation) && movement.opacity > 0.0F;
+    if (isFadingOut) {
+        __builtin_memcpy(&next, &shown, sizeof next);
+        next.menuOpen = false;
+    } else {
+        /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
+        __builtin_memset(&next, 0, sizeof next);
+        next.theme = theme;
+        next.art = currentArt();
+    }
+    next.movement = movement;
+    if (isMenuShown(navigation)) {
         fillMenu(next, navigation);
     } else if (const char *const message = currentNotice()) {
         TextWriter(next.explanation).append(message);
     }
+    placeControl(next);
+    next.hasPicture = movement.opacity > 0.0F && lastPreviewDrawing(next.picture);
     next.overlay = currentOverlay();
     if (__builtin_memcmp(&next, &shown, sizeof next) == 0) {
         return;

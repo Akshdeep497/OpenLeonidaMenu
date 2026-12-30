@@ -36,7 +36,7 @@ class ShownPage {
     }
 
     void render() {
-        publishView(navigation_, config.theme);
+        publishView(navigation_, config.theme, updateMovement(navigation_, config.theme, Navigation::usualFrame));
         movie_.render(1);
     }
 

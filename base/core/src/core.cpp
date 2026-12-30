@@ -7,6 +7,7 @@
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
 #include "core/leaving.hpp"
+#include "core/movement.hpp"
 #include "core/music.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
@@ -385,6 +386,7 @@ void leaveWhenAsked(bool canShow) {
         return;
     }
     navigation.close();
+    resetMovement();
     menuOpen.store(false);
     updateWatcher(); /* tells the features that the menu closed */
     saveSettings();
@@ -439,10 +441,11 @@ void runFrame() {
 
     navigation.setVisibleRows(Panel::fittingRows(config.theme),
                               Panel::rowsBeside(config.theme, navigation.firstPageRows()));
-    updatePreview(navigation, config.theme);
+    const Movement movement = updateMovement(navigation, config.theme, frameTime);
+    updatePreview(navigation, config.theme, movement.opacity);
     updateArt();
-    publishView(navigation, shownTheme());
-    setSceneBlur(navigation.isOpen());
+    publishView(navigation, shownTheme(), movement);
+    setSceneBlur(navigation.isOpen() || movement.opacity > 0.0F);
     if (isLeaving() && continueLeaving()) {
         startup.store(Startup::Gone);
         tellGone();
@@ -562,6 +565,7 @@ void startCore(const Host *host) {
     resetPlay();
     resetHelp();
     resetFeedback();
+    resetMovement();
     resetKeyboard();
     resetMusic();
     forgetMade();

@@ -40,7 +40,8 @@ class RowPainter {
 
     void drawSubmenuArrow(int32_t row) const;
     void drawChoiceArrows(int32_t row) const;
-    void drawSwitch(int32_t row, bool on) const;
+    /* `place` is how far the knob is to the right, 0 to 1. */
+    void drawSwitch(int32_t row, bool on, float place) const;
 
     /* A dot after the label. Returns where it ends. */
     [[nodiscard]] float drawChangedDot(int32_t row, float labelEnd) const;
@@ -53,7 +54,7 @@ class RowPainter {
     void drawHeadingLines(int32_t row, float textWidth) const;
 
     /* Beside the panel, on pages with more rows than it shows. */
-    void drawScrollbar(int32_t scroll, int32_t total) const;
+    void drawScrollbar(float scroll, int32_t total) const;
 
   private:
     [[nodiscard]] float rightEdge(float distance) const {

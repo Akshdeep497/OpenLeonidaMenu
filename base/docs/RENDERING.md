@@ -8,6 +8,7 @@ renderer: without the HUD the menu does not open.
 |---|---|
 | `view.cpp` | what is on the screen, copied from the tick to the render thread |
 | `render.cpp` | builds the objects and places them |
+| `movement.cpp` | where things are on the way from the last state to this one |
 | `widget.cpp` | the switches, sliders, arrows and samples of a color on the rows, and the scrollbar |
 | `explanation.cpp` | what the selected row does, in one or two lines under the menu |
 | `panel.cpp` | sizes and position of the panel |
@@ -55,6 +56,25 @@ The user chooses between them in Settings > Layout > Menu style. A menu needs no
 - **Categories**: the first page stays on the left, and L1 and R1 go to its next or previous submenu.
   `Panel::ofCategories` has the place of the left panel. `Page::note` writes a short text beside a page's name there,
   such as the version beside *About*.
+
+## Movement
+
+The state of the menu changes at once, and only the drawing takes a moment to follow. The tick works out where things
+are (`Movement`), and the render thread draws them there. All of it goes by the time that passed, in real time.
+
+| | Seconds |
+|---|---|
+| the bar of the selected row, the scroll bar, the knob of a switch, a slider | 0.08 |
+| a page, from the right when it is opened and from the left when the player goes back | 0.12 |
+| the menu when it opens and closes | 0.1 |
+
+- A new goal on the way to the last one is reached at once, so a held direction never leaves the bar behind.
+- A frame of 0.09 s or longer ends every movement.
+- When a list gets other rows while it is open, its bar jumps with the selected row.
+- The rows are in a layer of their own, `page_`. Moving that one takes the same calls as leaving it where it is. The texts
+  are not cut at the edge of the panel, so a page only comes a short way and is faint at first.
+- A menu that fades out is closed: the game has the buttons back, and the view keeps what it showed last.
+- `config.theme.movesSmoothly` turns all of it off.
 
 ## Pictures of the buttons
 

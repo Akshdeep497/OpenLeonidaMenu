@@ -385,7 +385,7 @@ TEST(theRowsOfTheWheelCanBeArranged) {
     test::frame();
     CHECK(test::shows(">2 of 40<"));
     CHECK(test::choose("Arrange the wheel"));
-    test::frame();
+    test::frames(3);
     CHECK(test::shows(">Left / Right: move it<"));
     CHECK(!test::shows(">Arrange the wheel<")); /* the menu makes room */
     test::frame(0, up);

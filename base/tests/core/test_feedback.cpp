@@ -72,7 +72,7 @@ class Answers {
 
     [[nodiscard]] const ViewRow &row() const {
         static View view;
-        publishView(navigation_, config.theme);
+        publishView(navigation_, config.theme, updateMovement(navigation_, config.theme, Navigation::usualFrame));
         CHECK(copyView(view));
         return view.rows[navigation_.top().cursor];
     }

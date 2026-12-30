@@ -91,6 +91,7 @@ constexpr Setting settings[] = {
     {"show_icons", config.theme.showsIcons, true},
     {"show_pictures", config.theme.showsPictures, true},
     {"show_explanations", config.theme.showsExplanations, true},
+    {"smooth_movement", config.theme.movesSmoothly, true},
 };
 
 } // namespace
@@ -116,6 +117,7 @@ void resetLayout() {
     theme.showsIcons = true;
     theme.showsPictures = true;
     theme.showsExplanations = true;
+    theme.movesSmoothly = true;
 }
 
 void resetColorsAndFonts() {

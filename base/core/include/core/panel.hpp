@@ -26,9 +26,10 @@ struct Panel {
     /* The panel with the categories, left of the one with the page and level with its top. */
     static Panel ofCategories(const Theme &theme, const Panel &page, int32_t rowCount);
 
-    [[nodiscard]] Box row(int32_t index) const {
-        return firstRow.moved(0.0F, static_cast<float>(index) * firstRow.height);
-    }
+    [[nodiscard]] Box row(int32_t index) const { return rowAt(static_cast<float>(index)); }
+
+    /* The same for a place between two rows. */
+    [[nodiscard]] Box rowAt(float place) const { return firstRow.moved(0.0F, place * firstRow.height); }
 
     /* A strip as wide as the panel: under it and the hints, or above it when there is no room for the highest one.
      * Without room there either, its height is 0. */

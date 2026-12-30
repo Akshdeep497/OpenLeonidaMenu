@@ -62,6 +62,7 @@ struct Theme {
     bool showsIcons;        /* on the rows */
     bool showsPictures;     /* beside the menu */
     bool showsExplanations; /* of the selected row, under the menu */
+    bool movesSmoothly;     /* or jumps from one state to the next */
 };
 
 struct Config {

@@ -61,6 +61,7 @@ struct FakeGfxState {
     int32_t builds = 0;
     bool isBroken = false; /* the movie cannot be used yet */
     int32_t draws = 0;
+    int32_t calls = 0; /* of the engine, in the last render */
     int32_t loaders = 0;
     int32_t loads = 0;
     int32_t unloads = 0;

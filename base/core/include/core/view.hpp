@@ -3,6 +3,7 @@
 #include "core/explanation.hpp"
 #include "core/feedback.hpp"
 #include "core/html.hpp"
+#include "core/movement.hpp"
 #include "core/nav.hpp"
 #include "core/preview.hpp"
 #include "core/themes.hpp"
@@ -28,7 +29,7 @@ struct ViewRow {
     Control control = Control::None;
     bool on = false;         /* the switch */
     bool changed = false;    /* a number or a choice that is not at its normal value */
-    float fill = 0.0F;       /* the slider, 0 to 1 */
+    float fill = 0.0F;       /* the slider, 0 to 1, or where the knob of the switch is */
     int32_t position = 0;    /* the choice, from 1 */
     int32_t choices = 0;     /* how many there are, or 0 to show only the name */
     bool isPart = false;     /* of the row above it */
@@ -61,13 +62,13 @@ struct Overlay {
 };
 
 struct View {
-    bool menuOpen = false;
+    bool menuOpen = false; /* one that fades out is closed already */
+    Movement movement;
     char title[136]; /* may be a text that was searched for */
     char before[64]; /* the title of the page that this one was opened from, or empty */
     char position[32];
     char explanation[explanationCapacity]; /* of the selected row, or a message; empty for none */
     int32_t rowCount = 0;
-    int32_t scroll = 0; /* rows above the first one shown */
     int32_t total = 0;
     ViewRow rows[mostRows];
     int32_t categoryCount = 0; /* 0 without the panel for them */
@@ -86,10 +87,17 @@ void fillHints(Hints &hints, const Navigation &navigation);
 
 void resetView();
 
+/* Whether the menu is on the screen and not on its way out. While rows of the quick wheel are arranged, that takes its
+ * place. */
+bool isMenuShown(const Navigation &navigation);
+
+/* How far the slider or the knob of a switch is to the right, 0 to 1. */
+float controlPosition(const Item &item);
+
 /* Tick side. */
 void clearOverlay();
 const Overlay &currentOverlay();
-void publishView(const Navigation &navigation, const Theme &theme);
+void publishView(const Navigation &navigation, const Theme &theme, const Movement &movement);
 
 /* Render side. Returns false when the tick was writing; the next render gets it. */
 bool copyView(View &out);

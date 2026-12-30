@@ -83,6 +83,11 @@ int32_t countMovedValues() {
     return moved;
 }
 
+void noteCall(const void *context) {
+    fakeGfx.lastContext = context;
+    fakeGfx.calls++;
+}
+
 double textWidthOf(std::string_view html) {
     if (fakeGfx.letterWidth == 0.0) {
         return fakeGfx.textWidth;
@@ -107,7 +112,7 @@ uint8_t invoke(void *context, gfx::Value *result, const char *name, const gfx::V
         loaders.insert(lastObject);
         fakeGfx.loaders++;
     }
-    fakeGfx.lastContext = context;
+    noteCall(context);
     return success;
 }
 
@@ -134,14 +139,14 @@ uint8_t setMember(void *context, uint64_t object, const char *member, gfx::Value
         fakeGfx.objects[object].html = readData<const char *>(value);
         fakeGfx.text.append(fakeGfx.objects[object].html).append("\n");
     }
-    fakeGfx.lastContext = context;
+    noteCall(context);
     fakeGfx.draws++;
     return success;
 }
 
 uint8_t getVariable(void *context, gfx::Value * /*out*/, const char *name, uint32_t /*a*/, uint32_t /*b*/,
                     uint32_t /*c*/) {
-    fakeGfx.lastContext = context;
+    noteCall(context);
     if (std::string_view(name) != "root") {
         return success;
     }
@@ -167,7 +172,7 @@ uint8_t getMember(void *context, uint64_t object, const char *member, gfx::Value
     } else {
         returnObject(out);
     }
-    fakeGfx.lastContext = context;
+    noteCall(context);
     return success;
 }
 
@@ -221,7 +226,7 @@ uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const c
     if (name == "beginFill") {
         fakeGfx.fills.push_back(static_cast<uint32_t>(readData<double>(args)));
     }
-    fakeGfx.lastContext = context;
+    noteCall(context);
     return success;
 }
 
@@ -270,6 +275,7 @@ void FakeMovie::render(int32_t times) {
     for (int32_t i = 0; i < times; i++) {
         fakeGfx.text.clear();
         fakeGfx.gradients = 0;
+        fakeGfx.calls = 0;
         fakeGfx.fills.clear();
         ol_core_render(holder_);
     }

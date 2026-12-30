@@ -95,6 +95,7 @@ TEST(putsBackAPictureThatTheGameDropped) {
     CHECK_EQUAL(frameWithoutTick().drawings[0][0], carA);
 
     test::press(test::openCombo);
+    test::frames(2); /* it fades out with the menu */
     CHECK_EQUAL(frameWithoutTick().count, 0);
 }
 

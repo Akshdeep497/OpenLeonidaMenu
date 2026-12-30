@@ -10,8 +10,8 @@ namespace ol {
 
 void resetPreview();
 
-/* Call once per game frame, after the menu has moved. */
-void updatePreview(const Navigation &navigation, const Theme &theme);
+/* Call once per game frame, after the menu has moved. The picture fades with it. */
+void updatePreview(const Navigation &navigation, const Theme &theme, float opacity);
 
 /* Whether the selected item has a picture, which may still be loading. */
 bool isPreviewVisible();

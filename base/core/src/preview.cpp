@@ -3,6 +3,7 @@
 
 #include "core/panel.hpp"
 #include "core/texture_names.hpp"
+#include "core/view.hpp"
 #include "ol/game.hpp"
 #include "ol/memory.hpp"
 #include "ol/native.hpp"
@@ -203,13 +204,16 @@ void restorePreview(const Drawing &drawing) {
     }
 }
 
-void updatePreview(const Navigation &navigation, const Theme &theme) {
+void updatePreview(const Navigation &navigation, const Theme &theme, float opacity) {
     if (!canDraw()) {
         return;
     }
     const Navigation::Level &level = navigation.top();
-    wanted = navigation.isOpen() && theme.showsPictures ? pictureAt(*level.page, level.cursor) : Texture{};
-    if (!cache.use(wanted.name)) {
+    const bool isFadingOut = !isMenuShown(navigation) && opacity > 0.0F;
+    wanted = isMenuShown(navigation) && theme.showsPictures ? pictureAt(*level.page, level.cursor) : Texture{};
+    if (isFadingOut) {
+        cache.use(shown.name);
+    } else if (!cache.use(wanted.name)) {
         wanted = {};
         shown = {};
     } else {
@@ -224,9 +228,9 @@ void updatePreview(const Navigation &navigation, const Theme &theme) {
     cache.releaseUnused();
     drawn = drawn && shown.name != 0;
     if (shown.name != 0) {
-        constexpr int32_t opaque = 255;
+        const auto alpha = static_cast<int32_t>(255.0F * opacity);
         const Box place = Card(theme, Panel(theme, navigation.visibleRows())).picture;
-        if (const Drawing *const drawing = draw(shown.name, fitted(place, shownRatio), opaque)) {
+        if (const Drawing *const drawing = draw(shown.name, fitted(place, shownRatio), alpha)) {
             lastDrawing = *drawing;
             drawn = true;
         }

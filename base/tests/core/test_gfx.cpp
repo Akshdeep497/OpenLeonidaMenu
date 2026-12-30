@@ -27,7 +27,8 @@ FakeMovie makeHud(uint32_t children = 10) {
 void show(const Page &page, int32_t visibleRows = 8) {
     Navigation navigation(page, visibleRows, test::openCombo);
     navigation.update(nextInput({}, test::openCombo, test::openCombo, {}, {}));
-    publishView(navigation, config.theme);
+    resetMovement();
+    publishView(navigation, config.theme, updateMovement(navigation, config.theme, 1.0F));
 }
 
 const ViewRow &shownRow(int32_t index) {
