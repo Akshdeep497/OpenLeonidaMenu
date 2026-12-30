@@ -36,6 +36,4 @@ bool Process::patch(uint64_t address, Bytes bytes) const {
 
 void ol::loader::detail::logLine(const char * /*line*/) {}
 
-void ol::loader::detail::showNotification(const char *message) {
-    fake::notifications.emplace_back(message);
-}
+void ol::loader::detail::showNotification(const char * /*message*/) {}

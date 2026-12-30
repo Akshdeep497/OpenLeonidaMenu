@@ -557,6 +557,102 @@ TEST(aRowCanShowASampleOfAColor) {
     CHECK_EQUAL(draws(0x03fd04), 1);
 }
 
+TEST(aRowCanHaveADotForSomethingNew) {
+    static bool isNew;
+    static int32_t asked;
+    static int32_t choice;
+    static bool on;
+    static constexpr auto hasNews = [](const Item & /*item*/) {
+        asked++;
+        return isNew;
+    };
+    static constexpr IntRange range = {.min = 0, .max = 9, .step = 1, .initial = 0};
+    static const char *const names[] = {"None", "Red", nullptr};
+    static constexpr Page inner = {.title = "Inner"};
+    static constexpr Item items[] = {
+        Info("Selected", nullptr).dotWhile(hasNews),
+        Info("Newest", [](TextWriter &out) { out.append("2.0"); }).dotWhile(hasNews),
+        Submenu("Inner", inner).dotWhile(hasNews),
+        Choice("Smoke", choice, names).dotWhile(hasNews),
+        Number("Shade", choice, range).dotWhile(hasNews),
+        Toggle("Light", on).dotWhile(hasNews),
+        Info("Plain", nullptr),
+        Action("Out of sight", [] {}).dotWhile(hasNews),
+    };
+    static constexpr Page page = {.title = "News", .items = items};
+    constexpr uint32_t accent = 0xfe0102;
+    constexpr uint32_t selectedText = 0x03fd04;
+    const auto dots = [](uint32_t color) {
+        return std::ranges::count_if(fakeGfx.rounds, [color](const FakeRound &round) {
+            return round.color == color && round.width == round.height;
+        });
+    };
+    test::startWithoutHud();
+    config.theme.style = static_cast<int32_t>(MenuStyle::Classic);
+    config.theme.showsScrollbar = false;
+    config.theme.colors[static_cast<int32_t>(ColoredPart::Controls)] = accent;
+    config.theme.colors[static_cast<int32_t>(ColoredPart::SelectedText)] = selectedText;
+    FakeMovie hud = makeHud();
+    isNew = false;
+    show(page, 7);
+    hud.render(ready + 1);
+    const size_t fills = fakeGfx.fills.size();
+    CHECK_EQUAL(dots(accent), 0);
+    CHECK_EQUAL(dots(selectedText), 0);
+
+    isNew = true;
+    asked = 0;
+    show(page, 7);
+    CHECK_EQUAL(asked, 6);
+    CHECK(shownRow(0).hasDot);
+    CHECK(!shownRow(6).hasDot);
+    hud.render(1);
+    CHECK_EQUAL(dots(accent), 5);
+    CHECK_EQUAL(dots(selectedText), 1);
+    CHECK_EQUAL(fakeGfx.fills.size(), fills + 6);
+}
+
+TEST(aDotAndASampleStandBesideEachOther) {
+    static constexpr IntRange range = {.min = 0, .max = 9, .step = 1, .initial = 0};
+    static const char *const names[] = {"None", "Red", nullptr};
+    static int32_t choice;
+    static bool on;
+    static constexpr uint32_t sample = 0x112233;
+    static constexpr auto always = [](const Item & /*item*/) { return true; };
+    static constexpr Page inner = {.title = "Inner"};
+    static constexpr Item items[] = {
+        Info("Selected", nullptr),
+        Info("Info", nullptr).color(sample).dotWhile(always),
+        Submenu("Inner", inner).color(sample).dotWhile(always),
+        Choice("Smoke", choice, names).color(sample).dotWhile(always),
+        Number("Shade", choice, range).color(sample).dotWhile(always),
+        Toggle("Light", on).color(sample).dotWhile(always),
+    };
+    static constexpr Page page = {.title = "News", .items = items};
+    constexpr uint32_t accent = 0xfe0102;
+    test::startWithoutHud();
+    config.theme.showsScrollbar = false;
+    config.theme.colors[static_cast<int32_t>(ColoredPart::Controls)] = accent;
+    choice = 0;
+    FakeMovie hud = makeHud();
+    show(page);
+    hud.render(ready + 1);
+    std::vector<FakeRound> dots;
+    std::vector<FakeRound> samples;
+    for (const FakeRound &round : fakeGfx.rounds) {
+        if (round.color == sample) {
+            samples.push_back(round);
+        } else if (round.color == accent && round.width == round.height) {
+            dots.push_back(round);
+        }
+    }
+    CHECK_EQUAL(dots.size(), 5U);
+    CHECK_EQUAL(samples.size(), 5U);
+    for (size_t i = 0; i < dots.size(); i++) {
+        CHECK(samples[i].x + samples[i].width < dots[i].x);
+    }
+}
+
 TEST(onlyRowsInSightAreAskedForTheirColor) {
     static int32_t asked;
     static constexpr auto ask = [](const Item & /*item*/) {

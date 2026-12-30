@@ -459,7 +459,7 @@ void runFrame() {
     updateFeedback(frameTime);
     if (!isLeaving()) {
         updateExternalPad();
-        followNewestVersion();
+        requestUpdateCheck();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
     followMenuWithColorPicker(navigation);

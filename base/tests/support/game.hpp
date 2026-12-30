@@ -54,6 +54,9 @@ bool choose(const char *label);
 /* The color that the selected row shows a sample of, or noColor. */
 uint32_t selectedSample();
 
+/* Whether a row with this label is in sight, on the page or beside it, and has a dot. */
+bool hasDot(const char *label);
+
 /* Whether the last frame had this text. */
 bool shows(const char *text);
 

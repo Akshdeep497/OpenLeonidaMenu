@@ -106,6 +106,7 @@ class Item {
     using IsShown = bool (*)();
     using IsThere = bool (*)(const Item &item);
     using IsChecked = bool (*)(const Item &item);
+    using HasDot = bool (*)(const Item &item);
     using WhyNot = const char *(*)();
 
     struct NumberValue {
@@ -149,6 +150,14 @@ class Item {
     [[nodiscard]] constexpr Item checkedWhile(IsChecked function) const {
         Item item = *this;
         item.isChecked_ = function;
+        return item;
+    }
+
+    /* Puts a dot at its right end, before the control, while the function says yes: for something new that the player
+     * should look at, and for the rows that lead there. It is only asked for rows in sight, but in every frame. */
+    [[nodiscard]] constexpr Item dotWhile(HasDot function) const {
+        Item item = *this;
+        item.hasDot_ = function;
         return item;
     }
 
@@ -362,6 +371,9 @@ class Item {
         return isChecked_ || (icon_.texture != 0 && icon_.color != 0);
     }
 
+    /* What the function that dotWhile() got says. */
+    [[nodiscard]] bool hasDot() const { return hasDot_ && hasDot_(*this); }
+
     /* The color of its sample, or noColor. */
     [[nodiscard]] uint32_t currentColor() const {
         if (readColor_) {
@@ -452,6 +464,7 @@ class Item {
     IsShown isShown_ = nullptr;
     IsThere isThere_ = nullptr;
     IsChecked isChecked_ = nullptr;
+    HasDot hasDot_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;

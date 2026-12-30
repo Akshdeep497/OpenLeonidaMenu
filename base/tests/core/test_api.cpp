@@ -174,6 +174,13 @@ TEST(tellsTheColorOfARow) {
     CHECK(!page.has(R"("label":"No car","color")"));
 }
 
+TEST(tellsWhichRowHasADot) {
+    test::start();
+    const Answer page = ask(request(ApiBox::Call::Page, "pictures"));
+    CHECK(page.has(R"("label":"Car B","picture":"0xb1","value":"","dot":true})"));
+    CHECK(page.has(R"("label":"No car","value":""})"));
+}
+
 TEST(sendsAPictureOnceItIsLoaded) {
     constexpr uint64_t name = 0xA1;
     static const std::vector<uint8_t> data(0x1000, 7);

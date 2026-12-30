@@ -105,6 +105,7 @@ void fillRow(ViewRow &row, const Item &item, bool selected, TextContext context)
     row.isPart = item.isPart();
     row.disabled = !item.isUsable();
     row.sample = row.disabled ? noColor : item.currentColor();
+    row.hasDot = item.hasDot();
     if (!row.disabled) {
         fillControl(row, item);
         const Setting *const setting = settingFor(item);

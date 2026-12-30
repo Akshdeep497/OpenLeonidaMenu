@@ -45,6 +45,7 @@ Add to an item what it needs, in any order:
 |---|---|
 | `.icon(icons::car)` | an icon, then optionally another color than its own, and another icon behind it |
 | `.checkedWhile(isDone)` | a green check mark in the place of the icon, while `bool isDone(const Item &item)` says yes |
+| `.dotWhile(hasNews)` | a dot at the right end, before the arrow or the control, while `bool hasNews(const Item &item)` says yes: see [below](#a-dot-for-something-new) |
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
 | `.color(0xE8705A)` | a small sample of that color on the row, or of what a function returns: see below |
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
@@ -94,6 +95,30 @@ so it leaves the icon alone. `rgb(red, green, blue)` makes a color from numbers 
 
 The names in `icons` say what they show. The game has many more for its map, which work by their name:
 `icons::named("blip_store_tattoo")`.
+
+## A dot for something new
+
+A dot leads the player to something that they would not look for, without a message in the way of the game. Give it to the
+row itself and to the rows that lead there, with the same function:
+
+```cpp
+bool isMailWaiting;
+
+bool hasMail(const Item & /*item*/) {
+    return isMailWaiting;
+}
+
+constexpr Item mailItems[] = {
+    Info("Letter", [](TextWriter &out) { out.write("From {1}", Name{"Rosa"}); }).dotWhile(hasMail),
+};
+constexpr Page mailPage = {.title = "Mail", .items = mailItems};
+constexpr Item doorItems[] = {Submenu("Mail", mailPage).dotWhile(hasMail)};
+```
+
+The function is asked for the rows in sight, in every frame, so the dot goes as soon as it says no. It should only return
+what is known already. The dot has the color `changed_dot` of the [theme](../THEMES.md), or that of the text on the selected
+row. It works in both layouts and beside the text of `.shows` or of a page's `note`. Other programs get it as
+[`dot`](../HTTP_API.md#what-the-tv-shows).
 
 ## A color of the player's own
 

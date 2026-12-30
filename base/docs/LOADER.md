@@ -41,13 +41,13 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 
 ## Newer versions
 
-A menu can tell its players when there is a newer version. Nothing is downloaded or installed. It is off until the player
-switches `config.updateCheck` on, and a menu without an `UPDATE_URL` in `menu/config.mk` never asks.
+A menu can show its players that there is a newer version. Nothing is downloaded or installed. This is on at first, and
+the player can switch it off with `config.updateCheck`. A menu without an `UPDATE_URL` in `menu/config.mk` never asks.
 
 The core leaves the wish in the `UpdateBox` of the shared block. Then `update.cpp` reads one small file over HTTPS, the one at
-`UPDATE_URL`, once each time the menu is loaded or when the switch is turned on. When the version in it is higher than
-`menu/VERSION`, a notification says so, once for each version. The core keeps in the settings which one it was. A menu can
-show the answer with [`newestVersion()`](api/game.md).
+`UPDATE_URL`, once each time the menu is loaded or when the switch is turned on. It puts the answer into the box, and that
+is all: there is no message. The menu shows it with [`newestVersion()` and `hasNewerVersion()`](api/game.md), such as with
+[a dot](api/pages.md#a-dot-for-something-new) on the rows that lead there.
 
 The file has nothing but a version such as `1.2.3` in it. `.github/workflows/payloads.yml` writes one to the branch
 `payloads` at each release, so players only hear of a version that they can get.
@@ -55,6 +55,10 @@ The file has nothing but a version such as `1.2.3` in it. `.github/workflows/pay
 - The server gets the address of the file, the name `version-check/1.0` and, as always, the player's IP address. The web
   library adds the firmware version and `PlayStation 5` to that name, so the header is written again without them. When
   that fails, nothing is sent.
+- Only the file itself will do, with the status 200. A redirect is not followed, so that nobody else hears of the request
+  and the login page of a public Wi-Fi is no answer. `UPDATE_URL` must not be the address of one.
+- The version must be the whole text, and only white space may follow. An answer of 64 characters or more is refused, and
+  so is a version that is more than 100 main versions ahead, such as 999.999.999.
 - The certificate of the server is not checked. Only a version counts as an answer, so the worst that a wrong server can do
   is to name one that is not there. Do not use this code for anything more than that.
 - The request has a thread of its own. The libraries of the console for it are opened before, on the main thread: that
@@ -63,7 +67,8 @@ The file has nothing but a version such as `1.2.3` in it. `.github/workflows/pay
 - When `main` returns, the SDK unloads the libraries, so no thread may be in them any more. The `UpdateCheck` in `main` is the
   last to go: it breaks the request off and waits for the thread. That holds up nobody, as the lock is already free by
   then. Without an answer to that, the process stays until the request has reached its own limits.
-- When it does not work, the menu goes on as usual. The log says at which step it failed.
+- When it does not work, the menu goes on as usual and does not speak of a newer version. The log says at which step it
+  failed, and `newestVersion()` says why there is none.
 
 ## The five hooks
 

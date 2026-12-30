@@ -8,14 +8,8 @@
 
 namespace ol {
 
-void followNewestVersion() {
-    UpdateBox &box = host()->shared->update;
-    const int32_t newest = newestVersion();
-    if (isNewer(newest, versionNumber(version::menu)) && newest > config.announcedVersion) {
-        config.announcedVersion = newest;
-    }
-    box.announced = config.announcedVersion;
-    box.isWanted = config.updateCheck ? 1 : 0;
+void requestUpdateCheck() {
+    host()->shared->update.isWanted = config.updateCheck ? 1 : 0;
 }
 
 int32_t newestVersion() {
@@ -23,6 +17,10 @@ int32_t newestVersion() {
         return newest::notAsked;
     }
     return host() && host()->shared ? host()->shared->update.newest : newest::notKnownYet;
+}
+
+bool hasNewerVersion() {
+    return isNewer(newestVersion(), versionNumber(version::menu));
 }
 
 } // namespace ol

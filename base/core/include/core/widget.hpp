@@ -17,6 +17,8 @@ class RowPainter {
     static constexpr float choiceTextEnd = 161.7F;
     static constexpr float sliderTextMiddle = 56.7F;
     static constexpr float sampleWidth = 27.0F;
+    static constexpr float sliderEnd = 128.5F;
+    static constexpr float gapBeside = 14.0F; /* between a sample or a dot and what is left of it */
 
     RowPainter(const Panel &panel, const gfx::Shape &shape, const gfx::Gradient &gradient, const Look &look)
         : panel_(panel), shape_(shape), gradient_(gradient), look_(look), colors_(&look.row) {}
@@ -48,11 +50,16 @@ class RowPainter {
     /* A dot after the label. Returns where it ends. */
     [[nodiscard]] float drawChangedDot(int32_t row, float labelEnd) const;
 
+    /* The dot for something new. `distance` is where it ends. Returns how much room it takes, with the gap beside it.
+     */
+    [[nodiscard]] float drawDot(int32_t row, float distance) const;
+
     /* A sample of a color. `distance` is where it ends. */
     void drawSample(int32_t row, float distance, uint32_t color) const;
 
-    /* The slider becomes shorter when the label, which ends at labelEnd, needs its place. */
-    void drawSlider(int32_t row, float labelEnd, float fill) const;
+    /* The slider becomes shorter when the label, which ends at labelEnd, needs its place. `distance` is where the
+     * slider ends. */
+    void drawSlider(int32_t row, float labelEnd, float distance, float fill) const;
     void drawHeadingLines(int32_t row, float textWidth) const;
 
     /* Beside the panel, on pages with more rows than it shows. */
@@ -74,6 +81,9 @@ class RowPainter {
     }
 
     void drawArrow(int32_t row, float distance, float width, float height, float thickness) const;
+
+    /* In the middle of the row's height, from `left` on. */
+    void drawCircle(int32_t row, float left, float size, uint32_t color) const;
 
     const Panel &panel_;
     const gfx::Shape &shape_;

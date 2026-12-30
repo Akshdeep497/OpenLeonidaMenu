@@ -8,7 +8,6 @@
 #include "ol/keyboard.hpp"
 #include "ol/menu.hpp"
 #include "ol/overlay.hpp"
-#include "ol/update.hpp"
 
 namespace ol {
 
@@ -55,16 +54,13 @@ static_assert(count(openRightNames) == count(rightButtons) + 1, "every button ne
 
 namespace {
 
-constexpr IntRange anyVersion = {.max = highestVersion};
-
 constexpr Setting settings[] = {
     {"open_left", config.openLeft, openLeftNames, 0},
     {"open_right", config.openRight, openRightNames, 0},
     {"search_r3", config.search, true},
     {"other_programs", config.otherPrograms, false},
     {"external_input", config.externalInput, false},
-    {"update_check", config.updateCheck, false},
-    {"announced_version", config.announcedVersion, anyVersion},
+    {"update_check", config.updateCheck, true},
     {"theme", config.theme.accent, themeText},
     {"menu_style", config.theme.style, menuStyleNames, 0},
     {"menu_scale", config.theme.scale, layout::scale},

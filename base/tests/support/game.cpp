@@ -209,6 +209,16 @@ uint32_t selectedSample() {
     return row ? row->sample : noColor;
 }
 
+bool hasDot(const char *label) {
+    static View view;
+    if (!copyView(view) || !view.menuOpen) {
+        return false;
+    }
+    const auto isIt = [label](const ViewRow &row) { return row.hasDot && std::strcmp(row.label, label) == 0; };
+    return std::any_of(view.rows, view.rows + view.rowCount, isIt) ||
+           std::any_of(view.categories, view.categories + view.categoryCount, isIt);
+}
+
 bool choose(const char *label) {
     if (!select(label)) {
         return false;

@@ -71,17 +71,24 @@ void RowPainter::drawSwitch(int32_t row, bool on, float place) const {
     shape_.drawRound(knob, clamp(inner, 0.0F, size * 0.5F), colors.knob);
 }
 
+void RowPainter::drawCircle(int32_t row, float left, float size, uint32_t color) const {
+    const float radius = size * 0.5F;
+    shape_.drawRound({.x = left, .y = middleOf(row) - radius, .width = size, .height = size}, radius, color);
+}
+
 float RowPainter::drawChangedDot(int32_t row, float labelEnd) const {
     constexpr float gap = 12.0F;
     const float size = panel_.content * 11.0F;
-    const Box dot = {
-        .x = labelEnd + (panel_.scale * gap),
-        .y = middleOf(row) - (size * 0.5F),
-        .width = size,
-        .height = size,
-    };
-    shape_.drawRound(dot, size * 0.5F, colors_->changedDot);
-    return dot.right();
+    const float left = labelEnd + (panel_.scale * gap);
+    drawCircle(row, left, size, colors_->changedDot);
+    return left + size;
+}
+
+float RowPainter::drawDot(int32_t row, float distance) const {
+    const float size = panel_.content * 16.0F;
+    const bool isSelected = colors_ == &look_.selectedRow;
+    drawCircle(row, rightEdge(row, distance) - size, size, isSelected ? colors_->text : colors_->changedDot);
+    return (size / panel_.scale) + gapBeside;
 }
 
 void RowPainter::drawSample(int32_t row, float distance, uint32_t color) const {
@@ -111,7 +118,7 @@ void RowPainter::drawMark(int32_t row, float labelEnd, const ViewRow &look) cons
     if (mark != Mark::Working && mark != Mark::Done) {
         return;
     }
-    const bool isFree = look.control == Control::None && look.value[0] == '\0';
+    const bool isFree = look.control == Control::None && look.value[0] == '\0' && !look.hasDot;
     Box box = endOf(row, 28.0F);
     const float size = box.width;
     if (!isFree) {
@@ -137,7 +144,7 @@ void RowPainter::drawMark(int32_t row, float labelEnd, const ViewRow &look) cons
 }
 
 /* A thin line with a handle where the value is. */
-void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {
+void RowPainter::drawSlider(int32_t row, float labelEnd, float distance, float fill) const {
     constexpr float longest = 235.0F;
     constexpr float shortest = 100.0F;
     constexpr float gap = 14.0F;
@@ -145,7 +152,7 @@ void RowPainter::drawSlider(int32_t row, float labelEnd, float fill) const {
     const SliderLook &colors = colors_->slider;
     const RowShape &shape = look_.rows;
     const float scale = panel_.scale;
-    const float right = rightEdge(row, 128.5F);
+    const float right = rightEdge(row, distance);
     const float height = panel_.content * 10.0F;
     const float radius = radiusFor(shape.sliderRadius, height);
     const float width = clamp(right - labelEnd - (scale * gap), scale * shortest, scale * longest);

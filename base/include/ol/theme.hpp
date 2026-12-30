@@ -114,8 +114,6 @@ struct Config {
     bool otherPrograms; /* on the local network may use the menu, over HTTP */
     bool externalInput; /* a program on the local network may be a controller; not a part of the HTTP API */
     bool updateCheck;   /* the loader asks for the newest version, when loaded or when this is switched on */
-
-    int32_t announcedVersion; /* the newest one that the player was told of */
     Theme theme;
 };
 

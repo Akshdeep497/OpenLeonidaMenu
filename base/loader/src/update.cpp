@@ -49,6 +49,12 @@ class Taken {
     int32_t (*giveBack_)(int32_t id);
 };
 
+/* False for a number that no release of this menu can have, such as 999.999.999 in a file with a mistake. */
+constexpr bool isPlausible(int32_t found, int32_t own) {
+    constexpr int32_t farthest = versionNumber("100.0.0");
+    return found - own <= farthest;
+}
+
 /* A request can be broken off for as long as one of these is there. */
 class Breakable {
   public:
@@ -76,6 +82,7 @@ bool openWeb(WebLibrary &web) {
            find(http, "sceHttpAddRequestHeader", web.addHeader) &&
            find(http, "sceHttpsSetSslCallback", web.setSslCallback) &&
            find(http, "sceHttpSetResponseHeaderMaxSize", web.setHeaderSize) &&
+           find(http, "sceHttpSetAutoRedirect", web.setAutoRedirect) &&
            find(http, "sceHttpSetResolveTimeOut", web.setResolveTimeout) &&
            find(http, "sceHttpSetConnectTimeOut", web.setConnectTimeout) &&
            find(http, "sceHttpSetSendTimeOut", web.setSendTimeout) &&
@@ -147,6 +154,10 @@ WebAnswer askForVersion(const WebLibrary &web, const char *address, RunningReque
     }
     if (const int32_t error = web.setHeaderSize(settings.id(), headerSize); error < 0) {
         return failed("header size", error);
+    }
+    /* It would lead to somebody else, such as the login page of a hotel. */
+    if (const int32_t error = web.setAutoRedirect(settings.id(), 0); error < 0) {
+        return failed("redirects", error);
     }
     web.setResolveTimeout(settings.id(), patience);
     web.setConnectTimeout(settings.id(), patience);
@@ -289,14 +300,15 @@ void Updates::take(const WebAnswer &answer) {
         untold_ = answer.version;
         return;
     }
-    const bool isNews = isNewer(answer.version, own_);
     char text[24];
     TextWriter found(text);
     appendVersion(found, answer.version);
-    log("update: the newest version is ", text, isNews ? ", which is newer" : ", nothing newer");
-    if (isNews && answer.version > process_.read<int32_t>(box_ + offsetof(UpdateBox, announced)).value_or(0)) {
-        notify("Version ", text, " is out.");
+    if (!isPlausible(answer.version, own_)) {
+        log("update: failed, ", text, " cannot be a version of this menu");
+        untold_ = newest::noVersion;
+        return;
     }
+    log("update: the newest version is ", text, isNewer(answer.version, own_) ? ", which is newer" : ", nothing newer");
     isKnown_ = true;
     untold_ = answer.version;
 }

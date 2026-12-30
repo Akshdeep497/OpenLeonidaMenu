@@ -21,7 +21,10 @@ make for example `menu/common/`.
 
 1. Set the name and id in `menu/config.mk`, and the version in `menu/VERSION`. When your players should
    hear of [new versions](LOADER.md#newer-versions), set `UPDATE_URL` there to a file of yours with only the newest version
-   in it, and make a `Toggle` for `config.updateCheck`. If there is an address of ours, replace or remove it.
+   in it. The menu then asks for it by itself each time it is loaded. So make a `Toggle` for `config.updateCheck`, with
+   which players can switch that off, and lead to the news with
+   [`.dotWhile`](api/pages.md#a-dot-for-something-new) and `hasNewerVersion()`. If there is an address of ours, replace or
+   remove it: without one the menu never asks.
 2. Make your own [themes](THEMES.md) in `menu/themes/`. They are the same folders that players put on the console, so you
    can try one there first and then copy it here. `DEFAULT_THEME` in `menu/config.mk` names the one that the menu has at
    first. That one needs a picture and has to say everything, and all others have what they leave out from it, also those

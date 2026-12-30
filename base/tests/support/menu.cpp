@@ -221,7 +221,7 @@ constexpr Texture pictures[] = {{.name = 0xA1}, {.name = 0xB1, .square = true}, 
 constexpr Item pictureItems[] = {
     Section("Cars"),
     Info("Car A", nullptr).with(&pictures[0]).color(0x1a2b3c),
-    Info("Car B", nullptr).with(&pictures[1]),
+    Info("Car B", nullptr).with(&pictures[1]).dotWhile([](const Item &item) { return item.hasContext(); }),
     Info("No car", nullptr).with(&noCarPicture),
     Info("Car C", nullptr).with(&pictures[2]),
 };

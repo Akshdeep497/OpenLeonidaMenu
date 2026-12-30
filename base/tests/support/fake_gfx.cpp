@@ -29,6 +29,7 @@ constexpr size_t valueSize = 0x30;
 
 uint64_t lastObject;
 std::set<uint64_t> loaders;
+bool hasPlainFill; /* what is drawn now */
 
 /* The engine links the values it returns objects in by address, so they must stay where they are. */
 std::map<const uint8_t *, uint64_t> linked;
@@ -215,6 +216,13 @@ uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const c
         fakeGfx.objects[object].drawn.clear();
     } else if (name.starts_with("draw")) {
         fakeGfx.objects[object].drawn.emplace_back(name);
+        if (name == "drawRoundRect" && hasPlainFill) {
+            const auto number = [args](size_t place) {
+                return readData<double>(reinterpret_cast<const uint8_t *>(args) + (place * valueSize));
+            };
+            fakeGfx.rounds.push_back(
+                {.color = fakeGfx.fills.back(), .x = number(0), .width = number(2), .height = number(3)});
+        }
     }
     const bool isLoader = loaders.contains(object);
     fakeGfx.loads += isLoader && name == "load" ? 1 : 0;
@@ -222,8 +230,12 @@ uint8_t invokeMember(void *context, uint64_t object, gfx::Value *result, const c
     if (name == "initializePress") {
         fakeGfx.buttonIcons.push_back(static_cast<int32_t>(readData<double>(args)));
     }
-    fakeGfx.gradients += name == "beginGradientFill" ? 1 : 0;
+    if (name == "beginGradientFill") {
+        fakeGfx.gradients++;
+        hasPlainFill = false;
+    }
     if (name == "beginFill") {
+        hasPlainFill = true;
         fakeGfx.fills.push_back(static_cast<uint32_t>(readData<double>(args)));
     }
     noteCall(context);
@@ -277,6 +289,7 @@ void FakeMovie::render(int32_t times) {
         fakeGfx.gradients = 0;
         fakeGfx.calls = 0;
         fakeGfx.fills.clear();
+        fakeGfx.rounds.clear();
         ol_core_render(holder_);
     }
     fakeGfx.movedValues = countMovedValues();

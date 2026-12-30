@@ -18,8 +18,6 @@ inline constexpr int32_t notAsked = -4;   /* switched off, or a menu without an 
 
 } // namespace newest
 
-inline constexpr int32_t highestVersion = 999'999'999; /* 999.999.999 */
-
 /* "1.40.2" as 1'040'002, so that a later version is a higher number. Blanks may follow. 0 for anything else. */
 constexpr int32_t versionNumber(const char *text, size_t length) {
     constexpr int32_t partsNeeded = 3;
@@ -66,5 +64,8 @@ inline TextWriter &appendVersion(TextWriter &out, int32_t number) {
 
 /* As a number, or one of `newest`. It is asked for while config.updateCheck is on. */
 int32_t newestVersion();
+
+/* Whether that one is newer than this menu. Not as long as it is not known, for whatever reason. */
+bool hasNewerVersion();
 
 } // namespace ol

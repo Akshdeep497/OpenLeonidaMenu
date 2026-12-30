@@ -195,8 +195,8 @@ void RowObjects::showNumber(const Box &box, const TextSpan &text) const {
     }
 }
 
-/* How far from the right edge the sample of a color ends, which leaves room for the control. */
-constexpr float sampleEndBeside(Control control) {
+/* How far from the right edge a dot or the sample of a color ends, which leaves room for the control. */
+constexpr float endBeside(Control control) {
     switch (control) {
     case Control::Submenu:
         return 48.0F;
@@ -213,7 +213,6 @@ constexpr float sampleEndBeside(Control control) {
 }
 
 constexpr float widestLabel = 0.6F; /* of a row, when a value stands beside it */
-constexpr float sampleGap = 14.0F;  /* between the sample and the text beside it */
 
 /* The value and the control. `labelEnd` is where the label ends. */
 void RowObjects::updateValue(const RowPainter &painter, int32_t index, const ViewRow &row, float labelEnd) const {
@@ -230,16 +229,18 @@ void RowObjects::updateValue(const RowPainter &painter, int32_t index, const Vie
     Box box = textLine(painter.rowBox(index), size);
     const float right = box.right();
     box.width -= panel.scale * paddingRight;
+    const float end = endBeside(row.control);
+    const float dot = row.hasDot ? painter.drawDot(index, end) : 0.0F;
+    const float sample = row.sample != noColor ? RowPainter::sampleWidth + RowPainter::gapBeside : 0.0F;
+    const float extra = dot > 0.0F && sample > 0.0F ? dot : 0.0F; /* sliders and choices leave room for one of them */
     if (row.sample != noColor) {
-        painter.drawSample(index, sampleEndBeside(row.control), row.sample);
-        box.width -= row.control == Control::None ? panel.scale * (RowPainter::sampleWidth + sampleGap) : 0.0F;
+        painter.drawSample(index, end + dot, row.sample);
     }
     switch (row.control) {
     case Control::Submenu:
         painter.drawSubmenuArrow(index);
         if (row.value[0] != '\0') {
-            const float sample = row.sample != noColor ? RowPainter::sampleWidth + sampleGap : 0.0F;
-            box.width = right - box.x - (panel.scale * (sampleEndBeside(row.control) + sample));
+            box.width = right - box.x - (panel.scale * (end + dot + sample));
             showChoice(box, text, colors.counter, row, box.right() - labelEnd);
             return;
         }
@@ -248,17 +249,18 @@ void RowObjects::updateValue(const RowPainter &painter, int32_t index, const Vie
         painter.drawSwitch(index, row.on, row.fill);
         break;
     case Control::Slider:
-        painter.drawSlider(index, labelEnd, row.fill);
+        painter.drawSlider(index, labelEnd, RowPainter::sliderEnd + extra, row.fill);
         box.width = 2.0F * panel.scale * RowPainter::sliderTextMiddle;
         box.x = right - box.width;
         showNumber(box, text);
         return;
     case Control::Choice:
         painter.drawChoiceArrows(index);
-        box.width = right - box.x - (panel.scale * RowPainter::choiceTextEnd);
+        box.width = right - box.x - (panel.scale * (RowPainter::choiceTextEnd + extra));
         showChoice(box, text, colors.counter, row, box.right() - labelEnd);
         return;
-    default:
+    case Control::None:
+        box.width -= panel.scale * (dot + sample);
         break;
     }
     value.place(Html(Align::Right, text).text(), box, row.value[0] != '\0');

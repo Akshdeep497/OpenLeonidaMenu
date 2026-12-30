@@ -29,6 +29,7 @@ struct WebLibrary {
     int32_t (*addHeader)(int32_t settings, const char *name, const char *value, int32_t mode);
     int32_t (*setSslCallback)(int32_t settings, int32_t (*callback)(), void *data);
     int32_t (*setHeaderSize)(int32_t settings, size_t size);
+    int32_t (*setAutoRedirect)(int32_t settings, int32_t follows);
     int32_t (*setResolveTimeout)(int32_t id, uint32_t microseconds);
     int32_t (*setConnectTimeout)(int32_t id, uint32_t microseconds);
     int32_t (*setSendTimeout)(int32_t id, uint32_t microseconds);
@@ -119,7 +120,7 @@ class UpdateCheck {
     std::atomic<bool> isDone_ = false;
 };
 
-/* Looks for a newer version while the player wants it, and tells them and the menu. */
+/* Looks for a newer version while the player wants it, and tells the menu. */
 class Updates {
   public:
     /* `own` is the version of this menu. */
