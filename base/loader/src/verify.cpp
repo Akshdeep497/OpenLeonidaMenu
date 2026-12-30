@@ -82,7 +82,7 @@ bool isInside(std::span<const MemoryRange> ranges, uint64_t address) {
 
 std::optional<uint64_t> findFreeRegion(uint64_t base, size_t size, const std::function<bool(uint64_t)> &isUsed) {
     constexpr uint64_t last = 0xf0000000;
-    constexpr uint64_t step = 0x4000000;
+    constexpr uint64_t step = 0x2000000; /* old menus stay, so this limits how many fit in one run of the game */
     constexpr uint64_t page = 0x4000;
     for (uint64_t start = usualRegion; start <= last; start += step) {
         const uint64_t end = start + size;
