@@ -3,6 +3,7 @@
 #include "core/controls.hpp"
 #include "core/external_pad.hpp"
 #include "core/feedback.hpp"
+#include "core/game_speed.hpp"
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
@@ -444,6 +445,7 @@ void runFrame() {
     const Movement movement = updateMovement(navigation, config.theme, frameTime);
     updatePreview(navigation, config.theme, movement.opacity);
     updateArt();
+    updateGameSpeed(isInPlay() && !isLeaving());
     publishView(navigation, shownTheme(), movement);
     setSceneBlur(navigation.isOpen() || movement.opacity > 0.0F);
     if (isLeaving() && continueLeaving()) {
@@ -563,6 +565,7 @@ void startCore(const Host *host) {
     resetSceneBlur();
     resetPreview();
     resetPlay();
+    resetGameSpeed();
     resetHelp();
     resetFeedback();
     resetMovement();
@@ -642,6 +645,7 @@ void ol_core_external_pad(GamePad *read, int32_t controllerId) {
 }
 
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId) {
+    endStaleSlowMotion();
     const Stick right = {.x = rightX, .y = rightY};
     const Sticks sticks = {.left = {.x = leftX, .y = leftY}, .right = right};
     if (startup.load() == Startup::Gone || !listensTo(controllerId, held, sticks)) {

@@ -148,6 +148,7 @@
     "focus":              { "address": "0xdb3c1b0", "note": "non-zero while the world loads elsewhere" },
     "warp":               { "address": "0xc682420", "note": "non-zero while the player is moved" },
     "clock":              { "address": "0xe008a30", "note": "hours, then minutes and seconds" },
+    "script_time_scale":  { "address": "0xaf01fc4", "note": "how fast scripts want the game to run; it takes the lowest of seven such numbers" },
     "movie_list":         { "address": "0xea8bc00", "note": "pointer to the list of GFx movies" },
     "text_files":         { "address": "0xea87968", "note": "list with the text files of the game" },
     "text_plain":         { "address": "0xa713e10", "note": "vtable of a text" },
