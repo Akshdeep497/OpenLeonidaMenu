@@ -26,6 +26,16 @@ struct OpenedPages {
 
     [[nodiscard]] bool isEmpty() const { return !pages[0]; }
 
+    [[nodiscard]] bool hasList() const {
+        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+        for (const Page *page : pages) {
+            if (page && page->keepsRows) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /* Returns false when there is no room for one more. */
     bool add(const Page &page) {
         for (const Page *&place : pages) {
@@ -211,7 +221,7 @@ class Finder {
             visit(page, opened);
         } else if (!isSteady(page)) {
             return;
-        } else if (page.keepsRows && opened.isEmpty()) {
+        } else if (page.keepsRows && !opened.hasList()) {
             if (listCount_ < mostLists) {
                 lists_[listCount_++] = &page;
             }
@@ -225,7 +235,8 @@ class Finder {
         bool hasHeading = &page == start && rows_ == 0;
         for (int32_t row = 0; row < page.items.size(); row++) {
             const Item &item = page.items[row];
-            if (item.kind() == ItemKind::Section || !isWanted(item) || !hasAllWords(item, searched)) {
+            if (item.kind() == ItemKind::Section || !item.isThere() || item.isCopy() || !isWanted(item) ||
+                !hasAllWords(item, searched)) {
                 continue;
             }
             hasNamedRow_ = hasNamedRow_ || isNamedBy(item, searched);

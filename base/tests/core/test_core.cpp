@@ -525,3 +525,20 @@ TEST(thePauseMenuGetsTheButtons) {
     CHECK((test::frame(buttons::circle) & buttons::circle) != 0);
     CHECK(!isMenuOpen());
 }
+
+TEST(aFeatureClosesThePageItIsOn) {
+    test::start();
+    test::openMenu();
+    CHECK(test::choose("Inner"));
+    CHECK(test::shows(">Inner Page<"));
+    test::onFrame = closePage;
+    test::frame();
+    test::onFrame = nullptr;
+    test::frame();
+    CHECK(test::shows(">Main Page<"));
+    test::onFrame = closePage; /* the first page stays */
+    test::frame();
+    test::onFrame = nullptr;
+    test::frame();
+    CHECK(test::shows(">Main Page<"));
+}

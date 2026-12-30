@@ -30,13 +30,13 @@ RowPath usedPathOf(const RowPath &path, const PageRow &row) {
     if (!path || row.page == &hotkeysPage || row.page == &quickWheelPage) {
         return {};
     }
-    const Item::WriteText writeWay = row.item->addedItem();
+    const TextFunction writeWay = row.item->addedItem();
     if (!writeWay) {
         return path;
     }
     char way[RowPath::capacity];
     TextWriter out(way);
-    writeWay(out);
+    writeWay(out, *row.item);
     return path.parent().with(way);
 }
 

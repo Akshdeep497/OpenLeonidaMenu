@@ -142,7 +142,7 @@ void addList(const char *heading, List<RowCopy> copies, Group group) {
     for (RowCopy &copy : copies) {
         if (copy.path) {
             copy.update(copy.path);
-            if (!copy.isThere) {
+            if (!copy.isThere || (copy.own.item && !copy.own.item->isThere())) {
                 continue;
             }
         }

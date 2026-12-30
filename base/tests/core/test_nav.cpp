@@ -457,6 +457,35 @@ TEST(rowsOfASwitchAreHiddenWhileItIsOff) {
     CHECK_EQUAL(menu.cursor(), 5);
 }
 
+TEST(aPageLeavesOutWhatIsNotThere) {
+    static bool isFull[3];
+    static constexpr auto isSlotFull = [](const Item &item) { return item.context<bool>(); };
+    static constexpr Item items[] = {
+        Section("Slots").thereWhile([](const Item & /*item*/) { return isFull[0]; }),
+        Action("First", act).with(&isFull[0]).thereWhile(isSlotFull),
+        Action("Second", act).with(&isFull[1]).thereWhile(isSlotFull),
+        Action("Third", act).with(&isFull[2]).thereWhile(isSlotFull),
+        Action("Save", act),
+    };
+    static constexpr Page page = {.title = "Slots", .items = items};
+    isFull[0] = false;
+    isFull[1] = isFull[2] = true;
+    CHECK(!items[1].isPart());
+    const PinnedRows none;
+    CHECK_EQUAL(RowOrder(page, none).size(), 3);
+    CHECK_EQUAL(RowOrder(page, none).rowAt(0), 2);
+
+    Menu menu(page, 10);
+    CHECK_EQUAL(menu.cursor(), 2);
+    menu.tap(buttons::padDown);
+    isFull[2] = false;
+    menu.tap(0);
+    CHECK_EQUAL(menu.cursor(), 2);
+    isFull[1] = false; /* no row above it is there */
+    menu.tap(0);
+    CHECK_EQUAL(menu.cursor(), 4);
+}
+
 TEST(writesTheValuesOfItems) {
     toggle = true;
     number = 2;

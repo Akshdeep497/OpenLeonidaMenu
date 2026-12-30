@@ -120,7 +120,7 @@ bool hasIcons(const Page &page) {
         if (item.hasColoredIcon()) {
             return true;
         }
-        rows += item.kind() != ItemKind::Section ? 1 : 0;
+        rows += item.kind() != ItemKind::Section && item.isThere() ? 1 : 0;
         icons += item.hasIcon() ? 1 : 0;
     }
     return icons > 0 && icons * 2 >= rows;

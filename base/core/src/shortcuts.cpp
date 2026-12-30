@@ -69,7 +69,7 @@ void RowCopy::update(const RowPath &from) {
     }
     const Page &page = *found.on.page;
     TextWriter(label).append(found.item->label());
-    item = found.item->named(label);
+    item = found.item->named(label).thereWhile(nullptr); /* the player can only take off what is shown */
     picture = page.picture ? page.picture(*found.item) : Texture{};
     looksUp = page.hasFixedRows ? &page : nullptr;
     if (!found.on.isShared) {
@@ -151,13 +151,13 @@ void changeList(RowPaths &paths, bool isOn, const char *full) {
 /* Some rows have another one added in their place. */
 OpenedRow openAddedRow() {
     const OpenedRow row = openRow(added);
-    const Item::WriteText writeWay = row ? row.item->addedItem() : nullptr;
+    const TextFunction writeWay = row ? row.item->addedItem() : TextFunction();
     if (!writeWay) {
         return row;
     }
     char way[RowPath::capacity];
     TextWriter out(way);
-    writeWay(out);
+    writeWay(out, *row.item);
     const RowPath path = added.parent().with(way);
     const OpenedRow other = openRow(path);
     if (!other || !other.on.isSteady) {
@@ -281,6 +281,10 @@ void requestPage(const Page &page) {
 
 void requestBack() {
     isBackRequested = true;
+}
+
+void closePage() {
+    requestBack();
 }
 
 void followRequests(Navigation &navigation) {

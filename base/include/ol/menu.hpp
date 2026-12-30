@@ -102,6 +102,7 @@ class Item {
     using WriteText = void (*)(TextWriter &out);
     using ReadColor = uint32_t (*)(const Item &item);
     using IsShown = bool (*)();
+    using IsThere = bool (*)(const Item &item);
 
     struct NumberValue {
         int32_t *value;
@@ -221,9 +222,17 @@ class Item {
     /* For an item that uses what is chosen on its page, such as a slot. The player who adds it to something (see
      * shortcuts.hpp) gets another one in its place, which stays with what is chosen now. `write` writes the way there
      * from the item's page, such as "all_slots/slot_3". */
-    [[nodiscard]] constexpr Item addedAs(WriteText write) const {
+    [[nodiscard]] constexpr Item addedAs(TextFunction write) const {
         Item item = *this;
         item.addedAs_ = write;
+        return item;
+    }
+
+    /* For an item that does the same as another one in its own place, such as what was used last from a list. A search
+     * only finds that one, and the player adds it in place of this. `write` writes the way there, as for addedAs(). */
+    [[nodiscard]] constexpr Item copyOf(TextFunction write) const {
+        Item item = addedAs(write);
+        item.isCopy_ = true;
         return item;
     }
 
@@ -277,6 +286,14 @@ class Item {
         return item;
     }
 
+    /* Leaves the row out while the function says no, such as for a slot with nothing in it. So a page can keep the same
+     * rows whatever it has to show. The function is asked in every frame. A search leaves the row out too. */
+    [[nodiscard]] constexpr Item thereWhile(IsThere function) const {
+        Item item = *this;
+        item.isThere_ = function;
+        return item;
+    }
+
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
     /* What about() got, or nullptr. */
@@ -288,8 +305,11 @@ class Item {
     /* What foundBy() got, or nullptr. */
     [[nodiscard]] constexpr const char *searchWords() const { return searchWords_; }
 
-    /* What addedAs() got, or nullptr. */
-    [[nodiscard]] constexpr WriteText addedItem() const { return addedAs_; }
+    /* What addedAs() or copyOf() got, or nullptr. */
+    [[nodiscard]] constexpr TextFunction addedItem() const { return addedAs_; }
+
+    /* Whether copyOf() made it a copy. */
+    [[nodiscard]] constexpr bool isCopy() const { return isCopy_; }
 
     /* What shows() got, or nullptr. */
     [[nodiscard]] constexpr TextFunction shownText() const { return shown_; }
@@ -320,9 +340,15 @@ class Item {
     /* Whether the switch that disabledWhile() got is on. */
     [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
 
-    /* Whether partOf() made it a part of another row, and whether it is hidden now, for that or by shownWhile(). */
+    /* Whether partOf() made it a part of another row, and whether it is hidden now, for that, by shownWhile() or by
+     * thereWhile(). */
     [[nodiscard]] constexpr bool isPart() const { return partOf_ || (isShown_ && !standsAlone_); }
-    [[nodiscard]] constexpr bool isHidden() const { return (partOf_ && !*partOf_) || (isShown_ && !isShown_()); }
+    [[nodiscard]] constexpr bool isHidden() const {
+        return (partOf_ && !*partOf_) || (isShown_ && !isShown_()) || !isThere();
+    }
+
+    /* What the function that thereWhile() got says. */
+    [[nodiscard]] constexpr bool isThere() const { return !isThere_ || isThere_(*this); }
 
     /* What disabledWhile() got, or nullptr. */
     [[nodiscard]] constexpr const char *disabledReason() const { return disabledReason_; }
@@ -356,11 +382,12 @@ class Item {
     const char *explanation_ = nullptr;
     const char *id_ = nullptr;
     const char *searchWords_ = nullptr;
-    WriteText addedAs_ = nullptr;
+    TextFunction addedAs_;
     TextFunction shown_;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     bool standsAlone_ = false;
+    bool isCopy_ = false;
     uint32_t color_ = noColor;
     ReadColor readColor_ = nullptr;
     Icon icon_;
@@ -372,6 +399,7 @@ class Item {
     const char *disabledReason_ = nullptr;
     const bool *partOf_ = nullptr;
     IsShown isShown_ = nullptr;
+    IsThere isThere_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;
@@ -460,6 +488,9 @@ struct Page {
 };
 
 bool isMenuOpen();
+
+/* Goes back to the page before this one, like Circle, for a page on which the player only picks something. */
+void closePage();
 
 /* The row under the cursor, for a page that shows in the world what its rows stand for. nullptr while the menu is
  * closed. */

@@ -37,8 +37,11 @@ bool RowOrder::isShown(int32_t row) const {
         return true;
     }
     const List<const Item> items = page_.items;
+    if (items[row].isHidden()) {
+        return pinned_.contains(row);
+    }
     if (items[row].kind() != ItemKind::Section) {
-        return !items[row].isHidden() || pinned_.contains(row);
+        return true;
     }
     int32_t next = row + 1;
     while (items.contains(next) && items[next].isHidden()) {

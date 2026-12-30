@@ -149,6 +149,9 @@ void keepOnPage(Navigation::Level &level) {
     while (level.cursor > 0 && !order.isShown(level.cursor)) {
         level.cursor--;
     }
+    if (count > 0 && !order.isShown(level.cursor)) {
+        moveCursorToStart(level);
+    }
     if (count > 0 && isSection(*level.page, level.cursor)) {
         moveCursor(level, 1);
     }
