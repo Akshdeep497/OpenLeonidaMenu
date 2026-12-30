@@ -130,6 +130,13 @@
     "script_threads":     { "address": "0xe8629e0", "note": "pointer to the game's own scripts, 16 pointers" },
     "script_thread_class": { "address": "0xa70cb70", "note": "the vtable of those, 0x20 before script_slot" },
     "script_context_class": { "address": "0xa70ccf0", "note": "vtable of what a thread knows about its script" },
+    "script_find":        { "address": "0xc1fda0", "note": "from the number of a script to what script_threads lists, or 0" },
+    "script_enter":       { "address": "0x11be1d0", "note": "makes a script the running one, with a context of its own" },
+    "script_invoke":      { "address": "0x1e58bb0", "note": "runs a method in the context of script_enter" },
+    "script_context_pool": { "address": "0x11cd7f0", "note": "takes a context back after script_enter" },
+    "script_pooled_context_class": { "address": "0xa70cf90", "note": "the vtable of those it takes back" },
+    "script_services":    { "address": "0xc6b6e84", "note": "how many objects the scripts offer to each other, then a pointer to their names" },
+    "script_objects":     { "address": "0xe863310", "note": "pointer to what knows where the objects of the scripts are" },
     "image_slot":         { "address": "0xa73b690", "note": "ImageCreator vtable, LoadProtocolImage" },
     "image_routine":      "0x905b5f0",
     "sound_slot":         { "address": "0xa6f1688", "note": "vtable of a playing sound, the next 256 samples" },
@@ -275,6 +282,7 @@
     "entity_id":         "0x9c",
     "look_parts":        { "value": "0x304", "note": "how many, then where the list is" },
     "script_variable":   { "value": "0x180", "note": "from the end of a thread's variables back to its script" },
+    "script_objects_variable": { "value": "0x198", "note": "the same to a copy of script_objects, on threads that may run scripts" },
 
     "cash_reward":       { "value": 1, "note": "dollars in each item of cash that is given" },
     "bank_reward":       { "value": 2, "note": "the same for the bank" }
