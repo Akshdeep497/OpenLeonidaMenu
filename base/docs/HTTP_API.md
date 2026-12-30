@@ -70,7 +70,7 @@ curl -N http://<console>:8114/v1/events
     {"id": "god_mode", "kind": "toggle", "label": "God mode", "about": "Nothing can hurt you", "value": true},
     {"id": "speed", "kind": "number", "label": "Speed", "value": 3, "min": 0, "max": 10, "step": 1, "decimals": 0, "unit": "x"},
     {"id": "style", "kind": "choice", "label": "Style", "value": 1, "names": ["Normal", "Fast"]},
-    {"id": "health_needs", "kind": "page", "label": "Health & needs", "path": "player/health_needs"}
+    {"id": "body_condition", "kind": "page", "label": "Body condition", "path": "player/body_condition"}
   ]
 }
 ```
@@ -250,8 +250,8 @@ a count does not matter.
 | Label | ID |
 |---|---|
 | God mode | `god_mode` |
-| Health & needs | `health_needs` |
-| Warn below (%, 0 = never) | `warn_below` |
+| Run & jump | `run_jump` |
+| Wet, wounded, on fire | `wet_wounded_on_fire` |
 | Spoilers (12) | `spoilers` |
 
 **A fixed one**, where the label is not enough:

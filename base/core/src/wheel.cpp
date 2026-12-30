@@ -356,7 +356,8 @@ bool arrange(const Input &input) {
 
 constexpr Item items[] = {
     Choice("Hold to open", buttonChoice, buttonNames).about("Skips the buttons that open the menu"),
-    Info("Rows on it", [](TextWriter &out) { out.append(wheelRows.size(), " of ", mostOnWheel); }),
+    Info("Rows on it", [](TextWriter &out) { out.append(wheelRows.size(), " of ", mostOnWheel); })
+        .about("Eight on each of its five pages"),
     Action("Arrange the wheel", [] { arrangeWheel({}); }).about("Move its rows, or take them off"),
 };
 
