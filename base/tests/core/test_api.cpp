@@ -10,6 +10,7 @@
 #include "core/picture_data.hpp"
 #include "core/row_id.hpp"
 #include "core/shared.hpp"
+#include "core/shortcuts.hpp"
 #include "core/texture_abi.hpp"
 #include "core/wheel_rows.hpp"
 
@@ -303,6 +304,27 @@ TEST(goesThroughTheCategories) {
     const Answer menu = ask(request(ApiBox::Call::Menu));
     CHECK(menu.has(R"("layout":"categories")"));
     CHECK(menu.has(R"("path":"pictures")"));
+}
+
+TEST(theWindowForAddingARowIsAPageToo) {
+    test::useShortcuts(true);
+    test::start("menu_style=1\n");
+    ask(request(ApiBox::Call::Open, "inner"));
+    pressButton("triangle");
+    test::frames(2);
+    const Answer window = ask(request(ApiBox::Call::Menu));
+    CHECK(window.has(R"("title":"Add to: Flag")"));
+    CHECK(window.has(R"("path":null)"));
+    CHECK(window.has(R"("selected":"quick_access")"));
+    CHECK(window.has(R"("layout":"categories")"));
+    CHECK(!window.has(R"({"button":"l1"})"));
+    pressButton("cross");
+    test::frames(2);
+    CHECK(quickAccessPaths().find(RowPath("inner/flag")) >= 0);
+    pressButton("circle");
+    test::frames(2);
+    CHECK(ask(request(ApiBox::Call::Menu)).has(R"("path":"inner")"));
+    test::useShortcuts(false);
 }
 
 TEST(tellsWhenThePlayerIsNotInTheGame) {

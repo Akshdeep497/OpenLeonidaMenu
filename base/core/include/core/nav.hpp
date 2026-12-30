@@ -77,6 +77,13 @@ class ButtonTap {
     int32_t frames_ = 0; /* that it may still be held */
 };
 
+/* How many rows of a page are in sight at most. */
+struct VisibleRows {
+    int32_t usual = 1;
+    int32_t besideCategories = 1;
+    int32_t inWindow = 1;
+};
+
 /*
  * Moving through the pages.
  *
@@ -149,20 +156,16 @@ class Navigation {
     /* While all of these are held, the open combo does nothing. 0 for none. */
     void setHotkeyHold(uint32_t buttons) { hotkeyHold_ = buttons; }
 
-    /* Of a page, and of one that is beside the categories. */
-    void setVisibleRows(int32_t rows, int32_t rowsBeside) {
-        visibleRows_ = rows;
-        rowsBeside_ = rowsBeside;
-    }
+    void setVisibleRows(const VisibleRows &rows) { visibleRows_ = rows; }
 
     [[nodiscard]] bool isOpen() const { return isOpen_; }
     [[nodiscard]] uint32_t openCombo() const { return openCombo_; }
 
     /* Of the page that is shown. */
-    [[nodiscard]] int32_t visibleRows() const { return categories() ? rowsBeside_ : visibleRows_; }
+    [[nodiscard]] int32_t visibleRows() const;
 
     /* Of the first page. */
-    [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].order().size(), 1, visibleRows_); }
+    [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].order().size(), 1, visibleRows_.usual); }
 
     [[nodiscard]] uint32_t searchButton() const { return searchButton_; }
     [[nodiscard]] uint32_t addButton() const { return addButton_; }
@@ -170,7 +173,9 @@ class Navigation {
     [[nodiscard]] bool isOnFirstPage() const { return depth_ <= (categories() ? 2 : 1); }
 
     /* The first page while it is beside the menu, with the cursor on the category that is shown, or nullptr. */
-    [[nodiscard]] const Level *categories() const { return wantsCategories_ && depth_ > 1 ? levels_ : nullptr; }
+    [[nodiscard]] const Level *categories() const {
+        return wantsCategories_ && depth_ > 1 && !top().page->isWindow ? levels_ : nullptr;
+    }
 
     /* All that the game does not see while the menu is open. */
     [[nodiscard]] uint32_t usedButtons() const;
@@ -217,8 +222,7 @@ class Navigation {
     bool wantsCategories_ = false;
     bool canType_ = false;
     uint32_t openCombo_ = 0;
-    int32_t visibleRows_ = 1;
-    int32_t rowsBeside_ = 1;
+    VisibleRows visibleRows_;
     int32_t depth_ = 1;
     Level levels_[mostLevels];
     HeldDirection held_[DirectionCount];

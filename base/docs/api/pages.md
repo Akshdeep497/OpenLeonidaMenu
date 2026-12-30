@@ -90,6 +90,18 @@ The names in `icons` say what they show. The game has many more for its map, whi
 `isMenuOpen()` tells whether the menu is open. `selectedItem()` is the row under the cursor, or `nullptr` while it is
 closed. A feature can use it to show in the world what the row stands for.
 
+## A window
+
+A page with `isWindow` is shown alone in the middle of the screen, whatever the place and the style of the menu are, and
+the game nearly stands still until the player leaves it. It is for a question about what the player just did, with the
+subject in its title:
+
+```cpp
+constexpr Item answers[] = {Action("Sell it", [] { showHelp("Sold."); }), Action("Give it away", [] { showHelp("Gone."); })};
+
+const Page questionPage = {.title = "Car: Karin", .items = answers, .isWindow = true};
+```
+
 ## A list that changes
 
 Make the page and its items without `const`, and fill them in the page's `opened` function.

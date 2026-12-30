@@ -1,6 +1,7 @@
 #include "core/view.hpp"
 
 #include "core/notice.hpp"
+#include "core/panel.hpp"
 #include "core/preview.hpp"
 #include "core/shortcuts.hpp"
 #include "core/store.hpp"
@@ -170,10 +171,12 @@ void fillMenu(View &view, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const Page &page = *level.page;
     view.menuOpen = true;
+    view.isWindow = page.isWindow;
     view.card = isPreviewVisible();
     TextWriter(view.title).append(page.title);
-    /* The first page is not worth the room, and the categories stand beside the menu anyway. */
-    if (const List<const Navigation::Level> levels = navigation.levels(); levels.size() > 2) {
+    /* The first page is not worth the room, and the categories stand beside the menu anyway. A window has the name of
+     * what it is about. */
+    if (const List<const Navigation::Level> levels = navigation.levels(); levels.size() > 2 && !page.isWindow) {
         TextWriter(view.before).append(levels[levels.size() - 2].page->title);
     }
     const RowOrder order = level.order();
@@ -182,6 +185,9 @@ void fillMenu(View &view, const Navigation &navigation) {
 
     view.total = order.size();
     view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);
+    if (page.isWindow) {
+        view.theme = windowTheme(view.theme, view.rowCount);
+    }
     fillExplanation(view, level);
     if (navigation.categories()) {
         fillCategories(view, navigation);

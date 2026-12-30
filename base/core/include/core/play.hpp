@@ -14,4 +14,7 @@ void updatePlay();
  */
 bool isGamePaused();
 
+/* Also true in a version of the game where that is not known. */
+bool isPlayerAlive();
+
 } // namespace ol

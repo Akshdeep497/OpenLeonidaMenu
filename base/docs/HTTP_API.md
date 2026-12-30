@@ -78,6 +78,8 @@ curl -N http://<console>:8114/v1/events
 `GET /v1/page` gives the same rows for any page. A program follows the rows of kind `page` to list the whole menu, so new
 features show up by themselves.
 
+"Add to", the window that `triangle` opens in the middle of the TV, comes like a page, with `null` as its `path`.
+
 | Field | Meaning |
 |---|---|
 | `kind` | `section`, `action`, `toggle`, `number`, `choice`, `page` or `info` |

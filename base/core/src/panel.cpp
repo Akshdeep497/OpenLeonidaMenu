@@ -209,6 +209,17 @@ Card::Card(const Theme &theme, const Panel &panel) {
     caption = below(picture, captionHeight);
 }
 
+Theme windowTheme(const Theme &theme, int32_t rowCount) {
+    Theme window = theme;
+    window.style = static_cast<int32_t>(MenuStyle::Classic);
+    window.anchor = static_cast<int32_t>(Anchor::Centre);
+    window.showsHeader = false;
+    window.showsFooter = false;
+    window.offsetX = 0;
+    window.offsetY = ((static_cast<int32_t>(stageHeight) - menuHeight(window, rowCount)) / 2) - anchorTop;
+    return window;
+}
+
 void fitOffsets(Theme &theme) {
     const Panel panel(theme, 1);
     theme.offsetX = static_cast<int32_t>(panel.left) - anchorX(theme);

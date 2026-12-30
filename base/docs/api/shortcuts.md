@@ -2,7 +2,8 @@
 
 `shortcuts.hpp`, `quick_wheel.hpp`
 
-**Triangle** on a row opens the page "Add to", where the player puts it somewhere else too, and takes it off again:
+**Triangle** on a row opens "Add to", a [window](pages.md#a-window) in the middle of the screen. There the player puts
+the row somewhere else too, and takes it off again:
 
 | | What it is | Feature | Page |
 |---|---|---|---|

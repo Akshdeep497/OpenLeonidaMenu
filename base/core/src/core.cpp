@@ -33,6 +33,7 @@
 #include "ol/log.hpp"
 #include "ol/player.hpp"
 #include "ol/script.hpp"
+#include "ol/world.hpp"
 #include "ol_version.hpp"
 
 namespace ol {
@@ -381,6 +382,16 @@ void updatePace() {
     }
 }
 
+/* The player has to choose now, so the game waits. The scripts, and the menu with them, would not run in a real pause.
+ */
+void updateSpeed() {
+    const bool hasToChoose = isWheelShown() || (navigation.isOpen() && navigation.top().page->isWindow);
+    if (hasToChoose && isPlayerAlive()) {
+        World::slowDown(World::slowest);
+    }
+    updateGameSpeed(isInPlay() && !isLeaving());
+}
+
 /* What the user chose is saved before the features stop, as they switch their options off. */
 void leaveWhenAsked(bool canShow) {
     if (!canShow || isTyping() || Player::isTeleporting() || !agreeToLeave()) {
@@ -440,12 +451,15 @@ void runFrame() {
         saveSettings();
     }
 
-    navigation.setVisibleRows(Panel::fittingRows(config.theme),
-                              Panel::rowsBeside(config.theme, navigation.firstPageRows()));
-    const Movement movement = updateMovement(navigation, config.theme, frameTime);
+    navigation.setVisibleRows({
+        .usual = Panel::fittingRows(config.theme),
+        .besideCategories = Panel::rowsBeside(config.theme, navigation.firstPageRows()),
+        .inWindow = Panel::fittingRows(windowTheme(config.theme, mostRows)),
+    });
+    const Movement movement = updateMovement(navigation, shownTheme(), frameTime);
     updatePreview(navigation, config.theme, movement.opacity);
     updateArt();
-    updateGameSpeed(isInPlay() && !isLeaving());
+    updateSpeed();
     publishView(navigation, shownTheme(), movement);
     setSceneBlur(navigation.isOpen() || movement.opacity > 0.0F);
     if (isLeaving() && continueLeaving()) {

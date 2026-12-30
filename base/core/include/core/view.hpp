@@ -61,8 +61,12 @@ struct Overlay {
     OverlayLine lines[mostOverlayLines];
 };
 
+/* Of the black over the game while the player has to choose something in the middle of the screen. */
+inline constexpr double dimAlpha = 0.27;
+
 struct View {
     bool menuOpen = false; /* one that fades out is closed already */
+    bool isWindow = false; /* the page stands alone: see Page */
     Movement movement;
     char title[136]; /* may be a text that was searched for */
     char before[64]; /* the title of the page that this one was opened from, or empty */

@@ -84,9 +84,9 @@ RowPath pressedHotkey(const Input &input);
 /* Uses it, and tells the player what came of it. Returns the steps to a page to open the menu at, or none. */
 RowUse useHotkey(const RowPath &path);
 
-/* The page where the player picks a button for a row. */
+/* The window where the player picks a button for a row. */
 extern Page hotkeyPickPage;
-void pickHotkeyFor(const RowPath &path);
+void pickHotkeyFor(const RowPath &path, const char *label);
 
 /* --- Adding a row ---------------------------------------------------------------------------- */
 
@@ -96,7 +96,7 @@ uint32_t addRowButton();
 /* Whether the row under the cursor can be added to something. */
 bool canAddRow(const Navigation &navigation);
 
-/* Shows the page for the row under the cursor, or says why it cannot. */
+/* Shows the window for the row under the cursor, or says why it cannot. */
 void showAddTo(Navigation &navigation);
 
 /* What a row wants the menu to do next. It takes effect after the row was used. */

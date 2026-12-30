@@ -3,13 +3,13 @@
 #include "core/keyboard.hpp"
 #include "core/nav.hpp"
 #include "core/notice.hpp"
+#include "core/play.hpp"
 #include "core/row_id.hpp"
 #include "core/shortcuts.hpp"
 #include "core/wheel_rows.hpp"
 #include "core/wheel_view.hpp"
 #include "ol/angle.hpp"
 #include "ol/game.hpp"
-#include "ol/player.hpp"
 
 namespace ol {
 
@@ -184,10 +184,6 @@ bool isComboFree(const WheelConditions &conditions) {
 /* In this frame, the last of these buttons went down. */
 bool isCompleted(const Input &input, uint32_t combo) {
     return combo != 0 && (input.held & combo) == combo && input.isPressed(combo);
-}
-
-bool isPlayerAlive() {
-    return !natives::entityHealth.isKnown() || Player::current().isAlive();
 }
 
 /* The scripts stand still in the pause menu. */

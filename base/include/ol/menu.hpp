@@ -440,6 +440,10 @@ struct Page {
      * of these two, or without `opened`. */
     bool hasFixedRows = false;
 
+    /* For a page that asks what to do with something. It is shown alone in the middle of the screen, and the game
+     * nearly stands still meanwhile. */
+    bool isWindow = false;
+
     /* Writes a short text beside its name in the list of categories. */
     void (*note)(TextWriter &out) = nullptr;
 };

@@ -5,6 +5,7 @@
 #include "core/nav.hpp"
 #include "core/play.hpp"
 #include "core/themes.hpp"
+#include "core/view.hpp"
 #include "ol/angle.hpp"
 #include "ol/gfx.hpp"
 #include "ol/log.hpp"
@@ -330,13 +331,12 @@ void WheelObjects::updatePage() const {
 
 /* All of it on every render, or the engine does not show it. */
 void WheelObjects::update() {
-    constexpr double screenAlpha = 0.27;
     constexpr double discAlpha = 0.86;
     const Theme theme = shownTheme();
     const int32_t size = wheelView.size.load();
     const int32_t chosen = wheelView.chosen.load();
     sheet_.clear();
-    sheet_.drawRound({.width = stageWidth, .height = stageHeight}, 0.0F, 0, screenAlpha);
+    sheet_.drawRound({.width = stageWidth, .height = stageHeight}, 0.0F, 0, dimAlpha);
     for (int32_t i = 0; i < mostSlices; i++) {
         const Item *const item = i < size ? wheelView.slices[i].load() : nullptr;
         if (item) {

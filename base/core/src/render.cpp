@@ -680,11 +680,14 @@ bool MenuObjects::buildCard() {
 }
 
 bool MenuObjects::loadImages(const View &view) {
+    blur_.poll();
+    if (view.isWindow) {
+        return blur_.isLoaded(); /* those of the menu stay for when it comes back */
+    }
     /* The game has little memory for images, so only the panel that shows them gets those of the player. */
     const bool hasCategories = view.theme.style == static_cast<int32_t>(MenuStyle::Categories);
     const bool hasArt = art_.load(hasCategories ? Art{} : view.art);
     const bool hasCategoriesArt = categoriesArt_.load(hasCategories ? view.art : Art{});
-    blur_.poll();
     return hasArt && hasCategoriesArt && blur_.isLoaded();
 }
 
@@ -954,6 +957,9 @@ void MenuObjects::updateMenu(const View &view) {
     clearPanels();
     marks_.clear();
     categoryMarks_.clear();
+    if (view.isWindow) {
+        shadowShape_.drawRound({.width = stageWidth, .height = stageHeight}, 0.0F, 0, dimAlpha);
+    }
     updateCategories(panel, view, style);
 
     drawPanel(panel, art_, theme);

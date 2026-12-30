@@ -124,6 +124,7 @@ RowPath added; /* the row that the page is about */
 bool isAtOnce;
 bool isOnQuickAccess;
 bool isPinned;
+char addedLabel[64];
 char title[80];
 char pinLabel[96];
 
@@ -180,7 +181,7 @@ void showsWheel(TextWriter &out) {
 
 Item items[4];
 void openAddTo(const Page &page);
-Page addToPage = {.title = title, .opened = openAddTo};
+Page addToPage = {.title = title, .opened = openAddTo, .isWindow = true};
 
 void openAddTo(const Page & /*page*/) {
     int32_t size = 0;
@@ -196,7 +197,7 @@ void openAddTo(const Page & /*page*/) {
     }
     if (isInMenu(hotkeysFeature)) {
         const Item row = Info("Hotkey", showsHotkey).about("Buttons that use the row while the menu is closed");
-        items[size++] = isAtOnce ? row.onConfirm([] { pickHotkeyFor(added); }) : row;
+        items[size++] = isAtOnce ? row.onConfirm([] { pickHotkeyFor(added, addedLabel); }) : row;
     }
     if (isInMenu(quickWheelFeature)) {
         const Item row = Info("Quick wheel", showsWheel).about("Puts the row on the wheel and lets you arrange it");
@@ -260,7 +261,8 @@ void showAddTo(Navigation &navigation) {
             return;
         }
         isAtOnce = isUsedAtOnce(*row.item);
-        TextWriter(title).append("Add to: ", row.item->label());
+        TextWriter(addedLabel).append(row.item->label());
+        TextWriter(title).append("Add to: ", addedLabel);
         TextWriter(pinLabel).append("Pin to top of ", row.on.page->title);
     }
     navigation.show(addToPage);

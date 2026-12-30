@@ -35,6 +35,7 @@ static_assert(count(settings) == buttonCount, "every button is saved");
 
 /* --- The pages ------------------------------------------------------------------------------- */
 
+char pickTitle[80];
 RowPath picked;       /* the row that gets a button, or empty when the player only looks at them */
 int32_t asked = none; /* the button that already has a row, which another press replaces */
 RowCopy copies[buttonCount];
@@ -125,13 +126,15 @@ Page hotkeysPage = {
 };
 
 Page hotkeyPickPage = {
-    .title = "Choose a hotkey",
+    .title = pickTitle,
     .items = items,
     .opened = [](const Page & /*page*/) { lookUpRows(); },
+    .isWindow = true,
 };
 
-void pickHotkeyFor(const RowPath &path) {
+void pickHotkeyFor(const RowPath &path, const char *label) {
     picked = path;
+    TextWriter(pickTitle).append("Hotkey: ", label);
     requestPage(hotkeyPickPage);
 }
 

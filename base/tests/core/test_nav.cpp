@@ -372,7 +372,7 @@ TEST(theViewFollowsTheCursor) {
     CHECK_EQUAL(menu.cursor(), 9);
     CHECK_EQUAL(menu.scroll(), 6);
 
-    menu.navigation.setVisibleRows(20, 20);
+    menu.navigation.setVisibleRows({.usual = 20, .besideCategories = 20, .inWindow = 20});
     menu.tap(buttons::padUp);
     CHECK_EQUAL(menu.scroll(), 0);
 }
@@ -612,7 +612,7 @@ TEST(aPageBesideTheCategoriesHasItsOwnNumberOfRows) {
     static constexpr Item items[] = {Submenu("Long", longPage), Submenu("Nested", nestedPage)};
     static constexpr Page root = {.title = "Root", .items = items};
     Menu menu(root);
-    menu.navigation.setVisibleRows(4, 7);
+    menu.navigation.setVisibleRows({.usual = 4, .besideCategories = 7, .inWindow = 4});
     CHECK_EQUAL(menu.navigation.visibleRows(), 4);
     CHECK_EQUAL(menu.navigation.firstPageRows(), 2);
     menu.navigation.setCategories(true);

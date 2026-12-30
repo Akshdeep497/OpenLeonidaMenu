@@ -273,7 +273,7 @@ TEST(aHotkeyUsesARow) {
     openAddTo({"Inner", "Flag"});
     CHECK(test::choose("Hotkey"));
     test::frame();
-    CHECK(test::shows(">Choose a hotkey<"));
+    CHECK(test::shows(">Hotkey: Flag<"));
     CHECK(test::choose("D-pad Left"));
     CHECK(says("Now on R3 + R1 + D-pad Left"));
     test::frame();

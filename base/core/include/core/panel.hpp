@@ -55,6 +55,9 @@ struct Card {
     Card(const Theme &theme, const Panel &panel);
 };
 
+/* The same look for a window with so many rows: alone in the middle of the screen, without the pictures of the menu. */
+Theme windowTheme(const Theme &theme, int32_t rowCount);
+
 /* Pulls the offsets back to where the panel stops at the edge of the screen. */
 void fitOffsets(Theme &theme);
 

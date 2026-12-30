@@ -306,7 +306,8 @@ bool setTyped(const Item &item, const char *text) {
 }
 
 Navigation::Navigation(const Page &firstPage, int32_t visibleRows, uint32_t openCombo)
-    : openCombo_(openCombo), visibleRows_(visibleRows), rowsBeside_(visibleRows) {
+    : openCombo_(openCombo),
+      visibleRows_{.usual = visibleRows, .besideCategories = visibleRows, .inWindow = visibleRows} {
     levels_[0] = {.page = &firstPage, .hasPath = true, .isSteady = isSteady(firstPage)};
 }
 
@@ -389,7 +390,7 @@ bool Navigation::enterCategory(int32_t row, int32_t direction) {
         if (isCategory(order.itemAt(place))) {
             const int32_t index = order.rowAt(place);
             first.cursor = index;
-            keepVisible(first, visibleRows_);
+            keepVisible(first, visibleRows_.usual);
             depth_ = 1;
             enter(first.page->items[index].page());
             finishFrame();
@@ -427,6 +428,13 @@ bool Navigation::canReset() const {
 uint32_t Navigation::usedButtons() const {
     return navigationButtons | searchButton_ | addButton_ | (canReset() ? buttons::square : 0) |
            (categories() ? buttons::l1 | buttons::r1 : 0);
+}
+
+int32_t Navigation::visibleRows() const {
+    if (top().page->isWindow) {
+        return visibleRows_.inWindow;
+    }
+    return categories() ? visibleRows_.besideCategories : visibleRows_.usual;
 }
 
 void Navigation::open() {

@@ -3,6 +3,7 @@
 #include "core/atomic.hpp"
 #include "ol/game.hpp"
 #include "ol/native.hpp"
+#include "ol/player.hpp"
 
 namespace ol {
 
@@ -39,6 +40,10 @@ void updatePlay() {
 bool isGamePaused() {
     constexpr uint64_t longestFrame = 300'000; /* microseconds */
     return clockMicroseconds() - lastUpdate.load() > longestFrame;
+}
+
+bool isPlayerAlive() {
+    return !natives::entityHealth.isKnown() || Player::current().isAlive();
 }
 
 bool isInPlay() {
