@@ -13,6 +13,12 @@ char notice[200];
 uint64_t shownAt;  /* microseconds */
 uint64_t duration; /* the same */
 
+void endIfOlderThan(uint64_t age) {
+    if (clockMicroseconds() - shownAt > age) {
+        endNotice();
+    }
+}
+
 } // namespace
 
 void showNotice(const char *text, float seconds) {
@@ -36,9 +42,12 @@ const char *currentNotice() {
 
 void endReadNotice() {
     constexpr uint64_t readAfter = 1'500'000; /* microseconds */
-    if (clockMicroseconds() - shownAt > readAfter) {
-        endNotice();
-    }
+    endIfOlderThan(readAfter);
+}
+
+void endNoticeOfMenu() {
+    constexpr uint64_t justNow = 100'000; /* microseconds */
+    endIfOlderThan(justNow);
 }
 
 void endNotice() {

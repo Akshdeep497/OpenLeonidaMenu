@@ -251,6 +251,17 @@ TEST(aMessageGoesByItself) {
     CHECK(!test::shows(">Saved.<"));
 }
 
+TEST(aMessageGoesWithTheMenu) {
+    test::start();
+    test::openMenu();
+    showNotice("Saved.");
+    test::frames(2);
+    CHECK_EQUAL(notice(), "Saved.");
+    test::game.clock += 500'000;
+    test::press(test::openCombo);
+    CHECK_EQUAL(notice(), "");
+}
+
 TEST(aMessageThatWasReadGoesWithTheCursor) {
     test::start();
     test::openMenu();

@@ -17,4 +17,7 @@ void endNotice();
 /* The player went on to another row. The message goes, unless it only just came. */
 void endReadNotice();
 
+/* Ends it with the menu it stood under, unless it only came as the menu closed. */
+void endNoticeOfMenu();
+
 } // namespace ol

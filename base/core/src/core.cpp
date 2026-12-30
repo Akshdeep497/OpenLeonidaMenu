@@ -339,6 +339,9 @@ bool updateNavigation(bool canShow) {
         if (events.moved) {
             endReadNotice();
         }
+        if (events.closed) {
+            endNoticeOfMenu();
+        }
         if (events.opened && !openedOnce) {
             openedOnce = true;
             log("[ol] menu opened");
@@ -422,7 +425,7 @@ void runFrame() {
         updateExternalPad();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
-    if (canShow && !greeted) {
+    if (canShow && !greeted && !navigation.isOpen()) {
         greet();
     }
     openCombo.store(canShow ? navigation.openCombo() : 0);
