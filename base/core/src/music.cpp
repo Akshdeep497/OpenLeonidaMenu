@@ -197,6 +197,10 @@ uint64_t Music::stationPicture(int32_t station) {
     return isStation(station) ? ownPictureName(load(box().stations.stations[station].picture)) : 0;
 }
 
+void Music::lendPictures() {
+    lendOwnPictures();
+}
+
 int32_t Music::station() {
     return static_cast<int32_t>(box().wanted.station);
 }

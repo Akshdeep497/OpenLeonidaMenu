@@ -23,6 +23,62 @@ void addStation(const char *name, uint32_t songs, uint32_t picture) {
     station.picture = picture;
 }
 
+struct GameImage {
+    struct Texture {
+        uint32_t width;
+        uint32_t height;
+        uint64_t pitch;
+        uint64_t size;
+        uint8_t *data;
+    };
+
+    uint8_t start[0x38];
+    const Texture *texture;
+};
+
+uint8_t pixels[StationBox::pictureSide * StationBox::pictureSide * 4];
+GameImage image;
+
+void *makeImage(uint64_t /*a*/, uint64_t /*b*/, const uint32_t *size, uint64_t /*c*/, uint64_t /*d*/, uint64_t /*e*/) {
+    static GameImage::Texture texture;
+    texture = {size[0], size[1], uint64_t{size[0]} * 4, sizeof pixels, pixels};
+    image.texture = &texture;
+    return &image;
+}
+
+/* The two places where the game looks for a texture. */
+struct Lookups {
+    uint8_t places[2] = {};
+    CodeHookBox::Request *made = test::game.host.shared->codeHooks.requests;
+    CodeHookBox::Request *sizeOf = made + 1;
+
+    Lookups() {
+        test::put(addresses::textureImageMade, &places[0]);
+        test::put(addresses::textureSizeOf, &places[1]);
+        test::put(addresses::gfxCreateImage, makeImage);
+        Music::lendPictures();
+        CHECK_EQUAL(made->place, reinterpret_cast<uint64_t>(&places[0]));
+        CHECK_EQUAL(sizeOf->place, reinterpret_cast<uint64_t>(&places[1]));
+    }
+
+    static bool goesOn(const CodeHookBox::Request *request, Registers &registers) {
+        return reinterpret_cast<CodeHook::Routine *>(request->routine)(registers) == CodeHook::Next::GoOn;
+    }
+};
+
+struct TextureAnswer {
+    float size[2] = {};
+    bool isKnown = false;
+    bool isLoaded = false;
+
+    Registers registersFor(uint64_t name) {
+        return {.r8 = reinterpret_cast<uint64_t>(&isLoaded),
+                .rdi = reinterpret_cast<uint64_t>(size),
+                .rsi = name,
+                .rcx = reinterpret_cast<uint64_t>(&isKnown)};
+    }
+};
+
 } // namespace
 
 TEST(findsThePictureOfAStationByItsUrl) {
@@ -72,6 +128,50 @@ TEST(showsAnOwnPictureOnTheCard) {
     test::noCarPicture = {};
     test::frame();
     CHECK(!isPreviewVisible());
+}
+
+TEST(tellsTheGameHowLargeAnOwnPictureIs) {
+    test::start();
+    addStation("Jazz", 1, 5);
+    const Lookups lookups;
+    TextureAnswer answer;
+    Registers registers = answer.registersFor(Music::stationPicture(0));
+    CHECK(Lookups::goesOn(lookups.sizeOf, registers)); /* it could not draw it yet */
+    CHECK(!answer.isKnown);
+
+    lookups.made->state = CodeHookBox::State::Installed;
+    CHECK(!Lookups::goesOn(lookups.sizeOf, registers));
+    CHECK(answer.isKnown && answer.isLoaded);
+    CHECK_EQUAL(answer.size[0], float{StationBox::pictureSide});
+    CHECK_EQUAL(answer.size[1], float{StationBox::pictureSide});
+
+    for (const uint64_t name : {uint64_t{0}, uint64_t{5}, ownPictureName(6)}) {
+        TextureAnswer other;
+        registers = other.registersFor(name);
+        CHECK(Lookups::goesOn(lookups.sizeOf, registers));
+        CHECK(!other.isKnown);
+    }
+}
+
+TEST(givesTheGameAnImageOfAnOwnPicture) {
+    test::start();
+    addStation("Jazz", 1, 5);
+    box().pictures[0][0] = 0x12;
+    box().pictures[0][2] = 0x56;
+    const Lookups lookups;
+    Registers registers = {.r13 = Music::stationPicture(0)};
+    CHECK(Lookups::goesOn(lookups.made, registers));
+    CHECK_EQUAL(registers.rax, reinterpret_cast<uint64_t>(&image));
+    CHECK_EQUAL(pixels[0], 0x12);
+    CHECK_EQUAL(pixels[2], 0x56);
+    CHECK_EQUAL(pixels[3], 255);
+
+    registers.rax = 7; /* one of its own */
+    CHECK(Lookups::goesOn(lookups.made, registers));
+    CHECK_EQUAL(registers.rax, 7U);
+    registers = {.r13 = 0x8d2f'0011'2233'4455};
+    CHECK(Lookups::goesOn(lookups.made, registers));
+    CHECK_EQUAL(registers.rax, 0U);
 }
 
 TEST(tellsAboutTheStationsOfThePlayer) {

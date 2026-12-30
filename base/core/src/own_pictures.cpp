@@ -1,5 +1,6 @@
 #include "core/own_pictures.hpp"
 
+#include "ol/code_hook.hpp"
 #include "ol/text.hpp"
 
 namespace ol {
@@ -29,6 +30,44 @@ class DictionaryUrl {
     char text_[40];
 };
 
+/* 0 for a station without a picture. */
+uint64_t nameOf(const StationBox::Station &station) {
+    return ownPictureName(__atomic_load_n(&station.picture, __ATOMIC_ACQUIRE));
+}
+
+Picture pictureOf(const StationBox &box, int32_t station) {
+    return {
+        .data = box.pictures[station],
+        .width = StationBox::pictureSide,
+        .height = StationBox::pictureSide,
+        .format = Picture::Format::Rgb,
+    };
+}
+
+/* The game found no texture and has no image yet. It has saved all it needs, so this may call a function of it. */
+const CodeHook imageHook(addresses::textureImageMade, {0x49, 0x8b, 0x7f, 0x10, 0x49, 0x89, 0xc6},
+                         [](Registers &registers) {
+                             const Picture picture = registers.rax == 0 ? ownPicture(registers.r13) : Picture{};
+                             if (picture.data) {
+                                 registers.rax = reinterpret_cast<uint64_t>(newImage(picture));
+                             }
+                             return CodeHook::Next::GoOn;
+                         });
+
+/* The game draws a texture only once it knows how large it is. */
+const CodeHook sizeHook(addresses::textureSizeOf, {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57}, [](Registers &registers) {
+    const Picture picture = ownPicture(registers.rsi);
+    if (!picture.data || !imageHook.isInstalled()) {
+        return CodeHook::Next::GoOn;
+    }
+    auto *const size = reinterpret_cast<float *>(registers.rdi);
+    size[0] = static_cast<float>(picture.width);
+    size[1] = static_cast<float>(picture.height);
+    *reinterpret_cast<bool *>(registers.rcx) = true; /* there is such a dictionary */
+    *reinterpret_cast<bool *>(registers.r8) = true;  /* and it is loaded */
+    return CodeHook::Next::Return;
+});
+
 } // namespace
 
 uint64_t ownPictureName(uint32_t number) {
@@ -43,20 +82,30 @@ NumberedUrl ownPictureUrl(uint64_t name) {
     return {DictionaryUrl(name).text(), static_cast<int32_t>(name & numberMask)};
 }
 
-Picture ownPictureAt(const char *url) {
+Picture ownPicture(uint64_t name) {
     const StationBox &box = host()->shared->music.stations;
-    for (int32_t i = 0; i < StationBox::most; i++) {
-        const uint32_t number = __atomic_load_n(&box.stations[i].picture, __ATOMIC_ACQUIRE);
-        if (number != 0 && DictionaryUrl(ownPictureName(number)).isStartOf(url)) {
-            return {
-                .data = box.pictures[i],
-                .width = StationBox::pictureSide,
-                .height = StationBox::pictureSide,
-                .format = Picture::Format::Rgb,
-            };
+    for (int32_t i = 0; i < StationBox::most && isOwnPicture(name); i++) {
+        if (nameOf(box.stations[i]) == name) {
+            return pictureOf(box, i);
         }
     }
     return {};
+}
+
+Picture ownPictureAt(const char *url) {
+    const StationBox &box = host()->shared->music.stations;
+    for (int32_t i = 0; i < StationBox::most; i++) {
+        const uint64_t name = nameOf(box.stations[i]);
+        if (name != 0 && DictionaryUrl(name).isStartOf(url)) {
+            return pictureOf(box, i);
+        }
+    }
+    return {};
+}
+
+void lendOwnPictures() {
+    imageHook.install();
+    sizeHook.install();
 }
 
 } // namespace ol

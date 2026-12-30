@@ -33,6 +33,9 @@ class Music {
     /* The picture in its folder as the name of a texture, for a page. 0 without one, and until it is read. */
     [[nodiscard]] static uint64_t stationPicture(int32_t station);
 
+    /* Lets the game itself draw these pictures too, where it is told to show a texture with such a name. */
+    static void lendPictures();
+
     /* The first one, until another is chosen. Its songs have to be read then: see isReadingFolder(). */
     [[nodiscard]] static int32_t station();
     static void chooseStation(int32_t station);

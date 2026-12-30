@@ -49,6 +49,7 @@ The songs are those of one station at a time. After `chooseStation`, wait until 
 |---|---|
 | `stationCount()`, `stationName(station)`, `songCountOf(station)` | sorted by name, at most `mostStations` |
 | `stationPicture(station)` | 0 without one, and until it is read |
+| `lendPictures()` | from then on the game itself draws these pictures too, where it is told to show a texture with such a name |
 | `station()`, `chooseStation(station)` | the one that the songs are of |
 | `songCount()` | at most 160, sorted by the names of the files |
 | `songName(song)` | the name of the file, without its ending |

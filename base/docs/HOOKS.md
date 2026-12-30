@@ -51,6 +51,20 @@ Slot 2 of the ImageCreator's vtable at `0xa73b680`. Every `img://` image of a mo
   entry that points to that function.
 - `gfx_texture_image` (`0x905b7f0`) wraps a texture the game has loaded as an image.
 
+## Textures by name: `texture_size_of`, `texture_image_made`
+
+The radio wheel and other screens of the game do not ask the ImageCreator. They look into the loaded dictionaries, and
+show nothing until both places have found the texture. These are [hooks in the code](api/code-hooks.md) that are only
+there once they are needed.
+
+- `texture_size_of` is a function: `rdi` where the width and height go as two floats, `rsi` the name of the dictionary,
+  `edx` the texture, `rcx` and `r8` where it says whether the dictionary exists and is loaded.
+- `texture_image_made` is behind the call that makes the image: `r13` has the name of the dictionary and `rax` the image,
+  or 0 without the texture. The game releases the image itself.
+- To find them, look for the callers of the function that calls `gfx_texture_image` last. The one that puts the image
+  into a new object of 0x50 bytes has the second place. The first is a function that calls the search for a dictionary
+  and turns the two numbers at `+0x38` of the texture into floats.
+
 ## Sounds: `sound_slot`, `sound_routine`, `sound_buffers`, `sound_clock`
 
 Everything that plays is a sound with its own vtable pointer. Slot 0 of the vtable at `0xa6f1688` makes the next 256

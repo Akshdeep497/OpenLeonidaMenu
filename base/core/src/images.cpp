@@ -64,6 +64,11 @@ void *blurredScene(const void *creator, const void *args) {
                 {.x = static_cast<float>(width), .y = static_cast<float>(height)});
 }
 
+/* Whether we hold one of the game's blur requests. */
+bool blurWanted;
+
+} // namespace
+
 void *newImage(const Picture &picture) {
     ImageSize size = {
         .width = static_cast<uint32_t>(picture.width),
@@ -89,11 +94,6 @@ void *newImage(const Picture &picture) {
     write(picture, data, pitch);
     return image;
 }
-
-/* Whether we hold one of the game's blur requests. */
-bool blurWanted;
-
-} // namespace
 
 NumberedUrl::NumberedUrl(const char *start, int32_t number) {
     TextWriter(text_).append(start, number);

@@ -27,6 +27,11 @@ class NumberedUrl {
 /* A texture from the game's own icons. */
 NumberedUrl iconUrl(uint32_t icon);
 
+struct Picture;
+
+/* A GFx image with a copy of this picture, or nullptr. */
+void *newImage(const Picture &picture);
+
 /* A GFx image for one of the menu's own URLs, or nullptr. */
 void *createImage(const void *creator, const void *args, const void *url);
 
