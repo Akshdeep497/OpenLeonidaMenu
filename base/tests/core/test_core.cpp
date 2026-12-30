@@ -65,6 +65,30 @@ TEST(tellsWhichRowIsSelected) {
     CHECK(selectedItem() == nullptr);
 }
 
+TEST(tellsWhetherAPageIsOpen) {
+    test::start();
+    const Page &first = menuDefinition.firstPage;
+    test::openMenu();
+    CHECK(isPageOpen(first));
+    const Page *below = nullptr;
+    for (const Item &item : first.items) {
+        if (!below && item.kind() == ItemKind::Submenu) {
+            CHECK(test::choose(item.label()));
+            below = &item.page();
+        }
+    }
+    CHECK(isPageOpen(*below));
+    CHECK(isPageOpen(first));
+    test::press(test::openCombo);
+    CHECK(!isPageOpen(*below));
+    CHECK(!isPageOpen(first));
+    test::openMenu();
+    CHECK(isPageOpen(*below));
+    test::press(buttons::circle);
+    CHECK(!isPageOpen(*below));
+    CHECK(isPageOpen(first));
+}
+
 TEST(hidesOnlyTheButtonsItUses) {
     constexpr uint32_t driving =
         buttons::r2 | buttons::l2 | buttons::square | buttons::triangle | buttons::l1 | buttons::r1 | buttons::l3;

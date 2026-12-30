@@ -391,6 +391,20 @@ TEST(theCursorSkipsHeadings) {
     CHECK_EQUAL(menu.cursor(), 5);
 }
 
+TEST(aRowOfItsOwnCanBeHiddenToo) {
+    static constexpr Item items[] = {
+        Action("Run", act),
+        Action("Last", act).shownWhile([] { return number == 3; }),
+    };
+    static constexpr Page page = {.title = "Ways", .items = items};
+    const PinnedRows none;
+    number = 0;
+    CHECK_EQUAL(RowOrder(page, none).size(), 1);
+    number = 3;
+    CHECK_EQUAL(RowOrder(page, none).size(), 2);
+    CHECK(!items[1].isPart());
+}
+
 TEST(rowsOfASwitchAreHiddenWhileItIsOff) {
     static bool isOn;
     static constexpr Item items[] = {
@@ -415,6 +429,8 @@ TEST(rowsOfASwitchAreHiddenWhileItIsOff) {
     CHECK_EQUAL(off.positionOf(2), 2);
     number = 3;
     CHECK_EQUAL(RowOrder(page, none).size(), 4);
+    CHECK(items[1].isPart());
+    CHECK(items[6].isPart());
     isOn = true;
     const RowOrder all(page, none);
     CHECK_EQUAL(all.size(), count(items));

@@ -526,6 +526,16 @@ const Item *selectedItem() {
     return isMenuOpen() && items.contains(level.cursor) ? &items[level.cursor] : nullptr;
 }
 
+bool isPageOpen(const Page &page) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const Navigation::Level &level : navigation.levels()) {
+        if (level.page == &page && navigation.isOpen()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 const Input &padInput() {
     return input;
 }

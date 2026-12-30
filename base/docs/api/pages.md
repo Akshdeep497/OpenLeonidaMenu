@@ -54,6 +54,7 @@ Add to an item what it needs, in any order:
 | `.needs(needs<...>)` | greys the item out in game versions without these: see [natives.md](natives.md) |
 | `.disabledWhile(isRandom, "The models are random")` | disables the item while this `bool` is on, for one that would do nothing then; who presses it is told the reason |
 | `.partOf(isOn)` | for a row that belongs to a switch above it: only shown while this `bool` is on, a step to the right. A function that returns a `bool` works too |
+| `.shownWhile(isWoman)` | the same for a row that belongs to no other one, so it does not stand to the right. Only with a function |
 
 An explanation is for a name that does not say it all: what the item needs, which button works it, what stays when it is
 switched off. It has room for two lines, about 90 characters, and gets smaller when it is longer. It stands above the menu
@@ -61,7 +62,7 @@ when there is no room below, and is left out when there is none at all. The user
 `config.theme.showsExplanations`. An `Item` has the pointer in any case, so only the text itself takes memory. The text
 has to stay in memory, like the label.
 
-A row that is hidden by `partOf` keeps its value. A search, a hotkey, a pin and other programs still reach it.
+A row that is hidden by one of these two keeps its value. A search, a hotkey, a pin and other programs still reach it.
 
 Names on a page line up: the icons are shown when at least half of its rows have one, or when one has a color.
 
@@ -88,7 +89,9 @@ The names in `icons` say what they show. The game has many more for its map, whi
 `icons::named("blip_store_tattoo")`.
 
 `isMenuOpen()` tells whether the menu is open. `selectedItem()` is the row under the cursor, or `nullptr` while it is
-closed. A feature can use it to show in the world what the row stands for.
+closed. A feature can use it to show in the world what the row stands for. `isPageOpen(page)` tells whether the menu is
+open on a page, or on one that was opened from it: for what should end when the player leaves the page. A menu that was
+closed opens on the same page again.
 
 ## A window
 

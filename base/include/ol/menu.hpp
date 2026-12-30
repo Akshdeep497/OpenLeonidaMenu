@@ -267,6 +267,16 @@ class Item {
         return item;
     }
 
+    /* For a row that is only there some of the time, but belongs to no other row, so it stands where all others do. */
+    template <typename Function>
+        requires requires(Function function) { static_cast<IsShown>(function); }
+    [[nodiscard]] constexpr Item shownWhile(Function function) const {
+        Item item = *this;
+        item.isShown_ = function;
+        item.standsAlone_ = true;
+        return item;
+    }
+
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
     /* What about() got, or nullptr. */
@@ -310,8 +320,8 @@ class Item {
     /* Whether the switch that disabledWhile() got is on. */
     [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
 
-    /* Whether partOf() made it a part of another row, and whether it is hidden for that now. */
-    [[nodiscard]] constexpr bool isPart() const { return partOf_ || isShown_; }
+    /* Whether partOf() made it a part of another row, and whether it is hidden now, for that or by shownWhile(). */
+    [[nodiscard]] constexpr bool isPart() const { return partOf_ || (isShown_ && !standsAlone_); }
     [[nodiscard]] constexpr bool isHidden() const { return (partOf_ && !*partOf_) || (isShown_ && !isShown_()); }
 
     /* What disabledWhile() got, or nullptr. */
@@ -350,6 +360,7 @@ class Item {
     TextFunction shown_;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
+    bool standsAlone_ = false;
     uint32_t color_ = noColor;
     ReadColor readColor_ = nullptr;
     Icon icon_;
@@ -453,5 +464,8 @@ bool isMenuOpen();
 /* The row under the cursor, for a page that shows in the world what its rows stand for. nullptr while the menu is
  * closed. */
 const Item *selectedItem();
+
+/* Whether the menu is open on this page, or on one that was opened from it. */
+bool isPageOpen(const Page &page);
 
 } // namespace ol
