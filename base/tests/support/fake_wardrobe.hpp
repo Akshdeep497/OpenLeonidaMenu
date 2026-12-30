@@ -50,6 +50,22 @@ class FakeWardrobe {
         connect();
     }
 
+    /* The ways to wear a piece, which the game lists with its pattern. */
+    void setStylesOf(uint32_t id, const std::vector<uint32_t> &styles) {
+        constexpr uint32_t allStyles = 0x1c65c1aa;
+        const uint32_t pattern = 0x70000000 | id;
+        pieceWith(id).pattern = pattern;
+        pieces_.push_back({.id = pattern});
+        describe(pattern, allStyles, styles);
+        connect();
+    }
+
+    /* Shoes are of a family, which decides what they go with. */
+    static constexpr uint32_t motocrossBoots = 0xb0bac176;
+    static constexpr uint32_t kneeHighBoots = 0xfd50d676;
+
+    void setFamilyOf(uint32_t id, uint32_t family) { describe(id, 0xa9473ab4, {family}); }
+
     void sell(uint32_t id, ClothesSlot slot, uint32_t tag = 0, uint32_t group = garment, uint32_t kind = 0) {
         const auto place = std::ranges::find_if(items_, [id](const Item &item) { return item.id >= id; });
         items_.insert(place, {.id = id, .group = group, .kind = {kind}, .tag = {tag, 0}});
@@ -209,12 +225,36 @@ class FakeWardrobe {
         uint8_t unknown4[0x26];
     };
 
+    struct Property {
+        uint32_t key;
+        uint32_t unknown1;
+        uint16_t valueCount;
+        const uint32_t *values;
+    };
+
     struct Piece {
         uint32_t id;
-        uint8_t unknown1[0x14];
+        uint32_t pattern;
+        uint8_t unknown1[0x10];
         ClothesSlot slot;
-        uint8_t unknown2[0x3c];
+        uint8_t unknown2[0x14];
+        const Property *properties;
+        uint16_t propertyCount;
+        uint8_t unknown3[0x1e];
     };
+
+    Piece &pieceWith(uint32_t id) { return *std::ranges::find(pieces_, id, &Piece::id); }
+
+    void describe(uint32_t id, uint32_t key, const std::vector<uint32_t> &values) {
+        values_.push_back(values);
+        properties_.push_back({
+            .key = key,
+            .valueCount = static_cast<uint16_t>(values.size()),
+            .values = values_.back().data(),
+        });
+        pieceWith(id).properties = &properties_.back();
+        pieceWith(id).propertyCount = 1;
+    }
 
     struct Group {
         uint8_t states[16];
@@ -510,6 +550,8 @@ class FakeWardrobe {
     std::deque<Described> described_; /* sorted by id */
     std::vector<DescribedEntry> describedEntries_;
     std::vector<Piece> pieces_;
+    std::deque<Property> properties_;
+    std::deque<std::vector<uint32_t>> values_; /* of the properties */
     std::vector<Group> groups_;
     Wearer player_;
     std::map<uint64_t, Wearer> others_; /* by handle */

@@ -147,7 +147,7 @@ enum class MadeFor : uint8_t { Anyone, Men, Women };
 struct ClothesPiece {
     uint32_t id = 0;
     ClothesSlot slot = ClothesSlot::None;
-    uint32_t style = 0; /* one of several ways to wear it, or 0 for the usual one */
+    uint32_t style = 0; /* one of several ways to wear it, or 0 for one that looks right */
     MadeFor madeFor = MadeFor::Anyone;
 
     /* Whether there is one. */
@@ -169,6 +169,10 @@ const char *colourOf(const ClothesPiece &piece);
 
 /* The picture that the game shows for it in a shop. Hair, piercings, grillz and some tattoos have one, others none. */
 Texture pictureOf(const ClothesPiece &piece);
+
+/* Whether a bottom in this slot stays on with these shoes. The game takes every one off for motocross boots, and all
+ * but shorts and skirts for knee-high ones. */
+bool goesWith(const ClothesPiece &shoes, ClothesSlot bottom);
 
 /* All that the game's shops have for a slot and for men or women, in `room`, or else everything in the game that goes
  * there, which has no names. Returns what was used of the room. This goes through all items of the game, so do it when

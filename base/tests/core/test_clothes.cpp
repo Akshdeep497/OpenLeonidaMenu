@@ -121,6 +121,55 @@ TEST(replacesWhatIsInTheSlot) {
     CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Nose}));
 }
 
+TEST(wearsAPieceInAWayThatItHas) {
+    constexpr uint32_t rolledUp = 5;
+    constexpr uint32_t hoodUp = textKeyOf("hoodup");
+    constexpr uint32_t shortSleeves = 0xd0e9dcbf;
+    const auto styleOfShirt = [](const Ids &styles) {
+        test::start();
+        Town town;
+        town.wardrobe.setStylesOf(Shirt, styles);
+        CHECK(clothes().putOn(pieceOf(Shirt)));
+        test::frames(3);
+        return town.wardrobe.styleOf(Shirt);
+    };
+    CHECK_EQUAL(styleOfShirt({hoodUp, rolledUp}), rolledUp);
+    CHECK_EQUAL(styleOfShirt({rolledUp, shortSleeves}), shortSleeves);
+    CHECK_EQUAL(styleOfShirt({rolledUp, FakeWardrobe::usualStyle, shortSleeves}), FakeWardrobe::usualStyle);
+    CHECK_EQUAL(styleOfShirt({hoodUp}), hoodUp);
+    CHECK_EQUAL(styleOfShirt({}), FakeWardrobe::usualStyle);
+}
+
+TEST(keepsTheWayThatSomebodyPicked) {
+    constexpr uint32_t rolledUp = 5;
+    constexpr uint32_t buttoned = 6;
+    test::start();
+    Town town;
+    town.wardrobe.setStylesOf(Shirt, {rolledUp, buttoned});
+    ClothesPiece shirt = pieceOf(Shirt);
+    shirt.style = buttoned;
+    CHECK(clothes().putOn(shirt));
+    test::frames(3);
+    CHECK_EQUAL(town.wardrobe.styleOf(Shirt), buttoned);
+}
+
+TEST(knowsWhichBottomsShoesTakeOff) {
+    enum ShoeId : uint32_t { Sneakers = 90, Crossers = 91, KneeHighs = 92 };
+    test::start();
+    Town town;
+    for (const uint32_t shoes : {Sneakers, Crossers, KneeHighs}) {
+        town.wardrobe.sell(shoes, ClothesSlot::Shoes, FakeWardrobe::men);
+    }
+    town.wardrobe.setFamilyOf(Crossers, FakeWardrobe::motocrossBoots);
+    town.wardrobe.setFamilyOf(KneeHighs, FakeWardrobe::kneeHighBoots);
+    CHECK(goesWith(pieceOf(Sneakers), ClothesSlot::Trousers));
+    CHECK(!goesWith(pieceOf(Crossers), ClothesSlot::Trousers));
+    CHECK(!goesWith(pieceOf(Crossers), ClothesSlot::Shorts));
+    CHECK(!goesWith(pieceOf(KneeHighs), ClothesSlot::Trousers));
+    CHECK(goesWith(pieceOf(KneeHighs), ClothesSlot::Shorts));
+    CHECK(goesWith(pieceOf(KneeHighs), ClothesSlot::Skirts));
+}
+
 TEST(waitsForClothesToLoad) {
     test::start();
     Town town;

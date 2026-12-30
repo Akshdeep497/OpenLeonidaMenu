@@ -134,14 +134,37 @@ struct PieceGroup {
 
 struct PieceInfo {
     uint32_t id;
-    uint8_t unknown1[0x14];
+    uint32_t pattern; /* the piece that this one is a colour of */
+    uint8_t unknown1[0x10];
     ClothesSlot slot;
-    uint8_t unknown2[0x3c];
+    uint8_t unknown2[0x14];
+    uintptr_t properties;
+    uint16_t propertyCount;
+    uint8_t unknown3[0x1e];
 };
+
+/* Something the game says about a piece, such as its style. */
+struct PieceProperty {
+    uint32_t key;
+    uint32_t unknown1;
+    uint16_t valueCount;
+    uint8_t unknown2[0x6];
+    uintptr_t values;
+};
+
+constexpr uint32_t family = 0xa9473ab4; /* properties: of pieces that are worn in the same ways */
+constexpr uint32_t motocrossBoots = 0xb0bac176;
+constexpr uint32_t kneeHighBoots = 0xfd50d676;
+constexpr uint32_t allStyles = 0x1c65c1aa; /* the ways to wear a piece */
+constexpr uint32_t styleOfShortShirts = 0xd0e9dcbf;
+constexpr uint32_t styleOfLongShirts = 0x88b2d58c;
+constexpr uint32_t stylesWithHoodUp[] = {textKeyOf("hoodup"), textKeyOf("open_hoodup")};
 
 static_assert(offsetof(PieceTable, groups) == 0x20, "the table of clothes must match the game");
 static_assert(sizeof(PieceGroup) == 0xd0, "the table of clothes must match the game");
+static_assert(offsetof(PieceInfo, properties) == 0x30, "the table of clothes must match the game");
 static_assert(sizeof(PieceInfo) == 0x58, "the table of clothes must match the game");
+static_assert(sizeof(PieceProperty) == 0x18, "the table of clothes must match the game");
 
 ClothesSlot slotOf(uint32_t piece) {
     auto *const find = addresses::outfitPieceFind.function<uintptr_t(uintptr_t table, uint32_t id)>();
@@ -311,6 +334,67 @@ template <typename Visit> void visitWorn(const Entity &wearer, Visit visit) {
 
 ClothesPiece wornPieceOf(const StyledPiece &worn, ClothesSlot slot) {
     return {.id = worn.id, .slot = slot, .style = worn.style, .madeFor = madeForOf(ItemCatalog().find(worn.id))};
+}
+
+/* --- Ways to wear a piece ------------------------------------------------------------------------- */
+
+uint32_t firstValueOf(const PieceProperty &property) {
+    return property.values != 0 && property.valueCount > 0 ? memory::read<uint32_t>(property.values) : 0;
+}
+
+/* Everything that the game says about a piece. Empty for a piece that the game does not have. */
+template <typename Use> PieceInfo eachProperty(uint32_t piece, const Use &use) {
+    constexpr uint32_t mostProperties = 32;
+    auto *const find = addresses::outfitPieceFind.function<uintptr_t(uintptr_t table, uint32_t id)>();
+    const uintptr_t at = find ? find(addresses::outfitPieces.get(), piece) : 0;
+    if (at == 0) {
+        return {};
+    }
+    const auto info = memory::read<PieceInfo>(at);
+    for (uint32_t i = 0; info.properties != 0 && i < info.propertyCount && i < mostProperties; i++) {
+        use(memory::read<PieceProperty>(info.properties + (i * sizeof(PieceProperty))));
+    }
+    return info;
+}
+
+/* Lower is better. The game shows holes or stretched parts when a piece is worn in a way that it does not have. */
+int32_t rankOf(uint32_t style) {
+    if (style == usualStyle) {
+        return 0;
+    }
+    if (style == styleOfShortShirts || style == styleOfLongShirts) {
+        return 1;
+    }
+    for (const uint32_t withHoodUp : stylesWithHoodUp) { /* a hat goes through it */
+        if (style == withHoodUp) {
+            return 3;
+        }
+    }
+    return 2;
+}
+
+/* How to wear a piece that nobody picked a way for. Many have no usual one: most sneakers, hoodies and shirts. The
+ * game lists the ways with the piece, or with its pattern. */
+uint32_t plainStyleOf(uint32_t piece) {
+    constexpr uint32_t mostStyles = 32;
+    constexpr int32_t worst = 4;
+    uint32_t best = usualStyle;
+    int32_t rank = worst;
+    const auto look = [&](const PieceProperty &property) {
+        for (uint32_t i = 0;
+             property.key == allStyles && property.values != 0 && i < property.valueCount && i < mostStyles; i++) {
+            const auto style = memory::read<uint32_t>(property.values + (i * sizeof(uint32_t)));
+            if (rankOf(style) < rank) {
+                rank = rankOf(style);
+                best = style;
+            }
+        }
+    };
+    const PieceInfo info = eachProperty(piece, look);
+    if (rank == worst && info.pattern != 0) {
+        eachProperty(info.pattern, look);
+    }
+    return best;
 }
 
 /* --- Changes ---------------------------------------------------------------------------------------- */
@@ -521,7 +605,7 @@ class Tailor {
     }
 
     bool add(const ClothesPiece &piece) const {
-        const uint32_t style = piece.style != 0 ? piece.style : usualStyle;
+        const uint32_t style = piece.style != 0 ? piece.style : plainStyleOf(piece.id);
         return natives::outfitDraftAdd.call<bool>(draft_, piece.id | (uint64_t{style} << 32U));
     }
 
@@ -585,6 +669,17 @@ Tailor tailor;
 const char *nameOf(const ClothesPiece &piece) {
     const bool isGarment = ItemCatalog().find(piece.id).group == ItemGroup::Garment;
     return gameText(itemTextKey(piece.id, isGarment ? ItemText::Finish : ItemText::Name));
+}
+
+bool goesWith(const ClothesPiece &shoes, ClothesSlot bottom) {
+    uint32_t kind = 0;
+    eachProperty(shoes.id, [&](const PieceProperty &property) {
+        if (property.key == family) {
+            kind = firstValueOf(property);
+        }
+    });
+    const bool fitsBottom = kind != kneeHighBoots || bottom == ClothesSlot::Shorts || bottom == ClothesSlot::Skirts;
+    return kind != motocrossBoots && fitsBottom;
 }
 
 const char *colourOf(const ClothesPiece &piece) {

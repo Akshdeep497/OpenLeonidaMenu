@@ -39,6 +39,12 @@ leave them without, they get something simple from the shops too, and when there
 or the user presses something, and not in every frame. `nameOf(piece)` and `colourOf(piece)` tell pieces apart.
 `piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again.
 
+Many pieces can be worn in several ways, such as with the hood up. `piece.style` says how. With 0, which is what
+`clothesFor` gives, the piece is worn in a way that it has: the usual one if it can, and with the hood down.
+
+The game takes the trousers off somebody who puts on some boots. `goesWith(shoes, slot)` is false when shoes do that to
+what is in this slot: motocross boots to every bottom, and knee-high ones to all but shorts and skirts.
+
 `pictureOf(piece)` is the picture that the game's shops show, for a page with [pictures](pages.md#pictures). Hair,
 piercings, grillz and some tattoos have one. For the others its `name` is 0.
 
