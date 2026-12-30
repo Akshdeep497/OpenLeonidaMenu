@@ -57,6 +57,9 @@ class VehicleSize {
     Vec3 bottom_; /* the middle of its lower side, along its own axes */
 };
 
+/* Whether the middle of a vehicle is there, other than these two. A large one may be around all rays. */
+bool isVehicleIn(const VehiclePose &pose, const VehicleSize &size, const Entity &ignored, const Entity &other = {});
+
 /* The ground close to a place, also when that is a bit below it. Returns false when there is none. */
 bool findGround(const Vec3 &place, const Entity &ignored, Vec3 &ground);
 

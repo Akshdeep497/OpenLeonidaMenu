@@ -1,6 +1,7 @@
 #include "core/teleport.hpp"
 
 #include "core/landing.hpp"
+#include "core/rig.hpp"
 #include "ol/angle.hpp"
 #include "ol/feedback.hpp"
 #include "ol/game.hpp"
@@ -42,18 +43,12 @@ class Teleport {
         target_ = target;
         arrival_ = arrival;
         started_ = pacedFrames();
-        groundSince_ = 0;
         isRunning_ = true;
-        isLooking_ = false;
         fallGuard_.stop();
-        moved_.setFrozen(true);
-        heightsTried_ = 0;
-        if (arrival_ == Arrival::Ground && target_.z < lowestGround) {
-            target_.z = 0.0F;
-        }
-        load();
-        if (arrival_ == Arrival::OnFloor) {
-            place();
+        rig_.start(vehicle);
+        isLettingGo_ = rig_.isLettingGo();
+        if (!isLettingGo_) {
+            begin();
         }
         return true;
     }
@@ -62,7 +57,14 @@ class Teleport {
 
     void update() {
         const uint32_t waited = pacedFrames() - started_;
-        fallGuard_.update();
+        if (fallGuard_.update()) {
+            rig_.follow();
+        }
+        rig_.update();
+        if (isRunning_ && isLettingGo_) {
+            waitForRig(waited);
+            return;
+        }
         if (!isRunning_ || waited < firstLook) {
             return;
         }
@@ -81,12 +83,14 @@ class Teleport {
         isRunning_ = false;
         hasLast_ = false;
         fallGuard_.stop();
+        rig_ = {};
     }
 
     void stop() {
         if (isRunning_) {
             target_ = origin_;
             finish();
+            rig_.land();
         }
     }
 
@@ -96,10 +100,36 @@ class Teleport {
     void stopFall() const {
         if (isRunning_ && natives::entitySetVelocity.isKnown()) {
             moved_.setVelocity({});
+            rig_.stopFall();
         }
     }
 
   private:
+    void begin() {
+        isLettingGo_ = false;
+        started_ = pacedFrames();
+        groundSince_ = 0;
+        isLooking_ = false;
+        heightsTried_ = 0;
+        moved_.setFrozen(true);
+        rig_.hold();
+        if (arrival_ == Arrival::Ground && target_.z < lowestGround) {
+            target_.z = 0.0F;
+        }
+        load();
+        if (arrival_ == Arrival::OnFloor) {
+            place();
+        }
+    }
+
+    /* A frozen vehicle may never let go of its trailer. */
+    void waitForRig(uint32_t waited) {
+        constexpr uint32_t longest = 15;
+        if (!rig_.isLettingGo() || waited > longest) {
+            begin();
+        }
+    }
+
     /* Below the place itself, as a roof above it or the sea may load before the ground. */
     void waitForStreet(uint32_t waited) {
         constexpr Vec3 above = {.z = 0.5F};
@@ -142,8 +172,7 @@ class Teleport {
         const VehiclePose &pose = search_.pose();
         target_ = search_.size().positionIn(pose) + above;
         forward_ = pose.forward;
-        arrive();
-        putVehicle(vehicle_, search_.size(), pose, true);
+        arrive(&pose);
     }
 
     void arriveUnlessBlocked() {
@@ -204,16 +233,22 @@ class Teleport {
         natives::entitySetPosition.call(moved_, target_, headingOf(forward_.x, forward_.y), 0, 0, 0, 0);
     }
 
-    void arrive() {
+    /* With a pose for a vehicle that stands on the ground. */
+    void arrive(const VehiclePose *pose = nullptr) {
         last_ = origin_;
         hasLast_ = true;
         finish();
+        if (pose) {
+            putVehicle(vehicle_, search_.size(), *pose, true);
+        }
+        rig_.land();
         fallGuard_.start(vehicle_, target_);
     }
 
     void goBack() {
         target_ = origin_;
         finish();
+        rig_.land();
         showProblem("There is nothing to stand on there.");
     }
 
@@ -228,7 +263,8 @@ class Teleport {
 
     bool isRunning_ = false;
     bool hasLast_ = false;
-    bool isLooking_ = false; /* for room */
+    bool isLettingGo_ = false; /* of what the vehicle tows */
+    bool isLooking_ = false;   /* for room */
     Arrival arrival_ = Arrival::Exact;
     uint32_t started_ = 0;
     uint32_t groundSince_ = 0; /* frames after the start */
@@ -240,6 +276,7 @@ class Teleport {
     Vec3 target_;
     Vec3 last_; /* where the last one that arrived started */
     LandingSearch search_;
+    Rig rig_;
     FallGuard fallGuard_;
 };
 

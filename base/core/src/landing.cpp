@@ -205,33 +205,34 @@ void FallGuard::start(const Vehicle &vehicle, const Vec3 &place) {
     since_ = pacedFrames();
 }
 
-void FallGuard::update() {
+bool FallGuard::update() {
     constexpr uint32_t longest = 150;      /* frames */
     constexpr float slowestFall = 4.0F;    /* metres per second */
     constexpr Vec3 above = {.z = 1.5F};    /* of the place */
     constexpr Vec3 overRoof = {.z = 2.0F}; /* of the vehicle */
     if (!vehicle_) {
-        return;
+        return false;
     }
     if (pacedFrames() - since_ > longest) {
         stop();
-        return;
+        return false;
     }
     const Vec3 velocity = vehicle_.velocity();
     const bool isFalling = -velocity.z > slowestFall && -velocity.z > velocity.horizontalLength();
     if (!isFalling || Player::current().vehicle() != vehicle_) {
-        return;
+        return false;
     }
     const Vec3 position = vehicle_.position();
     const Vec3 from = Vec3{.x = position.x, .y = position.y, .z = place_.z} + above;
     const Vec3 to = position + overRoof;
     RayEnd ground;
     if (from.z <= to.z || !castRay(from, to, RayKind::World, vehicle_, ground) || !ground.hit) {
-        return;
+        return false;
     }
     putVehicle(vehicle_, VehicleSize(vehicle_), poseOn(ground.position, vehicle_.forward()), true);
     vehicle_.setVelocity({});
     vehicle_.setSpin(Vec3{});
+    return true;
 }
 
 } // namespace ol

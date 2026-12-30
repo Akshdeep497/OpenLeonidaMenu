@@ -52,8 +52,8 @@ class FallGuard {
     void start(const Vehicle &vehicle, const Vec3 &place);
     void stop() { vehicle_ = {}; }
 
-    /* Call it every frame. */
-    void update();
+    /* Call it every frame. Returns true when it has just put the vehicle back up. */
+    bool update();
 
   private:
     Vehicle vehicle_;

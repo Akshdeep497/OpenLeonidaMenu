@@ -41,6 +41,8 @@ ground, or only where there is something to stand on.
 place, and a vehicle to the nearest one around it where it can stand, turned so that it fits in. With the others, that
 only happens to a vehicle when something is in its way. If there is no room anywhere, it goes to the place itself.
 
+A trailer comes along too, unless there is no room for it. What hangs on the hook of a tow truck stays where it is.
+
 ```cpp
 Vec3 saved;
 

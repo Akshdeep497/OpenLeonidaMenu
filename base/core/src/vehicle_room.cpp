@@ -48,21 +48,6 @@ bool isClearInside(const Vec3 &middle, const Vec3 &along, const Vec3 &across, co
            isClear(middle + other, middle - other, ignored) && isClear(middle - other, middle + other, ignored);
 }
 
-/* Whether the middle of another vehicle is there. A large one may be around all the rays. */
-bool isTaken(const VehiclePose &pose, const VehicleSize &size, const Entity &ignored) {
-    constexpr float tallest = 4.0F;
-    const uintptr_t own = ignored.object();
-    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-    for (const uintptr_t object : EntityList(EntityKind::Vehicle)) {
-        const Vec3 way = objectPosition(object) - pose.ground;
-        if (object != own && __builtin_fabsf(way.dot(pose.forward)) < size.halfLength() &&
-            __builtin_fabsf(way.dot(pose.right)) < size.halfWidth() && __builtin_fabsf(way.z) < tallest) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* So that it does not hang over the edge of a bridge. */
 bool hasGroundBelow(const VehiclePose &pose, const VehicleSize &size, const Entity &ignored) {
     const Vec3 along = pose.forward * size.halfLength();
@@ -153,10 +138,25 @@ bool VehicleSize::fitsIn(const VehiclePose &pose, const Entity &ignored) const {
     const Vec3 roof = pose.ground + (up * (height_ > overTheKerb ? height_ : overTheKerb));
     return isClear(low, roof, ignored) && isClearAround(low, along, across, ignored) &&
            isClearInside(low, along, across, ignored) && isClearAround(roof, along, across, ignored) &&
-           !isTaken(pose, *this, ignored);
+           !isVehicleIn(pose, *this, ignored);
 }
 
 /* --- Room ------------------------------------------------------------------------------------ */
+
+bool isVehicleIn(const VehiclePose &pose, const VehicleSize &size, const Entity &ignored, const Entity &other) {
+    constexpr float tallest = 4.0F;
+    const uintptr_t own = ignored.object();
+    const uintptr_t second = other.object();
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const uintptr_t object : EntityList(EntityKind::Vehicle)) {
+        const Vec3 way = objectPosition(object) - pose.ground;
+        if (object != own && object != second && __builtin_fabsf(way.dot(pose.forward)) < size.halfLength() &&
+            __builtin_fabsf(way.dot(pose.right)) < size.halfWidth() && __builtin_fabsf(way.z) < tallest) {
+            return true;
+        }
+    }
+    return false;
+}
 
 bool findGround(const Vec3 &place, const Entity &ignored, Vec3 &ground) {
     constexpr Vec3 above = {.z = 1.5F};
