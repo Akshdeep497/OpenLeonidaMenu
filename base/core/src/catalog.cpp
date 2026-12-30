@@ -13,7 +13,7 @@ Item groupItems[LastUsed::rowCount + 1 + Catalog::mostExtra + Catalog::mostGroup
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
 Item entryItems[1 + Catalog::mostEntries]; /* with the one above them */
-char gameNames[4096];                      /* one after the other */
+char gameNames[Catalog::mostEntries * 32]; /* one after the other, with room for a full list */
 size_t gameNamesLength;
 
 Texture pictureOf(const Item &item) {

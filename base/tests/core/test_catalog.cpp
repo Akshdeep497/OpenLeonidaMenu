@@ -126,6 +126,23 @@ TEST(aCatalogPrefersTheGamesNames) {
     CHECK_EQUAL(page.items[0].fixedId(), "Boat"); /* the same in every language */
 }
 
+TEST(aFullCatalogShowsTheGamesNameOnEveryRow) {
+    static CatalogEntry shops[Catalog::mostEntries];
+    for (CatalogEntry &shop : shops) {
+        shop.name = "Shop";
+    }
+    static constexpr CatalogGroup group = {.name = "Shops", .entries = shops};
+    constexpr Catalog all = {
+        .groups = {&group, 1},
+        .choose = choose,
+        .gameNameOf = [](const CatalogEntry & /*entry*/) { return "Magasin de la vieille ville"; },
+    };
+    Page page = {.title = "Shops"};
+    all.openGroup(page, 0);
+    CHECK_EQUAL(page.items[0].label(), "Magasin de la vieille ville");
+    CHECK_EQUAL(page.items[Catalog::mostEntries - 1].label(), "Magasin de la vieille ville");
+}
+
 TEST(whatWasUsedLastIsTheFirstOfAList) {
     LastUsed last;
     constexpr const char *names[] = {"A", "B", "C", "D", "E", "F"};
