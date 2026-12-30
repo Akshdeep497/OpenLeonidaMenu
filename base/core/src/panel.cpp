@@ -32,9 +32,11 @@ int32_t scaled(const Theme &theme, int32_t size) {
     return ((size * theme.scale) + 49) / 100;
 }
 
-/* 0 for one that is switched off. */
+/* 0 for one that is switched off. In a narrow menu it is lower, so that as much of the picture is seen as usual. */
 int32_t headerOf(const Theme &theme) {
-    return theme.showsHeader ? scaled(theme, headerHeightOf(theme)) : 0;
+    constexpr int32_t usual = layout::width.initial;
+    const int32_t width = theme.width < usual ? theme.width : usual;
+    return theme.showsHeader ? scaled(theme, headerHeightOf(theme) * width / usual) : 0;
 }
 
 int32_t hintsOf(const Theme &theme) {

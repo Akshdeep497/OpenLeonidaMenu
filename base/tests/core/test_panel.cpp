@@ -127,6 +127,14 @@ TEST(aNumberOfTheThemeCanBeReplaced) {
     CHECK_EQUAL(panelWith(5).header.height, 218.0F);
 }
 
+TEST(aNarrowMenuHasALowerPicture) {
+    test::startWithoutHud();
+    config.theme.width = layout::width.max;
+    CHECK_EQUAL(panelWith(5).header.height, 218.0F);
+    config.theme.width = layout::width.min; /* 80 % of the usual one */
+    CHECK_EQUAL(panelWith(5).header.height, 175.0F);
+}
+
 TEST(theSelectedRowMayHaveRoundEnds) {
     OwnTheme pill = test::ownTheme("Pill");
     pill.look.selection.radius = 40;
