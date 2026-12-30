@@ -51,7 +51,13 @@ struct ThemeBox {
 
     int32_t count;
     OwnTheme themes[most];
-    uint32_t wanted; /* the place of a theme + 1, and above it a number that changes, from placeBits on */
+
+    /* What the core asks for. `wanted` comes last, and is the place of a theme + 1, and above it a number that changes,
+     * from placeBits on. */
+    int32_t headerHeight;
+    uint32_t background; /* shows where the picture is transparent */
+    uint32_t wanted;
+
     Answer answer;
     uint8_t header[headerWidth * mostHeaderLines * pixelSize];
 };

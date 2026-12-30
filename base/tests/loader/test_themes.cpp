@@ -35,7 +35,9 @@ struct Player {
         folder.write(theme + "/" + file, bytes);
     }
 
-    const ThemeBox::Answer &ask(uint32_t place) {
+    const ThemeBox::Answer &ask(uint32_t place, int32_t height = 190, uint32_t background = 0) {
+        box->headerHeight = height;
+        box->background = background;
         const uint32_t number = (box->wanted >> ThemeBox::placeBits) + 1;
         box->wanted = (number << ThemeBox::placeBits) | (place + 1);
         pictures.poll();
@@ -239,13 +241,13 @@ TEST(makesTheFolderAndTakesOnlySoMany) {
 TEST(givesTheHeaderOfTheChosenTheme) {
     Player player;
     player.add("a", "HEADER.png", pictureOf(1000, 10, {40, 50, 60, 0}));
-    player.add("a", "theme.toml", "background = \"#070809\"\nheader_height = 95");
+    player.add("a", "theme.toml", "");
     player.add("b", "header.png", pictureOf(403, 109, {10, 20, 30, 255}));
     readThemes(player.folder.path(), *player.box);
     player.pictures.poll();
     CHECK_EQUAL(player.box->answer.wanted, 0U);
 
-    const ThemeBox::Answer &answer = player.ask(0);
+    const ThemeBox::Answer &answer = player.ask(0, 95, 0x070809);
     CHECK_EQUAL(answer.wanted, player.box->wanted);
     CHECK(answer.hasHeader != 0);
     CHECK_EQUAL(answer.headerLines, 109);

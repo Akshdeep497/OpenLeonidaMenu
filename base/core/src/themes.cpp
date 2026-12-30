@@ -208,7 +208,11 @@ void updateHeader() {
     }
     const auto place = static_cast<uint32_t>(own - box().themes) + 1;
     if (place != askedPlace) {
+        constexpr auto background = static_cast<int32_t>(ColoredPart::Background);
+        const Look &look = builtInTheme(config.theme.accent).look;
         askedPlace = place;
+        box().headerHeight = firstSet(OwnTheme::notSet, own, &OwnTheme::headerHeight, look.headerHeight);
+        box().background = own->colors[background] != noColor ? own->colors[background] : look.colors.background;
         requests = (requests % mostRequests) + 1;
         __atomic_store_n(&box().wanted, (requests << ThemeBox::placeBits) | place, __ATOMIC_RELEASE);
     }

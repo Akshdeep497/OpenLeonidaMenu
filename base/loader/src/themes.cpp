@@ -58,11 +58,13 @@ void ThemePictures::poll() {
     }
     std::optional<OwnTheme> theme =
         process_.read<OwnTheme>(box_ + offsetof(ThemeBox, themes) + (place * sizeof(OwnTheme)));
-    if (!theme) {
+    const std::optional<int32_t> height = process_.read<int32_t>(box_ + offsetof(ThemeBox, headerHeight));
+    const std::optional<uint32_t> background = process_.read<uint32_t>(box_ + offsetof(ThemeBox, background));
+    if (!theme || !height || !background) {
         return;
     }
     theme->name[OwnTheme::nameSize - 1] = '\0';
-    const auto [pixels, lines, problem] = ThemeFolder(folder_, theme->name).readHeader(*theme);
+    const auto [pixels, lines, problem] = ThemeFolder(folder_, theme->name).readHeader(*height, *background);
     if (!problem.empty()) {
         log("themes: ", static_cast<const char *>(theme->name), "/", problem);
     }

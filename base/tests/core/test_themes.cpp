@@ -146,6 +146,20 @@ TEST(everyThemeHasItsPicture) {
     CHECK_EQUAL(currentHeader(), first);
 }
 
+TEST(asksForAPictureThatFitsTheTheme) {
+    OwnTheme themes[] = {test::ownTheme("Beach"), test::ownTheme("Night")};
+    themes[1].headerHeight = 95;
+    themes[1].colors[static_cast<int32_t>(ColoredPart::Background)] = 0x112233;
+    test::start("theme=themes/Beach\n", themes);
+    test::frame();
+    CHECK_EQUAL(box().headerHeight, builtInThemes[0].look.headerHeight);
+    CHECK_EQUAL(box().background, builtInThemes[0].look.colors.background);
+    config.theme.accent = firstOwn + 1;
+    test::frame();
+    CHECK_EQUAL(box().headerHeight, 95);
+    CHECK_EQUAL(box().background, 0x112233U);
+}
+
 TEST(showsAnOwnPictureOnceItIsThere) {
     const OwnTheme themes[] = {test::ownTheme("Beach"), test::ownTheme("Night")};
     test::start(nullptr, themes);

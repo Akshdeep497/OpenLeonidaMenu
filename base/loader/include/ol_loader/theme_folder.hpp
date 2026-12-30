@@ -35,8 +35,8 @@ class ThemeFolder {
     /* The theme has its name, and the problems tell the file. */
     [[nodiscard]] ThemeText readText() const;
 
-    /* The theme tells how high it is, and what shows where it is transparent. */
-    [[nodiscard]] HeaderFile readHeader(const OwnTheme &theme) const;
+    /* The picture for a header of this height. The background (0xRRGGBB) shows where it is transparent. */
+    [[nodiscard]] HeaderFile readHeader(int32_t height, uint32_t background) const;
 
   private:
     std::string path_;

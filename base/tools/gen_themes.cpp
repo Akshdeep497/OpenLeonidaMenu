@@ -59,18 +59,29 @@ OwnTheme readTheme(const ThemeFolder &folder, const std::string &name) {
 }
 
 /* The others look like this one in what they leave out, so it has to say everything. */
-void checkFirst(const OwnTheme &theme, bool hasHeader) {
+void checkFirst(const OwnTheme &theme) {
     if (const std::vector<std::string_view> missing = missingIn(theme); !missing.empty()) {
         fail(std::string(theme.name) + "/theme.toml is the default theme, so it needs " + std::string(missing.front()));
     }
-    if (!hasHeader) {
-        fail(std::string(theme.name) + " is the default theme, so it needs a header.png");
+}
+
+/* With what it leaves out from the first one. */
+OwnTheme filled(OwnTheme theme, const OwnTheme &first) {
+    for (int32_t part = 0; part < coloredPartCount; part++) {
+        theme.colors[part] = theme.colors[part] != noColor ? theme.colors[part] : first.colors[part];
     }
+    for (int32_t OwnTheme::*const number :
+         {&OwnTheme::headerHeight, &OwnTheme::backgroundOpacity, &OwnTheme::radius, &OwnTheme::border,
+          &OwnTheme::innerLines, &OwnTheme::titleFont, &OwnTheme::rowFont, &OwnTheme::controls, &OwnTheme::selection}) {
+        theme.*number = theme.*number != OwnTheme::notSet ? theme.*number : first.*number;
+    }
+    return theme;
 }
 
 /* As a PPM, which is just a line of text before the pixels. Returns whether there is one. */
 bool writeHeader(const ThemeFolder &folder, const OwnTheme &theme, const fs::path &headers) {
-    const auto [pixels, lines, problem] = folder.readHeader(theme);
+    const auto [pixels, lines, problem] =
+        folder.readHeader(theme.headerHeight, theme.colors[static_cast<int32_t>(ColoredPart::Background)]);
     if (!problem.empty()) {
         fail(std::string(theme.name) + "/" + problem);
     }
@@ -83,25 +94,18 @@ bool writeHeader(const ThemeFolder &folder, const OwnTheme &theme, const fs::pat
     return true;
 }
 
-void writeTheme(std::ostream &out, const OwnTheme &theme, const OwnTheme &first) {
-    const auto number = [&](int32_t OwnTheme::*field) {
-        return theme.*field != OwnTheme::notSet ? theme.*field : first.*field;
-    };
+void writeTheme(std::ostream &out, const OwnTheme &theme) {
     out << "    {\n        .name = " << std::quoted(theme.name) << ",\n        .look = {\n            .colors = {";
     for (int32_t part = 0; part < coloredPartCount; part++) {
-        const uint32_t color = theme.colors[part] != noColor ? theme.colors[part] : first.colors[part];
-        out << "0x" << std::hex << std::setw(6) << std::setfill('0') << color << std::dec << ", ";
+        out << "0x" << std::hex << std::setw(6) << std::setfill('0') << theme.colors[part] << std::dec << ", ";
     }
-    out << "},\n            .headerHeight = " << number(&OwnTheme::headerHeight)
-        << ",\n            .backgroundOpacity = " << number(&OwnTheme::backgroundOpacity)
-        << ",\n            .radius = " << number(&OwnTheme::radius)
-        << ",\n            .border = " << number(&OwnTheme::border)
-        << ",\n            .innerLines = " << number(&OwnTheme::innerLines)
-        << ",\n            .titleFont = static_cast<TextFont>(" << number(&OwnTheme::titleFont)
-        << "),\n            .rowFont = static_cast<TextFont>(" << number(&OwnTheme::rowFont)
-        << "),\n            .controls = static_cast<ControlShape>(" << number(&OwnTheme::controls)
-        << "),\n            .selection = static_cast<SelectionShape>(" << number(&OwnTheme::selection)
-        << "),\n        },\n    },\n";
+    out << "},\n            .headerHeight = " << theme.headerHeight
+        << ",\n            .backgroundOpacity = " << theme.backgroundOpacity
+        << ",\n            .radius = " << theme.radius << ",\n            .border = " << theme.border
+        << ",\n            .innerLines = " << theme.innerLines << ",\n            .titleFont = static_cast<TextFont>("
+        << theme.titleFont << "),\n            .rowFont = static_cast<TextFont>(" << theme.rowFont
+        << "),\n            .controls = static_cast<ControlShape>(" << theme.controls
+        << "),\n            .selection = static_cast<SelectionShape>(" << theme.selection << "),\n        },\n    },\n";
 }
 
 void generate(const Paths &paths, const std::string &firstName) {
@@ -110,17 +114,21 @@ void generate(const Paths &paths, const std::string &firstName) {
     std::vector<OwnTheme> themes;
     for (const std::string &name : themeNamesIn(paths.themes, firstName)) {
         const ThemeFolder folder(paths.themes.string(), name);
-        themes.push_back(readTheme(folder, name));
+        const OwnTheme theme = readTheme(folder, name);
+        if (themes.empty()) {
+            checkFirst(theme);
+        }
+        themes.push_back(filled(theme, themes.empty() ? theme : themes.front()));
         const bool hasHeader = writeHeader(folder, themes.back(), paths.headers);
-        if (themes.size() == 1) {
-            checkFirst(themes.front(), hasHeader);
+        if (themes.size() == 1 && !hasHeader) {
+            fail(name + " is the default theme, so it needs a header.png");
         }
     }
     std::ofstream out(paths.source);
     out << "/* Generated by base/tools/gen_themes.cpp from menu/themes/. Do not edit. */\n\n"
            "#include \"ol/theme.hpp\"\n\nnamespace ol {\n\nstatic constexpr BuiltInTheme themes[] = {\n";
     for (const OwnTheme &theme : themes) {
-        writeTheme(out, theme, themes.front());
+        writeTheme(out, theme);
     }
     out << "};\n\nconst List<const BuiltInTheme> builtInThemes = themes;\n\n} // namespace ol\n";
 }

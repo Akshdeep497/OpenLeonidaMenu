@@ -103,7 +103,7 @@ ThemeText ThemeFolder::readText() const {
     return out;
 }
 
-HeaderFile ThemeFolder::readHeader(const OwnTheme &theme) const {
+HeaderFile ThemeFolder::readHeader(int32_t height, uint32_t background) const {
     constexpr off_t mostBytes = 0x800000;
     const std::optional<std::string> path = findFile(path_, headerFile);
     if (!path) {
@@ -117,12 +117,9 @@ HeaderFile ThemeFolder::readHeader(const OwnTheme &theme) const {
     if (file.problem) {
         return unused(file.problem);
     }
-    const uint32_t background = theme.colors[static_cast<int32_t>(ColoredPart::Background)];
-    const int32_t height = theme.headerHeight == OwnTheme::notSet ? ThemeBox::fullHeader : theme.headerHeight;
     const int32_t lines = ThemeBox::headerLines(height);
     return {
-        .pixels = fitPicture(file.image, ThemeBox::headerWidth, static_cast<uint32_t>(lines),
-                             background != noColor ? background : 0),
+        .pixels = fitPicture(file.image, ThemeBox::headerWidth, static_cast<uint32_t>(lines), background),
         .lines = lines,
     };
 }
