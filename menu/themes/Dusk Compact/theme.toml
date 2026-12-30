@@ -90,7 +90,7 @@ value = "soft"                  # what stands at the right end
 counter = "quiet"               # "1 / 7" beside it
 arrow = "soft"
 icon = "icons"
-changed_dot = "accent"          # beside a setting that was changed
+changed_dot = "accent"          # beside a setting that was changed, and on a row that leads to something new
 disabled = "quiet"              # a row that cannot be used now
 sample_border = "quiet"         # around a small sample of a colour, such as for paint
 
