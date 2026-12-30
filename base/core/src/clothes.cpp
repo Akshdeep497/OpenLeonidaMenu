@@ -135,12 +135,23 @@ struct PieceGroup {
 struct PieceInfo {
     uint32_t id;
     uint32_t pattern; /* the piece that this one is a colour of */
-    uint8_t unknown1[0x10];
+    uint8_t unknown1[0x4];
+    uint32_t wayCount;
+    uintptr_t ways;
     ClothesSlot slot;
     uint8_t unknown2[0x14];
     uintptr_t properties;
     uint16_t propertyCount;
     uint8_t unknown3[0x1e];
+};
+
+/* One of the ways to wear a piece. */
+struct PieceWay {
+    uint32_t style;
+    uint8_t unknown1[0xa4];
+    uintptr_t properties;
+    uint16_t propertyCount;
+    uint8_t unknown2[0x6];
 };
 
 /* Something the game says about a piece, such as its style. */
@@ -156,6 +167,9 @@ constexpr uint32_t family = 0xa9473ab4; /* properties: of pieces that are worn i
 constexpr uint32_t motocrossBoots = 0xb0bac176;
 constexpr uint32_t kneeHighBoots = 0xfd50d676;
 constexpr uint32_t allStyles = 0x1c65c1aa; /* the ways to wear a piece */
+constexpr uint32_t mainColour = 0xe60617ae;
+constexpr uint32_t allTags = 0x2f77d9;
+constexpr uint32_t isOpenTag = 0x74077ca0; /* of a way: the game wants something under it */
 constexpr uint32_t styleOfShortShirts = 0xd0e9dcbf;
 constexpr uint32_t styleOfLongShirts = 0x88b2d58c;
 constexpr uint32_t stylesWithHoodUp[] = {textKeyOf("hoodup"), textKeyOf("open_hoodup")};
@@ -164,12 +178,18 @@ static_assert(offsetof(PieceTable, groups) == 0x20, "the table of clothes must m
 static_assert(sizeof(PieceGroup) == 0xd0, "the table of clothes must match the game");
 static_assert(offsetof(PieceInfo, properties) == 0x30, "the table of clothes must match the game");
 static_assert(sizeof(PieceInfo) == 0x58, "the table of clothes must match the game");
+static_assert(sizeof(PieceWay) == 0xb8, "the table of clothes must match the game");
 static_assert(sizeof(PieceProperty) == 0x18, "the table of clothes must match the game");
 
-ClothesSlot slotOf(uint32_t piece) {
+/* Empty for a piece that the game does not have. */
+PieceInfo infoOf(uint32_t piece) {
     auto *const find = addresses::outfitPieceFind.function<uintptr_t(uintptr_t table, uint32_t id)>();
-    const uintptr_t info = find ? find(addresses::outfitPieces.get(), piece) : 0;
-    return info ? memory::read<PieceInfo>(info).slot : ClothesSlot::None;
+    const uintptr_t at = find ? find(addresses::outfitPieces.get(), piece) : 0;
+    return at != 0 ? memory::read<PieceInfo>(at) : PieceInfo{};
+}
+
+ClothesSlot slotOf(uint32_t piece) {
+    return infoOf(piece).slot;
 }
 
 template <typename Visit> void visitAllPieces(Visit visit) {
@@ -342,19 +362,47 @@ uint32_t firstValueOf(const PieceProperty &property) {
     return property.values != 0 && property.valueCount > 0 ? memory::read<uint32_t>(property.values) : 0;
 }
 
-/* Everything that the game says about a piece. Empty for a piece that the game does not have. */
-template <typename Use> PieceInfo eachProperty(uint32_t piece, const Use &use) {
+/* Everything that the game says about a piece, or about one way to wear it. */
+template <typename Owner, typename Use> void eachProperty(const Owner &owner, const Use &use) {
     constexpr uint32_t mostProperties = 32;
-    auto *const find = addresses::outfitPieceFind.function<uintptr_t(uintptr_t table, uint32_t id)>();
-    const uintptr_t at = find ? find(addresses::outfitPieces.get(), piece) : 0;
-    if (at == 0) {
-        return {};
+    for (uint32_t i = 0; owner.properties != 0 && i < owner.propertyCount && i < mostProperties; i++) {
+        use(memory::read<PieceProperty>(owner.properties + (i * sizeof(PieceProperty))));
     }
-    const auto info = memory::read<PieceInfo>(at);
-    for (uint32_t i = 0; info.properties != 0 && i < info.propertyCount && i < mostProperties; i++) {
-        use(memory::read<PieceProperty>(info.properties + (i * sizeof(PieceProperty))));
+}
+
+template <typename Owner> bool isTagged(const Owner &owner, uint32_t tag) {
+    constexpr uint32_t mostTags = 32;
+    bool isFound = false;
+    eachProperty(owner, [&](const PieceProperty &property) {
+        for (uint32_t i = 0; property.key == allTags && property.values != 0 && i < property.valueCount && i < mostTags;
+             i++) {
+            isFound = isFound || memory::read<uint32_t>(property.values + (i * sizeof(uint32_t))) == tag;
+        }
+    });
+    return isFound;
+}
+
+/* A piece, the pattern that it is a colour of, and the pattern of that one. */
+template <typename Use> void eachPattern(uint32_t piece, const Use &use) {
+    constexpr int32_t mostPatterns = 4;
+    for (int32_t i = 0; piece != 0 && i < mostPatterns; i++) {
+        const PieceInfo info = infoOf(piece);
+        use(info);
+        piece = info.pattern;
     }
-    return info;
+}
+
+/* Whether the game says something about one way to wear a piece, and not about the piece itself. */
+bool isWayTagged(uint32_t piece, uint32_t style, uint32_t tag) {
+    constexpr uint32_t mostWays = 64;
+    bool isFound = false;
+    eachPattern(piece, [&](const PieceInfo &info) {
+        for (uint32_t i = 0; info.ways != 0 && i < info.wayCount && i < mostWays; i++) {
+            const auto way = memory::read<PieceWay>(info.ways + (i * sizeof(PieceWay)));
+            isFound = isFound || (way.style == style && isTagged(way, tag));
+        }
+    });
+    return isFound;
 }
 
 /* Lower is better. The game shows holes or stretched parts when a piece is worn in a way that it does not have. */
@@ -373,26 +421,33 @@ int32_t rankOf(uint32_t style) {
     return 2;
 }
 
+/* Whether a garment is worn over what is under it, or must cover the body by itself. */
+enum class Layer : uint8_t { Over, Alone };
+
 /* How to wear a piece that nobody picked a way for. Many have no usual one: most sneakers, hoodies and shirts. The
  * game lists the ways with the piece, or with its pattern. */
-uint32_t plainStyleOf(uint32_t piece) {
+uint32_t plainStyleOf(uint32_t piece, Layer layer) {
     constexpr uint32_t mostStyles = 32;
-    constexpr int32_t worst = 4;
+    constexpr int32_t open = 4; /* worse than all that are closed */
+    constexpr int32_t worst = 2 * open;
     uint32_t best = usualStyle;
     int32_t rank = worst;
     const auto look = [&](const PieceProperty &property) {
         for (uint32_t i = 0;
              property.key == allStyles && property.values != 0 && i < property.valueCount && i < mostStyles; i++) {
             const auto style = memory::read<uint32_t>(property.values + (i * sizeof(uint32_t)));
-            if (rankOf(style) < rank) {
-                rank = rankOf(style);
+            const bool isOpen = layer == Layer::Alone && isWayTagged(piece, style, isOpenTag);
+            const int32_t rankHere = rankOf(style) + (isOpen ? open : 0);
+            if (rankHere < rank) {
+                rank = rankHere;
                 best = style;
             }
         }
     };
-    const PieceInfo info = eachProperty(piece, look);
+    const PieceInfo info = infoOf(piece);
+    eachProperty(info, look);
     if (rank == worst && info.pattern != 0) {
-        eachProperty(info.pattern, look);
+        eachProperty(infoOf(info.pattern), look);
     }
     return best;
 }
@@ -436,6 +491,12 @@ constexpr ClothesSlot inOnePiece[] = {
     ClothesSlot::Costumes,
 };
 
+/* What covers the body under something open. */
+constexpr ClothesSlot underTops[] = {
+    ClothesSlot::TShirts,   ClothesSlot::TankTops, ClothesSlot::CropTops, ClothesSlot::Corsets,  ClothesSlot::Dresses,
+    ClothesSlot::Swimsuits, ClothesSlot::Costumes, ClothesSlot::Bodysuit, ClothesSlot::Lingerie,
+};
+
 bool contains(List<const ClothesSlot> slots, ClothesSlot wanted) {
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const ClothesSlot slot : slots) {
@@ -473,6 +534,16 @@ bool isReplacedBy(List<const ClothesPiece> added, ClothesSlot worn) {
         }
     }
     return false;
+}
+
+/* Whether a piece in a slot has something under it that stays on with it. */
+template <typename IsWorn> Layer layerOf(ClothesSlot slot, const IsWorn &isWorn) {
+    for (const ClothesSlot under : underTops) {
+        if (!replaces(slot, under) && isWorn(under)) {
+            return Layer::Over;
+        }
+    }
+    return Layer::Alone;
 }
 
 struct Missing {
@@ -592,7 +663,7 @@ class Tailor {
         const List<const ClothesPiece> removed = makeRoomFor(putOn);
         int32_t used = 0;
         for (const ClothesPiece &piece : putOn) {
-            if (used < count(accepted) && add(piece)) {
+            if (used < count(accepted) && add(piece, putOn)) {
                 accepted[used++] = piece;
             }
         }
@@ -604,8 +675,16 @@ class Tailor {
         return used > 0;
     }
 
-    bool add(const ClothesPiece &piece) const {
-        const uint32_t style = piece.style != 0 ? piece.style : plainStyleOf(piece.id);
+    /* `others` are put on in the same change. */
+    bool add(const ClothesPiece &piece, List<const ClothesPiece> others = {}) const {
+        const Layer layer = layerOf(piece.slot, [&](ClothesSlot slot) {
+            bool isWorn = pieceIn(slot) != 0;
+            for (const ClothesPiece &other : others) {
+                isWorn = isWorn || other.slot == slot;
+            }
+            return isWorn;
+        });
+        const uint32_t style = piece.style != 0 ? piece.style : plainStyleOf(piece.id, layer);
         return natives::outfitDraftAdd.call<bool>(draft_, piece.id | (uint64_t{style} << 32U));
     }
 
@@ -673,7 +752,7 @@ const char *nameOf(const ClothesPiece &piece) {
 
 bool goesWith(const ClothesPiece &shoes, ClothesSlot bottom) {
     uint32_t kind = 0;
-    eachProperty(shoes.id, [&](const PieceProperty &property) {
+    eachProperty(infoOf(shoes.id), [&](const PieceProperty &property) {
         if (property.key == family) {
             kind = firstValueOf(property);
         }
@@ -685,6 +764,23 @@ bool goesWith(const ClothesPiece &shoes, ClothesSlot bottom) {
 const char *colourOf(const ClothesPiece &piece) {
     const bool isGarment = ItemCatalog().find(piece.id).group == ItemGroup::Garment;
     return gameText(itemTextKey(piece.id, isGarment ? ItemText::Name : ItemText::Finish));
+}
+
+ClothesColour mainColourOf(const ClothesPiece &piece) {
+    auto colour = ClothesColour::Unknown;
+    eachProperty(infoOf(piece.id), [&](const PieceProperty &property) {
+        if (property.key == mainColour) {
+            colour = ClothesColour{firstValueOf(property)};
+        }
+    });
+    return colour;
+}
+
+bool hides(const ClothesPiece &piece, HeadPart part) {
+    const auto tag = static_cast<uint32_t>(part);
+    bool isHidden = isWayTagged(piece.id, piece.style != 0 ? piece.style : plainStyleOf(piece.id, Layer::Over), tag);
+    eachPattern(piece.id, [&](const PieceInfo &info) { isHidden = isHidden || isTagged(info, tag); });
+    return isHidden;
 }
 
 Texture pictureOf(const ClothesPiece &piece) {
@@ -780,6 +876,12 @@ MadeFor Clothes::madeFor() const {
 
 bool Clothes::isDressed() const {
     return !missingFrom(madeFor(), [this](ClothesSlot slot) { return static_cast<bool>(pieceIn(slot)); });
+}
+
+bool Clothes::isCoveredBy(const ClothesPiece &piece) const {
+    const Layer layer = layerOf(piece.slot, [this](ClothesSlot slot) { return static_cast<bool>(pieceIn(slot)); });
+    const uint32_t style = piece.style != 0 ? piece.style : plainStyleOf(piece.id, Layer::Alone);
+    return layer == Layer::Over || !isWayTagged(piece.id, style, isOpenTag);
 }
 
 bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {

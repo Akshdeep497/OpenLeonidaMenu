@@ -30,6 +30,7 @@ constexpr Item items[] = {
 | `putOn(piece)`, `takeOff(slot)`, `change(putOn, takeOff)` | |
 | `madeFor()` | whether they wear clothes for men or for women |
 | `isDressed()` | whether they wear enough to go out |
+| `isCoveredBy(piece)` | whether a piece would cover them, alone or over what they wear |
 | `Clothes::isChanging()` | a change takes some frames, and there is one at a time |
 
 When the game refuses a piece, what they wore in its place stays on. Whoever is dressed stays dressed: when a change would
@@ -40,7 +41,13 @@ or the user presses something, and not in every frame. `nameOf(piece)` and `colo
 `piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again.
 
 Many pieces can be worn in several ways, such as with the hood up. `piece.style` says how. With 0, which is what
-`clothesFor` gives, the piece is worn in a way that it has: the usual one if it can, and with the hood down.
+`clothesFor` gives, the piece is worn in a way that it has: the usual one if it can, and with the hood down. A shirt or
+a jacket with nothing under it is worn closed. Some have no such way: `isCoveredBy(piece)` is false when that would leave
+somebody bare. A way that you pick yourself is always kept.
+
+`mainColourOf(piece)` is the colour that the game sorts a garment by, the same in every language. About one garment in ten
+has none. `hides(piece, HeadPart::Face)` tells whether a mask or a scarf hides the face, and the same for the hair and
+the eyes.
 
 The game takes the trousers off somebody who puts on some boots. `goesWith(shoes, slot)` is false when shoes do that to
 what is in this slot: motocross boots to every bottom, and knee-high ones to all but shorts and skirts.

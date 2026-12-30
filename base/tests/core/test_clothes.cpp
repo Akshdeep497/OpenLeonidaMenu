@@ -153,6 +153,82 @@ TEST(keepsTheWayThatSomebodyPicked) {
     CHECK_EQUAL(town.wardrobe.styleOf(Shirt), buttoned);
 }
 
+TEST(coversTheBodyWhenNothingIsUnderAShirt) {
+    constexpr uint32_t shortSleeves = 0xd0e9dcbf;
+    constexpr uint32_t buttoned = 6;
+    test::start();
+    Town town;
+    town.wardrobe.setStylesOf(Shirt, {shortSleeves, buttoned});
+    town.wardrobe.setTagsOfStyle(Shirt, shortSleeves, {FakeWardrobe::open});
+    const auto styleAfter = [&](const ClothesPiece &shirt, List<const ClothesSlot> takeOff) {
+        town.wardrobe.wear({Nose, Tee, Chinos});
+        CHECK(clothes().change({&shirt, 1}, takeOff));
+        test::frames(3);
+        return town.wardrobe.styleOf(Shirt);
+    };
+    constexpr ClothesSlot tee = ClothesSlot::TShirts;
+    const ClothesPiece shirt = pieceOf(Shirt);
+    CHECK_EQUAL(styleAfter(shirt, {}), shortSleeves);
+    CHECK_EQUAL(styleAfter(shirt, {&tee, 1}), buttoned);
+
+    ClothesPiece picked = shirt;
+    picked.style = shortSleeves;
+    CHECK_EQUAL(styleAfter(picked, {&tee, 1}), shortSleeves);
+}
+
+TEST(looksAtWhatIsPutOnUnderAShirtAtTheSameTime) {
+    constexpr uint32_t buttoned = 6;
+    test::start();
+    Town town;
+    town.wardrobe.setStylesOf(Shirt, {FakeWardrobe::usualStyle, buttoned});
+    town.wardrobe.setTagsOfStyle(Shirt, FakeWardrobe::usualStyle, {FakeWardrobe::open});
+    town.wardrobe.wear({Nose, Chinos});
+    const ClothesPiece both[] = {pieceOf(Shirt), pieceOf(Tee)};
+    CHECK(clothes().change(both, {}));
+    test::frames(3);
+    CHECK_EQUAL(town.wardrobe.styleOf(Shirt), FakeWardrobe::usualStyle);
+}
+
+TEST(knowsWhatIsAlwaysOpen) {
+    constexpr uint32_t buttoned = 6;
+    test::start();
+    Town town;
+    town.wardrobe.setStylesOf(Shirt, {FakeWardrobe::usualStyle});
+    town.wardrobe.setTagsOfStyle(Shirt, FakeWardrobe::usualStyle, {FakeWardrobe::open});
+    town.wardrobe.setStylesOf(Blazer, {FakeWardrobe::usualStyle, buttoned});
+    town.wardrobe.setTagsOfStyle(Blazer, FakeWardrobe::usualStyle, {FakeWardrobe::open});
+    CHECK(clothes().isCoveredBy(pieceOf(Shirt))); /* over the T-shirt */
+    town.wardrobe.wear({Nose, Chinos});
+    CHECK(!clothes().isCoveredBy(pieceOf(Shirt)));
+    CHECK(clothes().isCoveredBy(pieceOf(Blazer)));
+    CHECK(clothes().isCoveredBy(pieceOf(Tee)));
+}
+
+TEST(knowsTheMainColour) {
+    test::start();
+    Town town;
+    town.wardrobe.setColourOf(Tee, ClothesColour::White);
+    CHECK(mainColourOf(pieceOf(Tee)) == ClothesColour::White);
+    CHECK(mainColourOf(pieceOf(Cap)) == ClothesColour::Unknown);
+    CHECK(mainColourOf({}) == ClothesColour::Unknown);
+}
+
+TEST(knowsWhatHidesTheHead) {
+    constexpr uint32_t pulledUp = 6;
+    constexpr auto face = static_cast<uint32_t>(HeadPart::Face);
+    test::start();
+    Town town;
+    town.wardrobe.setTagsOf(Beret, {1, static_cast<uint32_t>(HeadPart::Hair)});
+    town.wardrobe.setStylesOf(Cap, {FakeWardrobe::usualStyle, pulledUp});
+    town.wardrobe.setTagsOfStyle(Cap, pulledUp, {face});
+    CHECK(hides(pieceOf(Beret), HeadPart::Hair));
+    CHECK(!hides(pieceOf(Beret), HeadPart::Face));
+    ClothesPiece cap = pieceOf(Cap);
+    CHECK(!hides(cap, HeadPart::Face));
+    cap.style = pulledUp;
+    CHECK(hides(cap, HeadPart::Face));
+}
+
 TEST(knowsWhichBottomsShoesTakeOff) {
     enum ShoeId : uint32_t { Sneakers = 90, Crossers = 91, KneeHighs = 92 };
     test::start();

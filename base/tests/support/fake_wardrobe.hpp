@@ -66,6 +66,22 @@ class FakeWardrobe {
 
     void setFamilyOf(uint32_t id, uint32_t family) { describe(id, 0xa9473ab4, {family}); }
 
+    void setColourOf(uint32_t id, ClothesColour colour) { describe(id, 0xe60617ae, {static_cast<uint32_t>(colour)}); }
+
+    /* What the game says about a piece, such as that it hides the face. */
+    void setTagsOf(uint32_t id, const std::vector<uint32_t> &tags) { describe(id, allTags, tags); }
+
+    /* The same for one of the ways to wear it, which are set before with setStylesOf. */
+    static constexpr uint32_t open = 0x74077ca0;
+
+    void setTagsOfStyle(uint32_t id, uint32_t style, const std::vector<uint32_t> &tags) {
+        Piece &pattern = pieceWith(pieceWith(id).pattern);
+        std::vector<Way> &ways = ways_[pattern.id];
+        ways.push_back({.style = style, .properties = keep(allTags, tags), .propertyCount = 1});
+        pattern.ways = ways.data();
+        pattern.wayCount = static_cast<uint32_t>(ways.size());
+    }
+
     void sell(uint32_t id, ClothesSlot slot, uint32_t tag = 0, uint32_t group = garment, uint32_t kind = 0) {
         const auto place = std::ranges::find_if(items_, [id](const Item &item) { return item.id >= id; });
         items_.insert(place, {.id = id, .group = group, .kind = {kind}, .tag = {tag, 0}});
@@ -232,10 +248,19 @@ class FakeWardrobe {
         const uint32_t *values;
     };
 
+    struct Way {
+        uint32_t style;
+        uint8_t unknown1[0xa4];
+        const Property *properties;
+        uint16_t propertyCount;
+    };
+
     struct Piece {
         uint32_t id;
         uint32_t pattern;
-        uint8_t unknown1[0x10];
+        uint8_t unknown1[0x4];
+        uint32_t wayCount;
+        const Way *ways;
         ClothesSlot slot;
         uint8_t unknown2[0x14];
         const Property *properties;
@@ -245,15 +270,24 @@ class FakeWardrobe {
 
     Piece &pieceWith(uint32_t id) { return *std::ranges::find(pieces_, id, &Piece::id); }
 
-    void describe(uint32_t id, uint32_t key, const std::vector<uint32_t> &values) {
+    static constexpr uint32_t allTags = 0x2f77d9;
+
+    Property propertyOf(uint32_t key, const std::vector<uint32_t> &values) {
         values_.push_back(values);
-        properties_.push_back({
-            .key = key,
-            .valueCount = static_cast<uint16_t>(values.size()),
-            .values = values_.back().data(),
-        });
-        pieceWith(id).properties = &properties_.back();
-        pieceWith(id).propertyCount = 1;
+        return {.key = key, .valueCount = static_cast<uint16_t>(values.size()), .values = values_.back().data()};
+    }
+
+    const Property *keep(uint32_t key, const std::vector<uint32_t> &values) {
+        properties_.push_back({propertyOf(key, values)});
+        return properties_.back().data();
+    }
+
+    void describe(uint32_t id, uint32_t key, const std::vector<uint32_t> &values) {
+        std::vector<Property> &all = propertiesOf_[id];
+        std::erase_if(all, [key](const Property &property) { return property.key == key; });
+        all.push_back(propertyOf(key, values));
+        pieceWith(id).properties = all.data();
+        pieceWith(id).propertyCount = static_cast<uint16_t>(all.size());
     }
 
     struct Group {
@@ -550,8 +584,10 @@ class FakeWardrobe {
     std::deque<Described> described_; /* sorted by id */
     std::vector<DescribedEntry> describedEntries_;
     std::vector<Piece> pieces_;
-    std::deque<Property> properties_;
-    std::deque<std::vector<uint32_t>> values_; /* of the properties */
+    std::deque<std::vector<Property>> properties_;           /* of ways */
+    std::map<uint32_t, std::vector<Property>> propertiesOf_; /* by piece */
+    std::map<uint32_t, std::vector<Way>> ways_;              /* by pattern */
+    std::deque<std::vector<uint32_t>> values_;               /* of all properties */
     std::vector<Group> groups_;
     Wearer player_;
     std::map<uint64_t, Wearer> others_; /* by handle */

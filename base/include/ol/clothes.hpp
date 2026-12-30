@@ -144,10 +144,40 @@ enum class TattooArea : uint8_t {
 
 enum class MadeFor : uint8_t { Anyone, Men, Women };
 
+/* The colours that the game sorts garments by. */
+enum class ClothesColour : uint32_t {
+    Unknown = 0,
+    Black = textKeyOf("black"),
+    Grey = textKeyOf("grey"),
+    White = textKeyOf("white"),
+    Silver = textKeyOf("silver"),
+    Cream = textKeyOf("cream"),
+    Beige = textKeyOf("beige"),
+    Khaki = textKeyOf("khaki"),
+    Brown = textKeyOf("brown"),
+    Olive = textKeyOf("olive"),
+    Green = textKeyOf("green"),
+    Blue = textKeyOf("blue"),
+    Navy = textKeyOf("navy"),
+    Purple = textKeyOf("purple"),
+    Pink = textKeyOf("pink"),
+    Red = textKeyOf("red"),
+    Orange = textKeyOf("orange"),
+    Yellow = textKeyOf("yellow"),
+    Gold = textKeyOf("gold"),
+};
+
+/* What a garment can hide of a head. */
+enum class HeadPart : uint32_t {
+    Hair = textKeyOf("hair_concealed"),
+    Eyes = textKeyOf("eyes_concealed"),
+    Face = textKeyOf("face_concealed"),
+};
+
 struct ClothesPiece {
     uint32_t id = 0;
     ClothesSlot slot = ClothesSlot::None;
-    uint32_t style = 0; /* one of several ways to wear it, or 0 for one that looks right */
+    uint32_t style = 0; /* one of several ways to wear it, or 0 for one that looks right and covers the body */
     MadeFor madeFor = MadeFor::Anyone;
 
     /* Whether there is one. */
@@ -166,6 +196,12 @@ const char *nameOf(const ClothesPiece &piece);
 
 /* What sets pieces of the same name apart, or nullptr. */
 const char *colourOf(const ClothesPiece &piece);
+
+/* What most of it looks like, the same in every language. Unknown for about one garment in ten. */
+ClothesColour mainColourOf(const ClothesPiece &piece);
+
+/* Whether nobody can see a part of the head behind a piece, in the way that it is worn. */
+bool hides(const ClothesPiece &piece, HeadPart part);
 
 /* The picture that the game shows for it in a shop. Hair, piercings, grillz and some tattoos have one, others none. */
 Texture pictureOf(const ClothesPiece &piece);
@@ -207,6 +243,10 @@ class Clothes {
 
     /* Whether they wear enough to go out. False too for clothes in slots that this file does not have. */
     [[nodiscard]] bool isDressed() const;
+
+    /* Whether they would be covered in a piece. False for one that is always open, unless they wear something under it.
+     */
+    [[nodiscard]] bool isCoveredBy(const ClothesPiece &piece) const;
 
     /* Takes off what is in some slots and puts on some pieces, which also replace what is in their slots. The pieces of
      * one change stay together, such as a shirt and a jacket. Whoever is dressed gets some clothes instead of being
