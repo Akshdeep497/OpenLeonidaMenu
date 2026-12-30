@@ -163,8 +163,7 @@ bool isUsed; /* whether the menu has the feature */
 bool canOpen;
 uint32_t withheld;   /* buttons that nobody else sees before they are let go of */
 int32_t stickFrames; /* that the right stick may still stay with us after closing */
-uint64_t lastUpdate; /* microseconds */
-uint64_t changedAt;
+uint64_t changedAt;  /* microseconds */
 FoundPage openedPage;
 
 uint32_t combo() {
@@ -184,15 +183,6 @@ bool isComboFree(const WheelConditions &conditions) {
 /* In this frame, the last of these buttons went down. */
 bool isCompleted(const Input &input, uint32_t combo) {
     return combo != 0 && (input.held & combo) == combo && input.isPressed(combo);
-}
-
-/* The scripts stand still in the pause menu. */
-bool wasPaused() {
-    constexpr uint64_t longestFrame = 300'000; /* microseconds */
-    const uint64_t now = clockMicroseconds();
-    const bool paused = now - lastUpdate > longestFrame;
-    lastUpdate = now;
-    return paused;
 }
 
 /* On the page that was shown last, if it still has a row to use. */
@@ -442,7 +432,6 @@ void resetWheel() {
     shownPage = 0;
     canOpen = false;
     withheld = 0;
-    lastUpdate = clockMicroseconds();
     close();
     wheelView.changed.store(nullptr);
     endNotice();
@@ -458,7 +447,7 @@ WheelFrame updateWheel(const Input &controller, const WheelConditions &condition
     const bool isHotkey =
         conditions.hotkeyHold != 0 && (controller.held & conditions.hotkeyHold) == conditions.hotkeyHold;
     const bool opensMenu = !isHotkey && isCompleted(controller, conditions.openCombo);
-    const bool canShow = !wasPaused() && conditions.canShow && !isTyping() && !opensMenu;
+    const bool canShow = !wasGamePaused() && conditions.canShow && !isTyping() && !opensMenu;
     uint32_t taken = 0;
     stickFrames = stickFrames > 0 && isTilted(controller.rightStick, 40) ? stickFrames - 1 : 0;
     canOpen = isComboFree(conditions);

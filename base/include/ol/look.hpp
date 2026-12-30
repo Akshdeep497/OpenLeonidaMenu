@@ -104,7 +104,6 @@ struct SelectionLook {
     Line edge;      /* at its left end */
     uint32_t flash; /* when the row is used */
     int32_t flashStrength;
-    uint32_t question; /* the line that runs out before a second press */
 };
 
 struct HeadingLook {

@@ -24,25 +24,4 @@ bool showProblem(const char *text);
  * is done. */
 void showWorking();
 
-/* For an action that cannot be undone, so its first press only asks:
- *
- *     SecondPress really;
- *
- *     void deleteAll() {
- *         if (really.confirms("Delete all saved cars?")) {
- *             ...
- *         }
- *     }
- */
-class SecondPress {
-  public:
-    /* True for a press that comes soon after another one for the same thing, which has a number when there are several.
-     * Shows the question for the others. */
-    bool confirms(const char *question, int32_t thing = 0);
-
-  private:
-    uint32_t askedAt_ = 0; /* a paced frame, counted from 1, or 0 */
-    int32_t askedFor_ = 0;
-};
-
 } // namespace ol

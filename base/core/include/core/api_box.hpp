@@ -36,6 +36,7 @@ struct ApiBox {
         Call call;
         Value kind; /* of the value */
         uint32_t hasHeight;
+        uint32_t saysYes; /* to what the row asks */
         double value;
         uint64_t picture;
         float x;

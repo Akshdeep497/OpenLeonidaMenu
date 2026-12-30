@@ -4,6 +4,7 @@
 
 #include "core/feedback.hpp"
 #include "core/notice.hpp"
+#include "core/question.hpp"
 #include "core/view.hpp"
 #include "ol/ol.hpp"
 
@@ -16,7 +17,6 @@ bool isBlocked;
 const char *problem; /* or nullptr */
 int32_t number;
 int32_t deleted;
-SecondPress really;
 
 constexpr IntRange range = {.min = 0, .max = 3, .step = 1, .initial = 0};
 
@@ -24,12 +24,7 @@ constexpr Item items[] = {
     Action("Heal", [] {}),
     Action("Repair", [] { showProblem("There is no vehicle."); }),
     Action("Save", [] { showHelp("Saved."); }),
-    Action("Delete",
-           [] {
-               if (really.confirms("Delete all of them?")) {
-                   deleted++;
-               }
-           }),
+    Action("Delete", [] { ask("Delete all of them?", "They are gone for good.", [] { deleted++; }); }),
     Number("Number", number, range),
     Action("Spawn", [] { showWorking(); }),
     Toggle("Switch", isOn).disabledWhile(isBlocked, "Turn the other one off first"),
@@ -47,7 +42,6 @@ class Answers {
         problem = nullptr;
         number = 0;
         deleted = 0;
-        really = {};
         press(test::openCombo);
         for (int32_t i = 0; i < row; i++) {
             press(buttons::padDown);
@@ -62,6 +56,7 @@ class Answers {
     void step(uint32_t button) {
         const NavigationEvents events = navigation_.update(nextInput({}, button, button, {}, {}));
         answerUse(events);
+        followQuestion(navigation_, true);
         updateFeedback(Navigation::usualFrame);
     }
 
@@ -183,23 +178,23 @@ TEST(workOfBeforeIsNotForTheRow) {
     CHECK_EQUAL(menu.answer().mark, Mark::Done);
 }
 
-TEST(aQuestionWaitsForTheSecondPress) {
+TEST(aRowWaitsForTheAnswerToItsQuestion) {
     Answers menu(3);
     menu.step(buttons::cross);
+    menu.step(buttons::circle);
     CHECK_EQUAL(deleted, 0);
-    CHECK_EQUAL(menu.answer().mark, Mark::Question);
-    CHECK_EQUAL(std::string(menu.row().value), "Press again");
-    menu.wait(75);
-    CHECK(menu.answer().timeLeft > 0.45F && menu.answer().timeLeft < 0.55F);
-    menu.step(buttons::cross);
-    CHECK_EQUAL(deleted, 1);
+    CHECK_EQUAL(menu.answer().mark, Mark::None);
     menu.wait(20);
-    CHECK_EQUAL(menu.answer().mark, Mark::Done);
+    CHECK_EQUAL(menu.answer().mark, Mark::None);
 
     menu.step(buttons::cross);
     menu.wait(200);
-    CHECK_EQUAL(menu.answer().mark, Mark::None);
+    menu.step(buttons::padUp);
+    menu.step(buttons::cross);
     CHECK_EQUAL(deleted, 1);
+    CHECK_EQUAL(menu.answer().mark, Mark::Working);
+    menu.wait(20);
+    CHECK_EQUAL(menu.answer().mark, Mark::Done);
 }
 
 TEST(aValueAtItsEndIsPushedAside) {

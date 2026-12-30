@@ -69,6 +69,14 @@ class Fields {
         return value && *value >= -mostAway && *value <= mostAway;
     }
 
+    /* May be missing. */
+    bool flag(const char *name, uint32_t &out) const {
+        const auto found = fields_.find(name);
+        const bool *const isOn = found != fields_.end() ? std::get_if<bool>(&found->second) : nullptr;
+        out = isOn && *isOn ? 1 : 0;
+        return isOn || !has(name);
+    }
+
     /* A place in a list, from 0, and the number of a page of the wheel. Both may be missing. */
     bool placeInList(ApiBox::Request &out) const {
         const std::optional<double> place = count("place", 0.0);
@@ -130,7 +138,7 @@ std::optional<ApiBox::Request> requestFor(Call call, const Fields &fields) {
     case Call::Set:
     case Call::Press:
         isGood = fields.text("path", request.path, true) && fields.text("row", request.row) &&
-                 (call == Call::Press || fields.value(request));
+                 (call == Call::Press ? fields.flag("yes", request.saysYes) : fields.value(request));
         break;
     case Call::Add:
         isGood = fields.text("list", request.list) && fields.text("path", request.path, true) &&

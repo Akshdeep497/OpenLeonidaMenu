@@ -142,13 +142,21 @@ class Navigation {
 
     /* Opens the menu where it was, like the open combo. */
     void open();
-    void close() { isOpen_ = false; }
+
+    /* A question is over with that. */
+    void close();
 
     /* Opens the menu as if the user chose these rows, from the first page on. */
     void openAt(List<const int32_t> rows);
 
     /* Shows a page on top of the others. The one that is shown already starts again at its first row. */
     void show(const Page &page);
+
+    /* The same for a window with the cursor on this row. It also opens the menu, until endWindow(). */
+    void showWindow(const Page &page, int32_t row);
+
+    /* Goes back from the window, if it is still shown. Returns whether that closed the menu. */
+    bool endWindow(const Page &page);
 
     /* Fills the page on the screen again, after something else changed what is on it. */
     void reload();
@@ -169,6 +177,10 @@ class Navigation {
     void setVisibleRows(const VisibleRows &rows) { visibleRows_ = rows; }
 
     [[nodiscard]] bool isOpen() const { return isOpen_; }
+
+    /* Whether there is only the window, and the pages before it are not in use. */
+    [[nodiscard]] bool isOpenForWindow() const { return isOpenForWindow_; }
+
     [[nodiscard]] uint32_t openCombo() const { return openCombo_; }
 
     /* Of the page that is shown. */
@@ -237,6 +249,7 @@ class Navigation {
 
     bool isOpen_ = false;
     bool wasOpened_ = false;
+    bool isOpenForWindow_ = false; /* and closes with it */
     bool wantsCategories_ = false;
     bool canType_ = false;
     uint32_t openCombo_ = 0;

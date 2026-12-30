@@ -42,6 +42,10 @@ extern const char *slotNames[2];
 extern const char *const colorNames[];
 extern int32_t usedSlot;
 
+/* What the row "Delete the files" asks about. With none it says so, and with a reason it is disabled. */
+extern int32_t files;
+extern const char *whyNotDelete;
+
 /* The switch of a feature without a `stop`. Whether the menu has it, set before test::start. */
 extern bool plainSwitch;
 void usePlainSwitch(bool on);

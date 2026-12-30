@@ -35,7 +35,7 @@ template <typename AnyLook, typename Visit> void visitColors(AnyLook &look, Colo
         return visit(selected.value, selected.arrow, selected.circle, selected.checkmark, wheel.selectedSlice.state);
     case ColoredPart::SelectedControls:
         return visit(selected.switchOn.background.from, selected.switchOn.background.to, selected.switchOn.border,
-                     selected.slider.filled, selected.changedDot, look.selection.flash, look.selection.question);
+                     selected.slider.filled, selected.changedDot, look.selection.flash);
     case ColoredPart::Background:
         return visit(look.menu.background.from, look.menu.background.to, row.switchOff.background.from,
                      row.switchOff.background.to, row.switchOn.knob, look.scrollbar.background.from,

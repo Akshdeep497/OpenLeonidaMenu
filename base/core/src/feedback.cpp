@@ -1,6 +1,7 @@
 #include "core/feedback.hpp"
 
 #include "core/notice.hpp"
+#include "core/question.hpp"
 #include "core/spawn.hpp"
 #include "ol/angle.hpp"
 #include "ol/clothes.hpp"
@@ -12,14 +13,11 @@ namespace ol {
 
 namespace {
 
-constexpr uint32_t answerFrames = 150; /* paced ones, to answer a question */
-constexpr float answerSeconds = 5.0F;  /* the same */
-constexpr float doneSeconds = 1.2F;    /* that a check mark stays */
+constexpr float doneSeconds = 1.2F; /* that a check mark stays */
 
 /* What happened in this frame, which may be before the menu knows which row was used. */
 struct News {
     bool isProblem = false;
-    bool isQuestion = false;
     bool isWorking = false;
 };
 
@@ -35,6 +33,7 @@ bool isWorkUnderWay() {
 class UsedRow {
   public:
     void use(const NavigationEvents &events);
+    void answerQuestion(bool isYes);
     void update(float seconds);
 
     [[nodiscard]] bool isAt(const Page &page, int32_t row) const {
@@ -51,7 +50,7 @@ class UsedRow {
         Changed, /* a value, which shows that by itself */
         Failed,
         Stopped, /* the value is at its end */
-        Asked,
+        Asked,   /* the player whether to do it */
     };
 
     void goTo(Step step) {
@@ -59,6 +58,7 @@ class UsedRow {
         inStep_ = 0.0F;
     }
 
+    void begin();
     void take(const News &now);
     [[nodiscard]] bool isOver() const;
 
@@ -76,7 +76,7 @@ class UsedRow {
 
 void UsedRow::use(const NavigationEvents &events) {
     const bool isUsed = events.acted || events.changed || events.refused || events.stoppedAt != 0;
-    if (!isUsed || !events.page) {
+    if (!isUsed || !events.page || events.page == &questionPage) {
         return;
     }
     *this = {};
@@ -86,14 +86,30 @@ void UsedRow::use(const NavigationEvents &events) {
         TextWriter(label_).append(page_->items[row_].label());
     }
     side_ = events.stoppedAt;
-    wasWorking_ = wasUnderWay; /* the press itself may have started some by now */
     if (events.refused) {
         goTo(Step::Failed);
     } else if (events.acted) {
-        flash_ = 1.0F;
-        goTo(Step::Working);
+        begin();
     } else {
         goTo(events.stoppedAt != 0 ? Step::Stopped : Step::Changed);
+    }
+}
+
+void UsedRow::begin() {
+    flash_ = 1.0F;
+    age_ = 0.0F;
+    wasWorking_ = wasUnderWay; /* the press itself may have started some by now */
+    goTo(isQuestionAsked() ? Step::Asked : Step::Working);
+}
+
+void UsedRow::answerQuestion(bool isYes) {
+    if (step_ != Step::Asked) {
+        return;
+    }
+    if (isYes) {
+        begin();
+    } else {
+        goTo(Step::None);
     }
 }
 
@@ -104,8 +120,6 @@ void UsedRow::take(const News &now) {
     }
     if (now.isProblem && (step_ == Step::Working || age_ < problemSeconds)) {
         goTo(Step::Failed);
-    } else if (now.isQuestion) {
-        goTo(Step::Asked);
     }
 }
 
@@ -122,8 +136,6 @@ bool UsedRow::isOver() const {
         return inStep_ > 0.4F;
     case Step::Stopped:
         return inStep_ > 0.18F;
-    case Step::Asked:
-        return inStep_ > answerSeconds;
     default:
         return false;
     }
@@ -168,10 +180,6 @@ RowAnswer UsedRow::answer() const {
     case Step::Stopped:
         answer.shift = isOver() ? 0.0F : static_cast<float>(side_) * push * (1.0F - (inStep_ / 0.18F));
         break;
-    case Step::Asked:
-        answer.mark = Mark::Question;
-        answer.timeLeft = clamp(1.0F - (inStep_ / answerSeconds), 0.0F, 1.0F);
-        break;
     default:
         break;
     }
@@ -179,6 +187,8 @@ RowAnswer UsedRow::answer() const {
 }
 
 UsedRow used;
+
+} // namespace
 
 void explainRefusal(const Item &item) {
     if (!item.isAvailable()) {
@@ -188,8 +198,6 @@ void explainRefusal(const Item &item) {
                                                 : "This does nothing with what is switched on now");
     }
 }
-
-} // namespace
 
 void resetFeedback() {
     news = {};
@@ -210,8 +218,8 @@ void updateFeedback(float seconds) {
     news = {};
 }
 
-bool isQuestionAsked() {
-    return news.isQuestion;
+void answerForUsedRow(bool isYes) {
+    used.answerQuestion(isYes);
 }
 
 RowAnswer answerOf(const Page &page, int32_t row) {
@@ -226,19 +234,6 @@ bool showProblem(const char *text) {
 
 void showWorking() {
     news.isWorking = true;
-}
-
-bool SecondPress::confirms(const char *question, int32_t thing) {
-    const uint32_t now = pacedFrames() + 1;
-    if (askedAt_ != 0 && thing == askedFor_ && now - askedAt_ <= answerFrames) {
-        askedAt_ = 0;
-        return true;
-    }
-    askedAt_ = now;
-    askedFor_ = thing;
-    news.isQuestion = true;
-    showHelp(question);
-    return false;
 }
 
 } // namespace ol

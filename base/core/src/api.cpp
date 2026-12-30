@@ -7,6 +7,7 @@
 #include "core/notice.hpp"
 #include "core/picture_data.hpp"
 #include "core/preview.hpp"
+#include "core/question.hpp"
 #include "core/search.hpp"
 #include "core/shared.hpp"
 #include "core/texture_abi.hpp"
@@ -148,12 +149,16 @@ Refusal useRow(JsonWriter &json, const Navigation &navigation, const Request &re
         return notAvailable;
     }
     const uint32_t messages = lastMessage.count;
+    const ProgramInUse program(request.saysYes != 0);
     if (request.call == ApiBox::Call::Set) {
         if (!setValue(*item, request)) {
             return wrongValue;
         }
     } else if (useItem(*item) == ItemUse::Nothing) {
         return nothingToPress;
+    }
+    if (const char *const question = ProgramInUse::question()) {
+        return {409, "asks", question};
     }
     json.object([&] {
         json.field("ok", true);

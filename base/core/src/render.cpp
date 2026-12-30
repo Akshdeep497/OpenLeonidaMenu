@@ -810,25 +810,12 @@ void MenuObjects::updateCategoryButtons(const Panel &panel, const TextBarLook &l
     categoriesTitle_.place(panel, look, hasLeft ? "" : "L1", "Categories", hasRight ? "" : "R1");
 }
 
-/* The bar of the selected row lights up when the row was used, or has a line that runs out while it waits for an
- * answer. */
+/* The bar of the selected row lights up when the row was used. */
 void drawAnswer(const gfx::Shape &shape, const Box &bar, const Panel &panel, const SelectionLook &look,
                 const RowAnswer &answer) {
-    constexpr float lineHeight = 6.0F;
     if (answer.flash > 0.0F) {
         const float strength = answer.flash * static_cast<float>(look.flashStrength) * 0.01F;
         shape.drawRound(bar, panel.selectionRadius, look.flash, static_cast<double>(strength));
-    }
-    if (answer.mark == Mark::Question) {
-        const float height = panel.scale * lineHeight;
-        const float space = panel.selectionRadius; /* free at both ends */
-        const Box left = {
-            .x = bar.x + space,
-            .y = bar.bottom() - height,
-            .width = (bar.width - (2.0F * space)) * answer.timeLeft,
-            .height = height,
-        };
-        shape.drawRound(left, 0.0F, look.question, 0.9);
     }
 }
 

@@ -1,6 +1,7 @@
 #include "core/notice.hpp"
 #include "core/shortcuts.hpp"
 #include "ol/game.hpp"
+#include "ol/question.hpp"
 
 namespace ol {
 
@@ -36,15 +37,12 @@ static_assert(count(settings) == buttonCount, "every button is saved");
 /* --- The pages ------------------------------------------------------------------------------- */
 
 char pickTitle[80];
-RowPath picked;       /* the row that gets a button, or empty when the player only looks at them */
-int32_t asked = none; /* the button that already has a row, which another press replaces */
+RowPath picked; /* the row that gets a button, or empty when the player only looks at them */
 RowCopy copies[buttonCount];
 
 template <int32_t index> void showsRow(TextWriter &out) {
     if (!RowPath(saved[index])) {
         out.append("Free");
-    } else if (asked == index) {
-        out.append(picked ? "Replace " : "Take off ", copies[index].label, "?");
     } else {
         out.append(copies[index].label);
     }
@@ -74,7 +72,6 @@ constexpr Item items[] = {
 static_assert(count(items) == buttonCount + 1, "every button has a row");
 
 void lookUpRows() {
-    asked = none;
     for (int32_t i = 0; i < buttonCount; i++) {
         if (const RowPath path = hotkeyPath(i)) {
             copies[i].update(path);
@@ -87,24 +84,41 @@ void say(const char *start, const char *label, const char *end) {
     showNotice(TextWriter(text).append(start, label, end).text());
 }
 
+void takeOff(int32_t index) {
+    setHotkey(index, {});
+    say("R3 + R1 + ", hotkeyButtons[index].label, " is free now");
+}
+
+void put(int32_t index, const RowPath &path) {
+    setHotkey(index, path);
+    say("Now on R3 + R1 + ", hotkeyButtons[index].label, "");
+    requestBack();
+}
+
+void askToChange(int32_t index) {
+    static RowPath replacement; /* another program may open the page meanwhile, which forgets `picked` */
+    char text[160];
+    TextWriter(text).append("R3 + R1 + ", hotkeyButtons[index].label, " uses ", copies[index].label, " now.");
+    if (picked) {
+        replacement = picked;
+        ask("Replace this hotkey?", text, [index] { put(index, replacement); });
+    } else {
+        ask("Take this hotkey off?", text, [index] { takeOff(index); });
+    }
+}
+
 /* `item` is one of `items`, below the heading. */
 void choose(const Item &item) {
     const auto index = static_cast<int32_t>(&item - items) - 1;
     const RowPath now = hotkeyPath(index);
-    const char *const label = hotkeyButtons[index].label;
     if (!picked && !now) {
         showNotice("Triangle on any row of the menu gives it a hotkey");
-    } else if (now && now != picked && asked != index) {
-        asked = index;
-        say("Press Cross again to ", picked ? "replace" : "take off", " what is there");
-    } else if (!picked || now == picked) {
-        setHotkey(index, {});
-        asked = none;
-        say("R3 + R1 + ", label, " is free now");
+    } else if (now && now != picked) {
+        askToChange(index);
+    } else if (now) {
+        takeOff(index);
     } else {
-        setHotkey(index, picked);
-        say("Now on R3 + R1 + ", label, "");
-        requestBack();
+        put(index, picked);
     }
 }
 

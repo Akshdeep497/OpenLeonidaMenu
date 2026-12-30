@@ -113,7 +113,13 @@ TEST(passesRequestsOnToTheCore) {
     CHECK_EQUAL(core.last.y, -2.5F);
     core.post("/v1/teleport", R"({"x":1,"y":2,"z":3})");
     CHECK_EQUAL(core.last.hasHeight, 1U);
-    CHECK_EQUAL(core.calls, 7);
+    core.post("/v1/press", R"({"row":"clear"})");
+    CHECK_EQUAL(core.last.saysYes, 0U);
+    core.post("/v1/press", R"({"row":"clear","yes":true})");
+    CHECK_EQUAL(core.last.saysYes, 1U);
+    core.post("/v1/press", R"({"row":"clear","yes":false})");
+    CHECK_EQUAL(core.last.saysYes, 0U);
+    CHECK_EQUAL(core.calls, 10);
 }
 
 TEST(passesOnWhatChangesTheShortcuts) {
@@ -156,6 +162,7 @@ TEST(refusesARequestThatIsNotComplete) {
         {"/v1/set", "path=self"},
         {"/v1/press", "{}"},
         {"/v1/press", R"({"row":"a","path":")" + tooLong + "\"}"},
+        {"/v1/press", R"({"row":"a","yes":"true"})"},
         {"/v1/menu/button", "{}"},
         {"/v1/shortcuts/add", R"({"path":"self","row":"a"})"},
         {"/v1/shortcuts/add", R"({"list":"wheel","row":"a","place":-1})"},

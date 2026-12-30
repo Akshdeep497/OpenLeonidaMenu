@@ -2,6 +2,7 @@
 
 #include "core/notice.hpp"
 #include "core/pins.hpp"
+#include "core/question.hpp"
 #include "core/search.hpp"
 #include "core/used_last.hpp"
 #include "core/wheel.hpp"
@@ -244,7 +245,7 @@ bool canAddRow(const Navigation &navigation) {
 
 void showAddTo(Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
-    const bool isOurs = level.page == &addToPage || level.page == &hotkeyPickPage;
+    const bool isOurs = level.page == &addToPage || level.page == &hotkeyPickPage || level.page == &questionPage;
     if (isOurs || !level.page->items.contains(level.cursor)) {
         return;
     }

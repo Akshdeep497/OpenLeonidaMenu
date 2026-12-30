@@ -64,7 +64,7 @@ search:
 
 | Row | Counts |
 |---|---|
-| Action, or any row with `onConfirm` | when it is pressed. One that asks first counts when the player agrees |
+| Action, or any row with `onConfirm` | when it is pressed. One that [asks first](screen.md#a-question-before-something-bad) counts after Yes |
 | `Toggle` | when it is switched |
 | `Number`, `Decimal`, `Choice` | when the player leaves the row with another value than before. With a hotkey or on the wheel, at once |
 

@@ -1,6 +1,6 @@
 # The screen
 
-`overlay.hpp`, `game.hpp`, `feedback.hpp`, `theme.hpp`, `gfx.hpp`
+`overlay.hpp`, `game.hpp`, `feedback.hpp`, `question.hpp`, `theme.hpp`, `gfx.hpp`
 
 ## A message
 
@@ -32,18 +32,39 @@ void repair() {
 `showHelp` is for the other messages, and the row still has its check mark. For other work that takes some frames, call
 `showWorking()` in each of them, and the circle stays until you stop.
 
-For something that cannot be undone, let the first press only ask. The row then says "Press again" for five seconds:
+## A question before something bad
+
+For something that cannot be undone, or that is saved with the game, ask first:
 
 ```cpp
 int32_t savedCars;
-SecondPress really;
 
-void deleteAll() {
-    if (really.confirms("Delete all of your saved cars?")) {
-        savedCars = 0;
+void askToDeleteAll() {
+    if (savedCars == 0) {
+        showProblem("There are none.");
+        return;
     }
+    char text[96];
+    TextWriter(text).append(savedCars, " cars are gone for good then.");
+    ask("Delete all saved cars?", text, [] { savedCars = 0; });
 }
+
+constexpr Item carItem = Action("Delete all saved cars", askToDeleteAll);
 ```
+
+The question stands in the middle of the screen, with *Yes* and *No*, and the game nearly stands still. *No* is selected
+at first, and Circle means No too. It works the same from the menu, a hotkey, the quick wheel and a search. After Yes the
+function runs, and the row has its circle and check mark.
+
+- Keep the question to about 30 letters and the text to about 90. The text can be written for the row, as above. Both are
+  copied.
+- The function may remember a few things by value, such as `[vehicle]` or `[slot]`. Do not use `[&]`. Check again in it
+  what may have changed since the question, as the player can take their time.
+- Nothing happens when the question ends in another way: the pause menu, a scene, a loading screen, the death of the
+  player, another character, a closed menu, or a row that is disabled by then.
+- Ask while the row is used, not some frames later. Then [another program](../HTTP_API.md#a-row-that-asks) that uses the
+  row gets the question, and not the TV.
+- There is one question at a time. While one is open, others are ignored. The function for Yes may ask the next one.
 
 ## Text on the screen
 

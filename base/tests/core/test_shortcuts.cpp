@@ -335,10 +335,14 @@ TEST(aUsedHotkeyAsksFirst) {
     CHECK(test::choose("Hotkey"));
     CHECK(test::choose("D-pad Up"));
     test::frame();
-    CHECK(test::shows(">Replace Comet?<"));
+    CHECK(test::shows(">Replace this hotkey?<"));
+    CHECK(test::shows(">R3 + R1 + D-pad Up uses Comet now.<"));
+    CHECK(test::choose("No"));
     CHECK_EQUAL(hotkeyPath(0), RowPath("garage/fast/comet"));
-    test::press(buttons::cross);
+    CHECK(test::choose("D-pad Up"));
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(hotkeyPath(0), RowPath("inner/flag"));
+    CHECK(test::shows(">Add to: Flag<"));
 
     /* It has one button at most. */
     CHECK(test::choose("Hotkey"));
@@ -350,8 +354,8 @@ TEST(aUsedHotkeyAsksFirst) {
     CHECK(test::choose("Hotkeys"));
     CHECK(test::choose("L2"));
     test::frame();
-    CHECK(test::shows(">Take off Flag?<"));
-    test::press(buttons::cross);
+    CHECK(test::shows(">Take this hotkey off?<"));
+    CHECK(test::choose("Yes"));
     CHECK_EQUAL(findHotkey(RowPath("inner/flag")), -1);
 }
 
@@ -659,17 +663,15 @@ TEST(aNumberIsUsedWhenThePlayerLeavesItsRow) {
     CHECK(test::game.saved.find("used_last=inner/speed|inner/flag\n") != std::string::npos);
 }
 
-TEST(anActionThatAsksFirstIsUsedOnTheSecondPress) {
-    const Shortcuts shortcuts;
-    const RowPath truck("garage/slow/truck");
-    SecondPress really;
-    CHECK(!really.confirms("Sure?"));
-    noteUse(truck);
+TEST(anActionThatAsksFirstIsUsedAfterYes) {
+    const Shortcuts shortcuts("hotkey_r1_l1=files/delete_the_files\n");
+    test::files = 2;
+    pressHotkey(buttons::l1);
+    CHECK(test::choose("No"));
     CHECK_EQUAL(usedLast(), "");
-    test::frame();
-    CHECK(really.confirms("Sure?"));
-    noteUse(truck);
-    CHECK_EQUAL(usedLast(), truck.text);
+    pressHotkey(buttons::l1);
+    CHECK(test::choose("Yes"));
+    CHECK_EQUAL(usedLast(), "files/delete_the_files");
 }
 
 TEST(aTypedNumberIsUsed) {
@@ -717,7 +719,7 @@ TEST(theSettingsOfShortcutsAreNotUsedRows) {
     goToFirstPage();
     CHECK(test::choose("Hotkeys"));
     CHECK(test::choose("D-pad Up"));
-    CHECK(test::choose("D-pad Up"));
+    CHECK(test::choose("Yes"));
     CHECK(!hotkeyPath(0));
     goToFirstPage();
     CHECK(test::choose("Wheel"));

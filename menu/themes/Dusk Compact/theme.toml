@@ -137,7 +137,6 @@ circle = "highlight_soft"
 checkmark = "highlight_soft"
 flash = "highlight_accent"      # the row lights up
 flash_strength = 45             # 0 = not at all, 100 = strong
-press_again = "highlight_accent"    # the line that runs out at "Press again"
 
 
 # ================================================================ SWITCHES AND SLIDERS

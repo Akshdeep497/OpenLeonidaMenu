@@ -16,6 +16,7 @@
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/preview.hpp"
+#include "core/question.hpp"
 #include "core/render.hpp"
 #include "core/script_slot.hpp"
 #include "core/search.hpp"
@@ -444,6 +445,7 @@ void runFrame() {
     pad.readsSinceTick.store(0);
 
     const bool closedByPlayer = updateNavigation(canShow);
+    const bool closedByAnswer = followQuestion(navigation, canShow);
     followQuickAccess(navigation);
     updateFeedback(frameTime);
     if (!isLeaving()) {
@@ -458,7 +460,8 @@ void runFrame() {
     menuButtons.store(navigation.usedButtons());
 
     fitOffsets(config.theme);
-    if (!isLeaving() && (closedByPlayer || closedByOther || usedWheel || usedHotkey || isTimeToSave())) {
+    if (!isLeaving() &&
+        (closedByPlayer || closedByAnswer || closedByOther || usedWheel || usedHotkey || isTimeToSave())) {
         saveSettings();
     }
 
@@ -528,6 +531,9 @@ const Item *selectedItem() {
 }
 
 bool isPageOpen(const Page &page) {
+    if (navigation.isOpenForWindow()) {
+        return navigation.top().page == &page;
+    }
     // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
     for (const Navigation::Level &level : navigation.levels()) {
         if (level.page == &page && navigation.isOpen()) {
@@ -603,6 +609,7 @@ void startCore(const Host *host) {
     resetGameSpeed();
     resetHelp();
     resetFeedback();
+    resetQuestion();
     resetMovement();
     resetKeyboard();
     resetMusic();

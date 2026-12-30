@@ -103,8 +103,8 @@ something.
 ## A window
 
 A page with `isWindow` is shown alone in the middle of the screen, whatever the place and the style of the menu are, and
-the game nearly stands still until the player leaves it. It is for a question about what the player just did, with the
-subject in its title:
+the game nearly stands still until the player leaves it. It is for a choice about what the player just did, with the
+subject in its title. For Yes or No, use [`ask`](screen.md#a-question-before-something-bad) instead.
 
 ```cpp
 constexpr Item answers[] = {Action("Sell it", [] { showHelp("Sold."); }), Action("Give it away", [] { showHelp("Gone."); })};

@@ -409,7 +409,6 @@ void readLook(LookReader &reader, Look &look) {
     reader.section("feedback.selected");
     reader.color("flash", selection.flash);
     reader.number("flash_strength", selection.flashStrength, percentRange);
-    reader.color("press_again", selection.question);
 
     reader.section("heading");
     reader.color("text", look.heading.text);

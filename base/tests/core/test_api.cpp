@@ -254,6 +254,69 @@ TEST(pressesARow) {
     CHECK_EQUAL(ask(request(ApiBox::Call::Press, "", "inner")).status, 400U);
 }
 
+TEST(aProgramIsAskedInsteadOfTheTv) {
+    test::start();
+    test::files = 3;
+    const Answer asked = ask(request(ApiBox::Call::Press, "files", "delete_the_files"));
+    CHECK_EQUAL(asked.status, 409U);
+    CHECK_EQUAL(asked.text, R"({"ok":false,"error":"asks",)"
+                            R"("message":"Delete the files? There are 3. They are gone for good."})");
+    test::frames(3);
+    CHECK(!isMenuOpen());
+    CHECK_EQUAL(test::files, 3);
+    ask(request(ApiBox::Call::Press, "files", "delete_the_files")); /* a second press is no answer */
+    CHECK_EQUAL(test::files, 3);
+
+    ApiBox::Request yes = request(ApiBox::Call::Press, "files", "delete_the_files");
+    yes.saysYes = 1;
+    CHECK_EQUAL(ask(yes).status, 200U);
+    CHECK_EQUAL(test::files, 0);
+    CHECK(ask(yes).has(R"("message":"There are no files.")")); /* nothing to ask about */
+    test::frames(3);
+    CHECK(!isMenuOpen());
+}
+
+TEST(aProgramSeesAndAnswersTheQuestionOnTheTv) {
+    test::start();
+    test::files = 3;
+    ask(request(ApiBox::Call::Open, "files"));
+    pressButton("down");
+    pressButton("cross");
+    test::frames(2);
+    const Answer window = ask(request(ApiBox::Call::Menu));
+    CHECK(window.has(R"("title":"Delete the files?")"));
+    CHECK(window.has(R"("path":null)"));
+    CHECK(window.has(R"("selected":"no")"));
+    CHECK(window.has(R"({"id":"yes","kind":"action","label":"Yes","about":"There are 3. They are gone for good."})"));
+    CHECK(window.has(R"({"button":"circle","does":"No"})"));
+
+    ApiBox::Request other = request(ApiBox::Call::Press, "files", "delete_the_files");
+    CHECK(ask(other).has("asks"));
+    CHECK(ask(request(ApiBox::Call::Menu)).has(R"("title":"Delete the files?")"));
+    pressButton("up");
+    pressButton("cross");
+    test::frames(2);
+    CHECK_EQUAL(test::files, 0);
+    CHECK(ask(request(ApiBox::Call::Menu)).has(R"("path":"files")"));
+}
+
+TEST(aProgramThatOpensOrClosesTheMenuEndsTheQuestion) {
+    for (const ApiBox::Call call : {ApiBox::Call::Open, ApiBox::Call::Close}) {
+        test::start();
+        test::files = 3;
+        ask(request(ApiBox::Call::Open, "files"));
+        pressButton("down");
+        pressButton("cross");
+        test::frames(2);
+        ask(request(call, "inner"));
+        test::frames(2);
+        const Answer menu = ask(request(ApiBox::Call::Menu));
+        CHECK(!menu.has("Delete the files?"));
+        CHECK(menu.has(call == ApiBox::Call::Open ? R"("path":"inner")" : R"("open":false)"));
+        CHECK_EQUAL(test::files, 3);
+    }
+}
+
 TEST(opensTheMenuOnAPageAndClosesIt) {
     test::start();
     CHECK(ask(request(ApiBox::Call::Menu)).has(R"("open":false)"));

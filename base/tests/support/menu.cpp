@@ -60,7 +60,6 @@ constexpr Look lookWith(uint32_t main, uint32_t other) {
                 .edge = {.color = other, .width = 8},
                 .flash = white,
                 .flashStrength = 45,
-                .question = white,
             },
         .heading = {.text = white, .style = textOf(32), .lines = {.color = main, .width = 3}},
         .scrollbar = {.bar = main, .background = plain(dark, 75), .radius = 5},
@@ -140,6 +139,8 @@ int32_t slot;
 const char *slotNames[2] = {"", ""};
 const char *const colorNames[] = {"Red", "Green", "Blue", nullptr};
 int32_t usedSlot;
+int32_t files;
+const char *whyNotDelete;
 
 namespace {
 
@@ -300,6 +301,21 @@ constexpr Item slotItems[] = {
 };
 constexpr Page slotsPage = {.title = "Slots", .items = slotItems};
 
+void askToDelete() {
+    if (files == 0) {
+        showProblem("There are no files.");
+        return;
+    }
+    char text[64];
+    TextWriter(text).append("There are ", files, ". They are gone for good.");
+    ask("Delete the files?", text, [] { files = 0; });
+}
+constexpr Item fileItems[] = {
+    Info("Number of files", [](TextWriter &out) { out.append(files); }),
+    Action("Delete the files", askToDelete).disabledFor([] { return whyNotDelete; }),
+};
+constexpr Page filesPage = {.title = "Files", .items = fileItems};
+
 constexpr Item mainItems[] = {
     Submenu("Inner", innerPage),
     Number("Scale", config.theme.scale, layout::scale, "%"),
@@ -311,6 +327,7 @@ constexpr Item mainItems[] = {
     Submenu("Harbor", harborPage),
     Submenu("Nearby", nearbyPage),
     Submenu("Slots", slotsPage),
+    Submenu("Files", filesPage),
 };
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 

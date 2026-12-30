@@ -6,16 +6,15 @@
 
 namespace ol {
 
-enum class Mark : uint8_t { None, Working, Done, Question };
+enum class Mark : uint8_t { None, Working, Done };
 
 /* How a row looks right now. */
 struct RowAnswer {
     Mark mark = Mark::None;
     float markAlpha = 1.0F;
-    float flash = 0.0F;    /* how bright it is lit, 1 at first */
-    float shift = 0.0F;    /* to the side, in stage units at a scale of 100% */
-    float turn = 0.0F;     /* of the circle, in radians */
-    float timeLeft = 0.0F; /* to answer the question, 1 at first */
+    float flash = 0.0F; /* how bright it is lit, 1 at first */
+    float shift = 0.0F; /* to the side, in stage units at a scale of 100% */
+    float turn = 0.0F;  /* of the circle, in radians */
 };
 
 void resetFeedback();
@@ -26,8 +25,11 @@ void answerUse(const NavigationEvents &events);
 /* Every frame, after that. */
 void updateFeedback(float seconds);
 
-/* Whether the row that was used in this frame only asked whether the player is sure. */
-bool isQuestionAsked();
+/* What the player answered to the question of the row that was used last. */
+void answerForUsedRow(bool isYes);
+
+/* Tells the player why a row cannot be used now. */
+void explainRefusal(const Item &item);
 
 RowAnswer answerOf(const Page &page, int32_t row);
 

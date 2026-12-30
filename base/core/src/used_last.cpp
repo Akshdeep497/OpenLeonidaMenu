@@ -1,6 +1,6 @@
 #include "core/used_last.hpp"
 
-#include "core/feedback.hpp"
+#include "core/question.hpp"
 #include "core/shortcuts.hpp"
 #include "ol/quick_wheel.hpp"
 
@@ -41,7 +41,11 @@ RowPath usedPathOf(const RowPath &path, const PageRow &row) {
 }
 
 void noteUse(const RowPath &path) {
-    if (!path || isQuestionAsked() || !isInMenu(quickAccessFeature)) {
+    if (!path || !isInMenu(quickAccessFeature)) {
+        return;
+    }
+    if (isQuestionAsked()) {
+        noteUseAfterYes(path);
         return;
     }
     RowPaths &paths = usedPaths();

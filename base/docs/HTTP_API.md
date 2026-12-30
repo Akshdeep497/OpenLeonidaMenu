@@ -91,7 +91,8 @@ between spoils the result, as the menu has no turn there.
 `GET /v1/page` gives the same rows for any page. A program follows the rows of kind `page` to list the whole menu, so new
 features show up by themselves.
 
-"Add to", the window that `triangle` opens in the middle of the TV, comes like a page, with `null` as its `path`.
+"Add to", the window that `triangle` opens in the middle of the TV, comes like a page, with `null` as its `path`. So does
+a question with Yes and No, whose text is the `about` of both rows.
 
 | Field | Meaning |
 |---|---|
@@ -187,8 +188,21 @@ A browser connects again by itself. Other programs have to do that themselves.
 {"ok": true, "message": "", "row": {"id": "god_mode", "kind": "toggle", "label": "God mode", "value": true}}
 ```
 
-Some rows ask first, such as "Press again to clear this slot". The first press returns that text as `message`, and the
-program sends the press again when the user agrees.
+### A row that asks
+
+Some rows ask before they do something, such as one that clears a slot. Then a press does nothing yet, and the TV does not
+show the question either. The answer is the question, for the program to show to its user:
+
+```json
+{"ok": false, "error": "asks", "message": "Clear what is saved here? Beach house is gone for good."}
+```
+
+- **Yes:** send the same press again with `"yes": true`, such as `{"path": "places", "row": "slot_1", "yes": true}`.
+- **No:** send nothing. The menu does not wait for an answer.
+- A press with `"yes": true` never asks, so do not send it without having asked the user. Rows that do not ask ignore it.
+
+A question that is on the TV, as the player or the button `cross` used a row there, is a page like "Add to", with the rows
+`yes` and `no`. The buttons answer it.
 
 ## Quick access, wheel, hotkeys and pins
 
@@ -245,6 +259,7 @@ sets or presses does not count as used.
 | 404 | `picture_gone` | The game does not have this picture |
 | 409 | `not_in_game` | A loading screen, or no save loaded |
 | 409 | `not_now` | The menu is closed or does not use this button, or the player has the wheel open |
+| 409 | `asks` | The row [asks first](#a-row-that-asks). Nothing was done |
 | 409 | `not_available` | Not in this version of the game |
 | 409 | `not_addable` | A slider for a hotkey or the wheel, or a row of a page with `changes` |
 | 409 | `full` | There is no room for more rows |

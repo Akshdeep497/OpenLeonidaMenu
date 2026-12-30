@@ -3,6 +3,7 @@
 #include "core/notice.hpp"
 #include "core/panel.hpp"
 #include "core/preview.hpp"
+#include "core/question.hpp"
 #include "core/shortcuts.hpp"
 #include "core/store.hpp"
 #include "core/wheel.hpp"
@@ -95,13 +96,6 @@ void fillRow(ViewRow &row, const Item &item, bool selected) {
     }
 }
 
-void fillAnswer(ViewRow &row, const RowAnswer &answer) {
-    row.answer = answer;
-    if (answer.mark == Mark::Question && row.control == Control::None && row.value[0] == '\0') {
-        TextWriter(row.value).append("Press again");
-    }
-}
-
 /* Names line up, so either all rows leave room for an icon or none has one. A page has them when that is so for at
  * least half of its rows, or when one says something by its color, such as a green check mark. */
 bool hasIcons(const Page &page) {
@@ -126,7 +120,7 @@ int32_t fillRows(ViewRow (&rows)[mostRows], const Navigation::Level &level, int3
         const int32_t row = order.rowAt(level.scroll + i);
         const Item &item = order.itemAt(level.scroll + i);
         fillRow(rows[i], item, row == level.cursor);
-        fillAnswer(rows[i], answerOf(*level.page, row));
+        rows[i].answer = answerOf(*level.page, row);
         if (theme.showsIcons && showsIcons) {
             rows[i].isIndented = true;
             rows[i].icon = item.currentIcon();
@@ -155,13 +149,14 @@ void fillCategories(View &view, const Navigation &navigation) {
 
 void fillExplanation(View &view, const Navigation::Level &level) {
     const List<const Item> items = level.page->items;
-    const char *const notice = currentNotice();
-    const bool isExplained = view.theme.showsExplanations && items.contains(level.cursor);
+    const bool isQuestion = level.page == &questionPage; /* its text is there in any case */
+    const char *const notice = isQuestion ? nullptr : currentNotice();
+    const bool isExplained = (view.theme.showsExplanations || isQuestion) && items.contains(level.cursor);
     const char *const text = isExplained ? items[level.cursor].explanation() : nullptr;
     if (notice || text) {
         TextWriter(view.explanation).append(notice ? notice : text);
     }
-    view.message = noticeKind();
+    view.message = notice ? noticeKind() : NoticeKind::None;
     view.flash = noticeFlash();
 }
 
@@ -211,9 +206,11 @@ void fillMenu(View &view, const Navigation &navigation) {
         TextWriter(view.before).append(levels[levels.size() - 2].page->title);
     }
     const RowOrder order = level.order();
-    TextWriter position(view.position);
-    writeLetter(position, navigation, order);
-    position.append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));
+    if (&page != &questionPage) {
+        TextWriter position(view.position);
+        writeLetter(position, navigation, order);
+        position.append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));
+    }
 
     view.total = order.size();
     view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);
@@ -277,6 +274,10 @@ void fillHints(Hints &hints, const Navigation &navigation) {
     }
     if (navigation.canReset()) {
         addHint(hints, gfx::ButtonPicture::Square, "Square", "Reset");
+    }
+    if (level.page == &questionPage) {
+        addHint(hints, gfx::ButtonPicture::Circle, "Circle", "No");
+        return;
     }
     addHint(hints, gfx::ButtonPicture::Circle, "Circle", navigation.isOnFirstPage() ? "Close" : "Back");
     if (navigation.searchButton() != 0) {

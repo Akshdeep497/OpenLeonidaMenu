@@ -2,6 +2,7 @@
 
 #include "core/origin.hpp"
 #include "core/pins.hpp"
+#include "core/question.hpp"
 #include "core/row_id.hpp"
 #include "core/shortcuts.hpp"
 #include "core/store.hpp"
@@ -252,6 +253,7 @@ bool ButtonTap::update(const Input &input, uint32_t button) {
 }
 
 ItemUse useItem(const Item &item) {
+    const RowInUse inUse(item);
     if (item.confirmFunction()) {
         item.confirmFunction()(item);
         return ItemUse::Acted;
@@ -456,6 +458,7 @@ float Navigation::secondsToNextStep() const {
 
 void Navigation::open() {
     isOpen_ = true;
+    isOpenForWindow_ = false;
     cancelTaps();
     releaseDirections();
     if (!wasOpened_) {
@@ -466,6 +469,14 @@ void Navigation::open() {
     const bool startsCategories = wantsCategories_ && depth_ == 1;
     if (!startsCategories || !enterCategory(levels_[0].cursor, 1)) {
         comeBack();
+    }
+}
+
+void Navigation::close() {
+    isOpen_ = false;
+    isOpenForWindow_ = false;
+    if (depth_ > 1 && top().page == &questionPage) {
+        depth_--;
     }
 }
 
@@ -485,9 +496,41 @@ void Navigation::show(const Page &page) {
     finishFrame();
 }
 
+void Navigation::showWindow(const Page &page, int32_t row) {
+    if (!isOpen_) {
+        isOpen_ = true;
+        isOpenForWindow_ = true;
+    }
+    cancelTaps();
+    releaseDirections();
+    show(page);
+    if (top().page == &page) {
+        current().cursor = row;
+        finishFrame();
+    }
+}
+
+bool Navigation::endWindow(const Page &page) {
+    if (isOpen_ && top().page == &page) {
+        goBack();
+    }
+    const bool closes = isOpenForWindow_;
+    if (closes) {
+        close();
+    }
+    return closes;
+}
+
+/* Behind a question the page stayed as it was. */
 void Navigation::goBack() {
-    if (depth_ > 1) {
-        depth_--;
+    if (depth_ == 1) {
+        return;
+    }
+    const bool isQuestion = top().page == &questionPage;
+    depth_--;
+    if (isQuestion) {
+        finishFrame();
+    } else {
         comeBack();
     }
 }
@@ -521,6 +564,7 @@ RowPath Navigation::selectedPath() const {
 
 void Navigation::openAt(List<const int32_t> rows) {
     isOpen_ = true;
+    isOpenForWindow_ = false;
     depth_ = 1;
     releaseDirections();
     cancelTaps();
@@ -639,7 +683,7 @@ NavigationEvents Navigation::update(const Input &input, float seconds) {
     if (!input.isPressed(buttons::circle)) {
         handlePage(input, events, seconds);
         finishFrame();
-        events.searched = searchTap_.update(input, searchButton_);
+        events.searched = searchTap_.update(input, searchButton_) && top().page != &questionPage;
         events.added = addTap_.update(input, addButton_);
         return events;
     }
