@@ -154,6 +154,8 @@ const char *explain(LoaderLock::Turn turn) {
         return "The menu in the game cannot be replaced now. Go back to the game, then send the menu again.";
     case Turn::CodeChanged:
         return "Another tool stands in the way of replacing the menu. Restart the game, then send the menu again.";
+    case Turn::NoRoom:
+        return "There is no room for one more menu, so this one stays. Restart the game to load the new one.";
     case Turn::Overtaken:
         return "A newer one waits.";
     case Turn::Starting:
@@ -162,6 +164,12 @@ const char *explain(LoaderLock::Turn turn) {
         break;
     }
     return "Already running.";
+}
+
+/* A game that is not ready to be looked at has time until it is. */
+bool hasRoomInGame() {
+    const GameCheck check = checkGame();
+    return check.state != GameState::Ready || hasRoomForCore(check.game);
 }
 
 /* Until story mode is up, also when the game closes on the way there and starts again. */
@@ -264,7 +272,7 @@ int run(UpdateCheck &updateCheck) {
     const int nameError = thr_set_name(wholeProcess, version::processName);
     mkdir(files::folder, 0777);
     LoaderLock lock(files::lock);
-    const Turn turn = lock.waitForTurn();
+    const Turn turn = lock.waitForTurn({}, hasRoomInGame);
     const bool isMyTurn = turn == Turn::Free || turn == Turn::MadeRoom;
     /* Otherwise the log is still in use by the other loader. */
     if (isMyTurn) {

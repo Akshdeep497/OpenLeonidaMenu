@@ -149,6 +149,11 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
 
 } // namespace
 
+/* A game that hides its code can have the core anywhere. */
+bool hasRoomForCore(const Game &game) {
+    return game.process.hidesCode() || choosePlace(game, Layout::of(game, SharedBlock::settingsCapacity).size);
+}
+
 std::optional<LoadedCore> loadCore(Game &game) {
     Process &process = game.process;
     std::string settings = readFile(files::settings).value_or("");

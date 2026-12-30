@@ -3,6 +3,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 
 #include <sys/types.h>
 
@@ -45,6 +46,7 @@ class LoaderLock {
         Starting,    /* it has no menu in the game yet, and does not know how to leave then */
         NotNow,      /* its menu could not leave, and goes on */
         CodeChanged, /* the same, because another tool changed what it would have to give back */
+        NoRoom,      /* one more menu does not fit into the game, so nobody was asked */
         Overtaken,   /* a newer one waits now */
     };
 
@@ -57,8 +59,9 @@ class LoaderLock {
 
     /* --- Before this loader has the lock --- */
 
-    /* Returns with the lock when it is Free or MadeRoom. */
-    Turn waitForTurn(const Patience &patience = {});
+    /* Returns with the lock when it is Free or MadeRoom. A menu that is in the game is only asked to leave when
+     * `hasRoom` says that the next one fits. */
+    Turn waitForTurn(const Patience &patience = {}, const std::function<bool()> &hasRoom = {});
 
     /* --- With the lock --- */
 

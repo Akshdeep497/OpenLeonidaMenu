@@ -146,7 +146,8 @@ The new loader then goes on as in a game without a menu.
   [`CodeHook`](api/code-hooks.md), the menu cannot leave, and says so before anything is changed.
 - **The memory of the old core stays until the game closes**, as a thread of the game may still be in it. It is shared
   memory, so it takes nothing from the game, and stays without its loader, which ends. Each build takes a new place
-  close to the game, one every 32 MB. That is enough for about 50 builds; then the game has to be restarted.
+  close to the game, one every 32 MB. That is enough for about 50 builds. The next loader then says so and ends without
+  asking, so the menu that is there stays until the game is restarted.
 - What the old menu made in the world stays there, but the new one does not know that it was ours.
 - Version 0.6.1 and those before cannot make room. Restart the game once to go on from there.
 

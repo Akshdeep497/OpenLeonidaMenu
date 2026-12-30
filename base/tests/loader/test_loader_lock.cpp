@@ -147,6 +147,23 @@ TEST(aLoaderThatRefusesStays) {
     }
 }
 
+TEST(aMenuStaysWhenTheNextOneHasNoRoom) {
+    const LockFile file;
+    LoaderLock lock(file.path());
+    lock.waitForTurn();
+    lock.tellRunning(place);
+    CHECK(LoaderLock(file.path()).waitForTurn({}, [] { return false; }) == Turn::NoRoom);
+    CHECK(!lock.isAsked());
+    /* With room, it is asked as always. */
+    CHECK(LoaderLock(file.path()).waitForTurn({.answer = 50ms}, [] { return true; }) == Turn::NotNow);
+}
+
+TEST(nobodyLooksForRoomWithoutAnotherMenu) {
+    const LockFile file;
+    LoaderLock lock(file.path());
+    CHECK(lock.waitForTurn({}, [] { return false; }) == Turn::Free);
+}
+
 TEST(aMenuThatCannotLeaveYetIsAskedAgain) {
     const LockFile file;
     LoaderLock lock(file.path());

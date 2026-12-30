@@ -87,7 +87,7 @@ void LoaderLock::writeNumber(off_t place, uint32_t number) const {
 
 /* A refused request is made again until the game goes on. A loader that ends meanwhile makes none any more, so the menu
  * never leaves for nobody. */
-LoaderLock::Turn LoaderLock::waitForTurn(const Patience &patience) {
+LoaderLock::Turn LoaderLock::waitForTurn(const Patience &patience, const std::function<bool()> &hasRoom) {
     constexpr auto longLeave = 10s;
     if (take()) {
         return Turn::Free;
@@ -95,6 +95,9 @@ LoaderLock::Turn LoaderLock::waitForTurn(const Patience &patience) {
     const Record other = readOther();
     if (other.state == State::Unknown || other.state == State::Left) {
         return Turn::TooOld;
+    }
+    if (other.state == State::Running && hasRoom && !hasRoom()) {
+        return Turn::NoRoom;
     }
     log("lock: another loader is there already, asking it to make room");
     const uint32_t mine = readNumber(newestAt) + 1;
