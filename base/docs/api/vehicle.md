@@ -1,6 +1,6 @@
 # Vehicle
 
-`vehicle.hpp`, `vehicle_part.hpp`, `vehicle_list.hpp`, `vehicle_model.hpp`, `vehicle_room.hpp`
+`vehicle.hpp`, `vehicle_part.hpp`, `vehicle_list.hpp`, `vehicle_model.hpp`, `vehicle_room.hpp`, `towing.hpp`
 
 Cars, boats, aircraft and trailers. A `Vehicle` is an [Entity](entity.md) that also has seats, an engine, fuel and
 parts.
@@ -28,6 +28,9 @@ constexpr Item items[] = {
 | `repair()`, `repairEngine()`, `wash()`, `explode()` | |
 | `startEngine()`, `letEngineStop()`, `setFuel(amount)` | |
 | `putOnGround()` | on its wheels |
+| `hasTrailer()`, `attachTrailer(trailer)`, `detachTrailer()` | the game lets go in its next frame |
+| `dropLoad()` | what hangs on the hook of a tow truck |
+| `Towing::of(vehicle)` | its hitch and hook in the memory of the game |
 | `partIn(slot)`, `parts(room)`, `fittingParts(room)` | what it wears, and what it can wear |
 | `fit(part)`, `takeOff(slot)`, `wear(parts)` | |
 

@@ -39,6 +39,15 @@ class Vehicle : public Entity {
     /* Sets it on its wheels, on the ground below it. */
     void putOnGround() const;
 
+    [[nodiscard]] bool hasTrailer() const;
+
+    /* Hooks a trailer on that stands right behind it. The game refuses one that does not fit: ask hasTrailer(). */
+    void attachTrailer(const Vehicle &trailer) const;
+
+    /* The game lets go of them in its next frame. */
+    void detachTrailer() const;
+    void dropLoad() const; /* what hangs on the hook of a tow truck or a helicopter */
+
     /* What it wears in a slot, or an empty part. */
     [[nodiscard]] VehiclePart partIn(PartSlot slot) const;
 
@@ -63,6 +72,8 @@ class Vehicle : public Entity {
     static constexpr auto repairNeeds =
         listOf<engineNeeds, invincibleNeeds, natives::vehicleSetBodyHealth, natives::vehicleSetTankHealth,
                natives::vehicleFixPart, natives::vehicleFixAll>;
+    static constexpr auto trailerNeeds =
+        listOf<natives::vehicleHasTrailer, natives::vehicleAttachTrailer, natives::vehicleDetachTrailer>;
     static constexpr auto partNeeds =
         listOf<natives::vehiclePartAdd, natives::vehiclePartRemove, addresses::vehicleLook, addresses::vehicleParts,
                addresses::vehicleVariants, addresses::assetMemory, addresses::entityObject>;

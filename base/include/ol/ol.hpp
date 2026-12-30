@@ -48,6 +48,7 @@
 #include "ol/statistics.hpp"
 #include "ol/text.hpp"
 #include "ol/theme.hpp"
+#include "ol/towing.hpp"
 #include "ol/types.hpp"
 #include "ol/vehicle.hpp"
 #include "ol/vehicle_list.hpp"
