@@ -51,11 +51,15 @@ Slot 2 of the ImageCreator's vtable at `0xa73b680`. Every `img://` image of a mo
   entry that points to that function.
 - `gfx_texture_image` (`0x905b7f0`) wraps a texture the game has loaded as an image.
 
-## Textures by name: `texture_size_of`, `texture_image_made`
+## Textures of the game's own interface
 
-The radio wheel and other screens of the game do not ask the ImageCreator. They look into the loaded dictionaries, and
-show nothing until both places have found the texture. These are [hooks in the code](api/code-hooks.md) that are only
-there once they are needed.
+`texture_size_of`, `texture_image_made`, `image_widget_size` and `image_widget_update` are
+[hooks in the code](api/code-hooks.md) that are only there once they are needed.
+
+The radio wheel and other screens of the game do not ask the ImageCreator. A widget there has the name of a dictionary
+at `+0x188` with that of a texture at `+0x190`, or at `+0x198` the name of a texture that is alone in its file. For the
+first kind it looks into the loaded dictionaries, and shows nothing until the first two places have found the texture.
+The second kind waits for the file to load, so the hooks in the widget turn the pictures of the player into the first.
 
 - `texture_size_of` is a function: `rdi` where the width and height go as two floats, `rsi` the name of the dictionary,
   `edx` the texture, `rcx` and `r8` where it says whether the dictionary exists and is loaded.
@@ -64,6 +68,8 @@ there once they are needed.
 - To find them, look for the callers of the function that calls `gfx_texture_image` last. The one that puts the image
   into a new object of 0x50 bytes has the second place. The first is a function that calls the search for a dictionary
   and turns the two numbers at `+0x38` of the texture into floats.
+- `image_widget_size` and `image_widget_update` have the widget in `rdi`. Both call the only function that asks
+  `texture_size_of` for a widget, and the second also has the code that sends the picture to the movie.
 
 ## Sounds: `sound_slot`, `sound_routine`, `sound_buffers`, `sound_clock`
 

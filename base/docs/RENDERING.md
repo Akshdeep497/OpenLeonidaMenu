@@ -101,9 +101,9 @@ The engine asks for an image by a URL, and the image hook answers the menu's own
 | `img://<name>/<number>` | the picture of a [station of the player](MUSIC.md), whose name starts with `4F4C5354` in hexadecimal |
 | `img://7862371198674901435/<texture>` | a map icon the game has loaded, as a signed 32-bit number |
 
-The game's own menus draw a texture without a URL, by the names of its dictionary and itself. `lendOwnPictures()` puts two
-[hooks in the code](HOOKS.md#textures-by-name-texture_size_of-texture_image_made) there, so that they find the pictures of
-the stations as well.
+The game's own menus draw a texture without a URL, by the names of its dictionary and itself, or by a name alone.
+`lendOwnPictures()` puts four [hooks in the code](HOOKS.md#textures-of-the-games-own-interface) there, so that they find
+the pictures of the stations as well.
 
 A theme of the player can have a header of its own. `themes.cpp` asks the loader for it when the theme changes, and the
 old one stays until it answers. Only the panel that shows the header loads it, as the game's memory for images is

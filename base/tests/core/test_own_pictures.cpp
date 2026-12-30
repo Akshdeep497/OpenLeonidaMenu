@@ -46,19 +46,25 @@ void *makeImage(uint64_t /*a*/, uint64_t /*b*/, const uint32_t *size, uint64_t /
     return &image;
 }
 
-/* The two places where the game looks for a texture. */
+/* The places where the game looks for a texture and shows it. */
 struct Lookups {
-    uint8_t places[2] = {};
+    uint8_t places[4] = {};
     CodeHookBox::Request *made = test::game.host.shared->codeHooks.requests;
     CodeHookBox::Request *sizeOf = made + 1;
+    CodeHookBox::Request *widgetSize = made + 2;
+    CodeHookBox::Request *widgetUpdate = made + 3;
 
     Lookups() {
         test::put(addresses::textureImageMade, &places[0]);
         test::put(addresses::textureSizeOf, &places[1]);
+        test::put(addresses::imageWidgetSize, &places[2]);
+        test::put(addresses::imageWidgetUpdate, &places[3]);
         test::put(addresses::gfxCreateImage, makeImage);
         Music::lendPictures();
         CHECK_EQUAL(made->place, reinterpret_cast<uint64_t>(&places[0]));
         CHECK_EQUAL(sizeOf->place, reinterpret_cast<uint64_t>(&places[1]));
+        CHECK_EQUAL(widgetSize->place, reinterpret_cast<uint64_t>(&places[2]));
+        CHECK_EQUAL(widgetUpdate->place, reinterpret_cast<uint64_t>(&places[3]));
     }
 
     static bool goesOn(const CodeHookBox::Request *request, Registers &registers) {
@@ -77,6 +83,14 @@ struct TextureAnswer {
                 .rsi = name,
                 .rcx = reinterpret_cast<uint64_t>(&isKnown)};
     }
+};
+
+struct ImageWidget {
+    uint8_t start[0x188];
+    uint64_t dictionary;
+    uint32_t texture;
+    uint32_t unused;
+    uint64_t streamed;
 };
 
 } // namespace
@@ -172,6 +186,55 @@ TEST(givesTheGameAnImageOfAnOwnPicture) {
     registers = {.r13 = 0x8d2f'0011'2233'4455};
     CHECK(Lookups::goesOn(lookups.made, registers));
     CHECK_EQUAL(registers.rax, 0U);
+}
+
+TEST(showsAnOwnPictureWhereTheGameStreamsOne) {
+    test::start();
+    addStation("Jazz", 1, 5);
+    const Lookups lookups;
+    const uint64_t name = Music::stationPicture(0);
+    for (const CodeHookBox::Request *hook : {lookups.widgetSize, lookups.widgetUpdate}) {
+        lookups.made->state = CodeHookBox::State::Installed;
+        lookups.sizeOf->state = CodeHookBox::State::Asked;
+        ImageWidget widget = {.streamed = name};
+        Registers registers = {.rdi = reinterpret_cast<uint64_t>(&widget)};
+        CHECK(Lookups::goesOn(hook, registers)); /* it could not draw it yet */
+        CHECK_EQUAL(widget.streamed, name);
+        CHECK_EQUAL(widget.dictionary, 0U);
+
+        lookups.sizeOf->state = CodeHookBox::State::Installed;
+        CHECK(Lookups::goesOn(hook, registers));
+        CHECK_EQUAL(widget.dictionary, name);
+        CHECK_EQUAL(widget.texture, 5U);
+        CHECK_EQUAL(widget.streamed, 0U);
+        CHECK(Lookups::goesOn(hook, registers));
+        CHECK_EQUAL(widget.dictionary, name);
+
+        widget.streamed = 0x8d2f'0011'2233'4455; /* one of the game, in the same place */
+        CHECK(Lookups::goesOn(hook, registers));
+        CHECK_EQUAL(widget.streamed, 0x8d2f'0011'2233'4455);
+        CHECK_EQUAL(widget.dictionary, 0U);
+        CHECK_EQUAL(widget.texture, 0U);
+    }
+}
+
+TEST(leavesTheOtherPicturesOfTheGameAlone) {
+    test::start();
+    addStation("Jazz", 1, 5);
+    const Lookups lookups;
+    lookups.made->state = CodeHookBox::State::Installed;
+    lookups.sizeOf->state = CodeHookBox::State::Installed;
+    ImageWidget widget = {.dictionary = 7, .texture = 8, .streamed = 9};
+    Registers registers = {.rdi = reinterpret_cast<uint64_t>(&widget)};
+    CHECK(Lookups::goesOn(lookups.widgetUpdate, registers));
+    CHECK_EQUAL(widget.dictionary, 7U);
+    CHECK_EQUAL(widget.texture, 8U);
+    CHECK_EQUAL(widget.streamed, 9U);
+
+    widget = {.streamed = ownPictureName(6)}; /* not there any more */
+    CHECK(Lookups::goesOn(lookups.widgetUpdate, registers));
+    CHECK_EQUAL(widget.streamed, ownPictureName(6));
+    CHECK_EQUAL(widget.dictionary, 0U);
 }
 
 TEST(tellsAboutTheStationsOfThePlayer) {

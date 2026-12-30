@@ -177,6 +177,8 @@
     "texture_files":      { "address": "0xe776c00", "note": "pointer to the list of all dictionaries of textures" },
     "texture_size_of":    { "address": "0x262dd60", "note": "how large a texture is, by the names of its dictionary and itself" },
     "texture_image_made": { "address": "0x280a348", "note": "where the image for a texture was made, or none" },
+    "image_widget_size":  { "address": "0x3662060", "note": "how large a picture of the interface wants to be" },
+    "image_widget_update": { "address": "0x35b1930", "note": "shows a picture of the interface once it is loaded" },
 
     "gfx_invoke":         "0x214f9b0",
     "gfx_set_member":     "0x214c170",

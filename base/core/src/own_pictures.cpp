@@ -44,6 +44,15 @@ Picture pictureOf(const StationBox &box, int32_t station) {
     };
 }
 
+/* The part of the game's interface that shows a picture, up to where its picture comes from. */
+struct ImageWidget {
+    uint8_t start[0x188];
+    uint64_t dictionary;
+    uint32_t texture; /* in the dictionary */
+    uint32_t unused;
+    uint64_t streamed; /* the name of a texture that is alone in its file. Goes before the other two */
+};
+
 /* The game found no texture and has no image yet. It has saved all it needs, so this may call a function of it. */
 const CodeHook imageHook(addresses::textureImageMade, {0x49, 0x8b, 0x7f, 0x10, 0x49, 0x89, 0xc6},
                          [](Registers &registers) {
@@ -66,6 +75,33 @@ const CodeHook sizeHook(addresses::textureSizeOf, {0x55, 0x48, 0x89, 0xe5, 0x41,
     *reinterpret_cast<bool *>(registers.rcx) = true; /* there is such a dictionary */
     *reinterpret_cast<bool *>(registers.r8) = true;  /* and it is loaded */
     return CodeHook::Next::Return;
+});
+
+/* The game looks for a file with the name of a streamed picture, and shows nothing until it has loaded. It only comes
+ * to the two places above for a texture in a dictionary, so ours become one. */
+void lendTo(ImageWidget &widget) {
+    if (isOwnPicture(widget.streamed)) {
+        if (ownPicture(widget.streamed).data && imageHook.isInstalled() && sizeHook.isInstalled()) {
+            widget.dictionary = widget.streamed;
+            widget.texture = static_cast<uint32_t>(widget.streamed & numberMask);
+            widget.streamed = 0;
+        }
+    } else if (widget.streamed != 0 && isOwnPicture(widget.dictionary)) { /* it shows one of the game now */
+        widget.dictionary = 0;
+        widget.texture = 0;
+    }
+}
+
+/* The game asks a widget how large it wants to be before it updates it. */
+const CodeHook widgetSizeHook(addresses::imageWidgetSize, {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57},
+                              [](Registers &registers) {
+                                  lendTo(*reinterpret_cast<ImageWidget *>(registers.rdi));
+                                  return CodeHook::Next::GoOn;
+                              });
+
+const CodeHook widgetHook(addresses::imageWidgetUpdate, {0x55, 0x48, 0x89, 0xe5, 0x41, 0x57}, [](Registers &registers) {
+    lendTo(*reinterpret_cast<ImageWidget *>(registers.rdi));
+    return CodeHook::Next::GoOn;
 });
 
 } // namespace
@@ -106,6 +142,8 @@ Picture ownPictureAt(const char *url) {
 void lendOwnPictures() {
     imageHook.install();
     sizeHook.install();
+    widgetSizeHook.install();
+    widgetHook.install();
 }
 
 } // namespace ol
