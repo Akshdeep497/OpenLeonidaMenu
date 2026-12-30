@@ -596,3 +596,18 @@ TEST(tellsWhichListChanged) {
     test::frame();
     CHECK_EQUAL(events(), "shortcuts {\"list\":\"wheel\"}\n");
 }
+
+TEST(countsTheFramesOfTheGameAndTheMenu) {
+    test::start();
+    test::frame();
+    const uint32_t ofGame = box().gameFrames;
+    const uint32_t ofMenu = box().menuFrames;
+    CHECK_EQUAL(ofGame, ofMenu);
+    test::frame();
+    CHECK_EQUAL(uint32_t{box().gameFrames}, ofGame + 1);
+    CHECK_EQUAL(uint32_t{box().menuFrames}, ofMenu + 1);
+    test::game.frameIndex += 2; /* without a turn */
+    test::frame();
+    CHECK_EQUAL(uint32_t{box().gameFrames}, ofGame + 4);
+    CHECK_EQUAL(uint32_t{box().menuFrames}, ofMenu + 2);
+}

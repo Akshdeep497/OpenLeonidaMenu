@@ -68,8 +68,10 @@ struct ApiBox {
     /* --- By the core --- */
     volatile uint32_t isAllowed; /* by the player, to have a server at all */
     volatile uint32_t isInGame;
-    volatile uint32_t answered; /* the number of the request, last */
-    uint32_t status;            /* as in HTTP */
+    volatile uint32_t gameFrames; /* since the menu was loaded */
+    volatile uint32_t menuFrames; /* those of them in which it had its turn */
+    volatile uint32_t answered;   /* the number of the request, last */
+    uint32_t status;              /* as in HTTP */
     uint32_t length;
     char answer[answerSize];
     volatile uint32_t eventsWritten; /* the place is this % eventCount */

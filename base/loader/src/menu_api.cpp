@@ -246,7 +246,9 @@ HttpAnswer MenuApi::info() const {
     const bool isInGame = readNumber(offsetof(ApiBox, isInGame)) != 0;
     return {.body = R"({"api":1,"menu":)" + quoted(version::menuName) + R"(,"version":)" + quoted(version::menu) +
                     R"(,"base":)" + quoted(version::base) + R"(,"build":)" + quoted(version::build) + R"(,"inGame":)" +
-                    (isInGame ? "true" : "false") + "}"};
+                    (isInGame ? "true" : "false") + R"(,"frames":{"game":)" +
+                    std::to_string(readNumber(offsetof(ApiBox, gameFrames))) + R"(,"menu":)" +
+                    std::to_string(readNumber(offsetof(ApiBox, menuFrames))) + "}}"};
 }
 
 std::optional<HttpAnswer> MenuApi::enqueue(uint32_t ticket, const ApiBox::Request &request) {

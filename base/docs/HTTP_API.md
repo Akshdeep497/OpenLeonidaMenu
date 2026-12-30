@@ -45,9 +45,22 @@ curl -N http://<console>:8114/v1/events
 
 | Request | What it does |
 |---|---|
-| `GET /v1/info` | Version of the API, name and version of the menu, whether the player is in the game |
+| `GET /v1/info` | Version of the API, name and version of the menu, whether the player is in the game, how many frames the menu got |
 | `GET /v1/events` | Live updates |
 | `GET /v1/picture?name=` | The picture of a car, a weapon, a rim, a hair style and so on, as a PNG. The name is the `picture` of its row |
+
+## Which menu it is
+
+`GET /v1/info`
+
+```json
+{"api": 1, "menu": "openleonida", "version": "1.0.0", "base": "1.0.0", "build": "1a2b3c4", "inGame": true,
+ "frames": {"game": 7200, "menu": 7200}}
+```
+
+`frames` counts the frames of the game since the menu was loaded, and those in which the menu had its turn. Ask twice
+while playing and compare how much each has gone up: when `menu` falls behind, the menu misses frames. A loading screen in
+between spoils the result, as the menu has no turn there.
 
 ## What the TV shows
 

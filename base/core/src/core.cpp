@@ -153,6 +153,7 @@ bool hasFrameAdvanced() {
     if (count == lastFrameCount) {
         return false;
     }
+    countFrames(frames == 0 ? 1 : static_cast<uint32_t>(count - lastFrameCount));
     lastFrameCount = count;
     return true;
 }

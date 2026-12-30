@@ -591,6 +591,13 @@ void resetApi() {
     isListening = false;
     listenersBefore = 0;
     lastMessage = {};
+    box().gameFrames = 0;
+    box().menuFrames = 0;
+}
+
+void countFrames(uint32_t ofGame) {
+    box().gameFrames = box().gameFrames + ofGame;
+    box().menuFrames = box().menuFrames + 1;
 }
 
 void closeApi() {

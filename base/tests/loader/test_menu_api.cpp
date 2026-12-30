@@ -82,10 +82,12 @@ TEST(isClosedUntilThePlayerAllowsIt) {
 TEST(tellsWhichMenuItIs) {
     Core core;
     core.box->isInGame = 1;
+    core.box->gameFrames = 120;
+    core.box->menuFrames = 119;
     const std::string text = core.get("/v1/info");
     CHECK(has(text, "Content-Type: application/json\r\n"));
     CHECK(has(text, R"({"api":1,"menu":")"));
-    CHECK(has(text, R"("inGame":true})"));
+    CHECK(has(text, R"("inGame":true,"frames":{"game":120,"menu":119}})"));
     CHECK(core.get("/v1/other").starts_with("HTTP/1.1 404 "));
     CHECK(core.post("/v1/info", "").starts_with("HTTP/1.1 405 "));
     CHECK_EQUAL(core.calls, 0);
