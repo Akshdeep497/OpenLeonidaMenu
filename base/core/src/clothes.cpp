@@ -4,10 +4,12 @@
 #include "core/item_catalog.hpp"
 #include "core/item_picture.hpp"
 #include "core/item_text.hpp"
+#include "core/owned_items.hpp"
 #include "core/person_look.hpp"
 #include "core/spawn.hpp"
 #include "ol/game.hpp"
 #include "ol/game_text.hpp"
+#include "ol/inventory.hpp"
 #include "ol/outfit.hpp"
 #include "ol/person.hpp"
 
@@ -783,6 +785,49 @@ class ColourCount {
     int32_t used_ = 0;
 };
 
+/* --- The wardrobe of a character ------------------------------------------------------------------- */
+
+constexpr uint32_t wardrobe = textKeyOf("wardrobe");
+constexpr uint32_t armourInWardrobe = textKeyOf("slotid_wardrobe_armor_torso");
+constexpr uint32_t stopsBullets = 0x1868c65d; /* a tag: motocross protectors go into the same slot without it */
+
+/* Calls `visit` for the wardrobe of who the inventory is of, if there is one. */
+template <typename Visit> void visitWardrobe(const InventoryData &all, Visit visit) {
+    for (const uintptr_t holder : all.holders) {
+        if (holder != 0) {
+            const auto owned = memory::read<OwnedItem>(holder);
+            if (owned.info != 0 && itemOf(owned) == wardrobe) {
+                visit(owned);
+                return;
+            }
+        }
+    }
+}
+
+/* Calls `visit` for each body armour in it until it returns true. */
+template <typename Visit> void visitOwnArmour(const InventoryData &all, Visit visit) {
+    visitWardrobe(all, [&](const OwnedItem &holder) {
+        visitChildren(holder, [&](const OwnedItem &item) { return item.slot == armourInWardrobe && visit(item); });
+    });
+}
+
+bool isBodyArmour(uint32_t piece) {
+    bool isFound = false;
+    eachPattern(piece, [&](const PieceInfo &info) { isFound = isFound || isTagged(info, stopsBullets); });
+    return isFound;
+}
+
+MadeFor madeForOf(const InventoryData &all) {
+    switch (all.character) {
+    case textKeyOf("slotid_character_0"):
+        return MadeFor::Women;
+    case textKeyOf("slotid_character_1"):
+        return MadeFor::Men;
+    default:
+        return MadeFor::Anyone;
+    }
+}
+
 } // namespace
 
 const char *nameOf(const ClothesPiece &piece) {
@@ -961,6 +1006,54 @@ bool Clothes::strip() const {
         return false;
     }
     return tailor.start(wearer_, {}, {slots, count}, false);
+}
+
+ClothesPiece OwnArmour::piece() const {
+    ClothesPiece found;
+    const InventoryData *all = Inventory(owner_).data();
+    const MadeFor wearer = Clothes(owner_).madeFor();
+    if (!all) {
+        return found;
+    }
+    visitOwnArmour(*all, [&](const OwnedItem &item) {
+        const ClothesPiece piece = pieceOf(itemOf(item));
+        if (piece.madeFor == wearer && isBodyArmour(piece.id)) {
+            found = piece;
+        }
+        return static_cast<bool>(found);
+    });
+    return found;
+}
+
+bool OwnArmour::give(const ClothesPiece &piece) const {
+    const InventoryData *all = Inventory(owner_).data();
+    bool isGiven = false;
+    if (!all || piece.madeFor == MadeFor::Anyone || piece.madeFor != madeForOf(*all)) {
+        return false;
+    }
+    visitWardrobe(*all, [&](const OwnedItem &holder) {
+        InventoryChange change(owner_);
+        change.add(piece.id, holder, armourInWardrobe);
+        isGiven = change.commit();
+    });
+    return isGiven;
+}
+
+bool OwnArmour::markWorn(const ClothesPiece &piece) const {
+    constexpr uint32_t dressed = 0xc2bb4afa; /* the reason that the game gives when it puts clothes on */
+    const InventoryData *all = Inventory(owner_).data();
+    bool isTheirs = false;
+    if (!all || !piece) {
+        return false;
+    }
+    visitOwnArmour(*all, [&](const OwnedItem &item) {
+        isTheirs = itemOf(item) == piece.id;
+        if (isTheirs) {
+            setInUse(*all, item, true, dressed);
+        }
+        return isTheirs;
+    });
+    return isTheirs;
 }
 
 bool Clothes::isChanging() {

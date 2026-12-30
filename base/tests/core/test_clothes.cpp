@@ -2,11 +2,13 @@
 
 #include "check.hpp"
 #include "fake_entities.hpp"
+#include "fake_own_armour.hpp"
 #include "fake_wardrobe.hpp"
 
 /* What people wear, and how it is changed. */
 
 using namespace ol;
+using test::FakeOwnArmour;
 using test::FakeWardrobe;
 
 namespace {
@@ -26,6 +28,10 @@ enum PieceId : uint32_t {
     Nose = 70,
     Shirt = 80,
     Blazer = 81,
+    Protector = 90,
+    Plates = 91,
+    Corselet = 92,
+    Harness = 93,
 };
 
 /* Some shops, for a man in a cap, a T-shirt and chinos. */
@@ -525,4 +531,73 @@ TEST(keepsNoOutfitForSomebodyWhoIsGone) {
     test::put(addresses::entityObject, +[](const Handle * /*entity*/) { return uintptr_t{0}; });
     test::frame();
     CHECK_EQUAL(town.wardrobe.loads, 0);
+}
+
+/* Body armour that shops have, and a protector that stops no bullets. */
+class ArmourTown {
+  public:
+    ArmourTown() {
+        for (const PieceId piece : {Protector, Plates, Harness}) {
+            town.wardrobe.sell(piece, ClothesSlot::BodyArmour, FakeWardrobe::men);
+        }
+        town.wardrobe.sell(Corselet, ClothesSlot::BodyArmour, FakeWardrobe::women);
+        for (const PieceId piece : {Plates, Corselet, Harness}) {
+            town.wardrobe.setTagsOf(piece, {FakeOwnArmour::bodyArmourTag});
+        }
+    }
+
+    Town town;
+};
+
+TEST(findsTheBodyArmourOfACharacter) {
+    test::start();
+    const ArmourTown shops;
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    const OwnArmour armour(Player::current());
+    CHECK(!armour.piece());
+
+    owned.add(Cap, 1);
+    owned.add(Harness, 1);
+    owned.add(Protector);
+    owned.add(Corselet);
+    CHECK(!armour.piece());
+    owned.add(Plates);
+    owned.add(Harness);
+    CHECK_EQUAL(armour.piece().id, uint32_t{Plates});
+}
+
+TEST(givesBodyArmourThatFitsTheCharacter) {
+    test::start();
+    const ArmourTown shops;
+    const FakeOwnArmour owned(FakeOwnArmour::man);
+    const OwnArmour armour(Player::current());
+    CHECK(!armour.give(pieceOf(Corselet)));
+    CHECK(!armour.give({}));
+    CHECK(armour.give(pieceOf(Plates)));
+    CHECK(owned.pieces() == Ids({Plates}));
+    CHECK_EQUAL(armour.piece().id, uint32_t{Plates});
+}
+
+TEST(tellsTheGameWhichBodyArmourIsWorn) {
+    test::start();
+    const ArmourTown shops;
+    FakeOwnArmour owned(FakeOwnArmour::man);
+    owned.add(Plates);
+    const OwnArmour armour(Player::current());
+    CHECK(!armour.markWorn({}));
+    CHECK(!armour.markWorn(pieceOf(Harness)));
+    CHECK(owned.worn().empty());
+    CHECK(armour.markWorn(pieceOf(Plates)));
+    CHECK(owned.worn() == Ids({Plates}));
+}
+
+TEST(hasNoBodyArmourWithoutAnInventory) {
+    test::start();
+    const ArmourTown shops;
+    const FakeOwnArmour owned(FakeOwnArmour::man);
+    test::put(addresses::inventoryOf, +[](uint32_t) { return uintptr_t{0}; });
+    const OwnArmour armour(Player::current());
+    CHECK(!armour.piece());
+    CHECK(!armour.give(pieceOf(Plates)));
+    CHECK(!armour.markWorn(pieceOf(Plates)));
 }

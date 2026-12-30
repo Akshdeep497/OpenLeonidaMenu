@@ -280,4 +280,29 @@ class Clothes {
     Entity wearer_;
 };
 
+/* The body armour in the wardrobe of a character. In the inventory of the game a player can take off only this, and
+ * only while the game knows that it is worn. */
+class OwnArmour {
+  public:
+    explicit constexpr OwnArmour(const Entity &owner) : owner_(owner) {}
+
+    /* The one that the game puts on them, or an empty one when they have none that fits what they wear. */
+    [[nodiscard]] ClothesPiece piece() const;
+
+    /* Puts one into their wardrobe, without a message. It is there some frames later. Returns false when the game
+     * refuses, for everybody without a wardrobe, and for a piece that is not made for the character. */
+    bool give(const ClothesPiece &piece) const;
+
+    /* Tells the game that they wear a piece of theirs. Returns false when it is not theirs. */
+    bool markWorn(const ClothesPiece &piece) const;
+
+    static constexpr auto needs =
+        listOf<natives::inventoryChangeBegin, natives::inventoryChangeAdd, natives::inventoryChangeCommit,
+               natives::inventoryUseItem, addresses::inventoryOf, addresses::noRequest, addresses::outfitPieces,
+               addresses::outfitPieceFind, addresses::personLook, addresses::itemCatalog, addresses::entityObject>;
+
+  private:
+    Entity owner_;
+};
+
 } // namespace ol

@@ -56,6 +56,22 @@ what is in this slot: motocross boots to every bottom, and knee-high ones to all
 `pictureOf(piece)` is the picture that the game's shops show, for a page with [pictures](pages.md#pictures). Hair,
 piercings, grillz and some tattoos have one. For the others its `name` is 0.
 
+## Body armour
+
+Each of the two characters has a wardrobe in the inventory of the game. There the player can take off only armour from
+that wardrobe, and only while the game knows that it is worn. `OwnArmour` finds it:
+
+```cpp
+void wearOwnArmour() {
+    const ClothesPiece armour = OwnArmour(Player::current()).piece();
+    if (armour && Player::current().clothes().putOn(armour)) {
+        Scheduler::later({.seconds = 1.0F}, [armour] { OwnArmour(Player::current()).markWorn(armour); });
+    }
+}
+```
+
+`give(piece)` puts another one into the wardrobe, where it stays when the game is saved.
+
 ## Whole outfits
 
 An `Outfit` is everything at once, made for one model. The game has to load it first.
