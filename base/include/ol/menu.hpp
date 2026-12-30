@@ -444,7 +444,7 @@ struct Page {
      * nearly stands still meanwhile. */
     bool isWindow = false;
 
-    /* Writes a short text beside its name in the list of categories. */
+    /* Writes a short text beside its name, wherever a row leads to it. */
     void (*note)(TextWriter &out) = nullptr;
 };
 

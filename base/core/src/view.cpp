@@ -70,10 +70,19 @@ const char *crossActionOf(const Item &item) {
     }
 }
 
+/* Beside the name of a page. */
+void writeNote(const Item &item, ViewRow &row) {
+    if (row.value[0] == '\0' && item.kind() == ItemKind::Submenu && item.page().note) {
+        TextWriter note(row.value);
+        item.page().note(note);
+    }
+}
+
 void fillRow(ViewRow &row, const Item &item, bool selected) {
     TextWriter value(row.value);
     TextWriter(row.label).append(item.label());
     writeItemValue(item, value);
+    writeNote(item, row);
     row.selected = selected;
     row.section = item.kind() == ItemKind::Section;
     row.isPart = item.isPart();
@@ -150,10 +159,7 @@ void fillCategories(View &view, const Navigation &navigation) {
         row.disabled = row.disabled || (!row.section && !hasPage);
         row.control = Control::None;
         __builtin_memset(row.value, 0, sizeof row.value);
-        if (hasPage && item.page().note) {
-            TextWriter note(row.value);
-            item.page().note(note);
-        }
+        writeNote(item, row);
     }
 }
 
