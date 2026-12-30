@@ -26,6 +26,9 @@ void answerUse(const NavigationEvents &events);
 /* Every frame, after that. */
 void updateFeedback(float seconds);
 
+/* Whether the row that was used in this frame only asked whether the player is sure. */
+bool isQuestionAsked();
+
 RowAnswer answerOf(const Page &page, int32_t row);
 
 } // namespace ol

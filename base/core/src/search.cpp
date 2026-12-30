@@ -139,65 +139,6 @@ bool isNamedBy(const Item &item, const char *words) {
     return false;
 }
 
-/* Finds the rows that lead from one page to another. It does not open any page on the way. */
-class WayFinder {
-  public:
-    explicit WayFinder(const Page &wanted) : wanted_(wanted) {}
-
-    /* Adds their names to the path. Returns false when there is no way. */
-    bool follow(const Page &from, RowPath &path) {
-        if (!visit(from, 0)) {
-            return false;
-        }
-        for (int32_t i = 0; i < depth_; i++) {
-            char id[rowIdCapacity];
-            TextWriter out(id);
-            writeRowId(out, *pages_[i], *rows_[i]);
-            path = path.with(id);
-        }
-        return depth_ == 0 || path;
-    }
-
-  private:
-    // NOLINTNEXTLINE(misc-no-recursion): never deeper than mostSteps
-    bool visit(const Page &page, int32_t depth) {
-        if (&page == &wanted_) {
-            depth_ = depth;
-            return true;
-        }
-        if (depth == FoundPage::mostSteps || isOnWay(page, depth)) {
-            return false;
-        }
-        pages_[depth] = &page;
-        for (const Item &item : page.items) {
-            const bool leadsOn = item.kind() == ItemKind::Submenu && item.isAvailable() &&
-                                 (&item.page() == &wanted_ || !item.page().opened || item.page().hasFixedRows);
-            if (leadsOn) {
-                rows_[depth] = &item;
-                if (visit(item.page(), depth + 1)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /* Some pages lead back to others. */
-    [[nodiscard]] bool isOnWay(const Page &page, int32_t depth) const {
-        for (int32_t i = 0; i < depth; i++) {
-            if (pages_[i] == &page) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    const Page &wanted_;
-    const Page *pages_[FoundPage::mostSteps] = {};
-    const Item *rows_[FoundPage::mostSteps] = {};
-    int32_t depth_ = 0;
-};
-
 /* Goes through a page and the ones below it. Long lists come last, so that they leave room for the other rows. */
 class Finder {
   public:
@@ -361,18 +302,18 @@ PageRow openFound(const Item &item) {
 /* From one opened page to the next, and then to the row. */
 RowPath pathOfFound(const Item &item) {
     const PageRow row = openFound(item);
-    if (row.page == &results) {
+    if (row.page == &results || !isSteady(*row.page)) {
         return {};
     }
     const Page *from = &menuDefinition.firstPage;
     RowPath path;
     for (const Page *const page : origins[&item - found].opened.pages) {
-        if (page && !WayFinder(*page).follow(*from, path)) {
+        if (page && !appendWay(*from, *page, path)) {
             return {};
         }
         from = page ? page : from;
     }
-    if (!WayFinder(*row.page).follow(*from, path)) {
+    if (!appendWay(*from, *row.page, path)) {
         return {};
     }
     char id[rowIdCapacity];

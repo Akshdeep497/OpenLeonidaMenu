@@ -539,6 +539,49 @@ TEST(pressesARowOfQuickAccess) {
     CHECK_EQUAL(test::car, 12U);
 }
 
+TEST(theListsOfQuickAccessAreNotRowsOfThePlayer) {
+    using Call = ApiBox::Call;
+    const Shortcuts shortcuts("flag=1\nspeed=3\nquick_access=garage\nused_last=garage/fast/rocket|garage/fast/comet\n");
+    showActiveRows([](AddActiveRow add) {
+        const Page &inner = menuDefinition.firstPage.items[0].page();
+        if (test::flag) {
+            add(inner, inner.items[0]);
+        }
+    });
+    const Answer page = ask(request(Call::Page, "quick_access"));
+    CHECK(page.has(R"("kind":"section","label":"On now")"));
+    CHECK(page.has(R"("kind":"section","label":"Used last")"));
+    const Answer lists = ask(request(Call::Shortcuts));
+    CHECK(lists.has(R"("quick_access":[{"path":"","row":"garage","kind":"page","label":"Garage"}])"));
+    CHECK(!lists.has("comet"));
+    CHECK_EQUAL(ask(inList(Call::Remove, "quick_access", "garage/fast", "comet")).status, 404U);
+    CHECK_EQUAL(ask(inList(Call::Add, "used_last", "inner", "speed")).status, 400U);
+
+    /* A program that uses a row is not the player. */
+    CHECK_EQUAL(ask(request(Call::Press, "quick_access", "flag")).status, 200U);
+    CHECK(!test::flag);
+    CHECK_EQUAL(set("inner", "speed", 7).status, 200U);
+    CHECK_EQUAL(std::string(usedPaths().text()), "garage/fast/rocket|garage/fast/comet");
+    CHECK(!ask(request(Call::Page, "quick_access")).has("On now"));
+}
+
+TEST(aProgramThatReadsQuickAccessLeavesTheCursorOnItsRow) {
+    const Shortcuts shortcuts("used_last=garage/fast/rocket|garage/fast/comet\n");
+    test::openMenu();
+    CHECK(test::choose("Quick access"));
+    CHECK(test::choose("Comet"));
+    ask(request(ApiBox::Call::Page, "quick_access"));
+    test::frame();
+    CHECK(test::shows(">2/2<"));
+    test::press(test::openCombo);
+    ask(request(ApiBox::Call::Page, "quick_access"));
+    ask(request(ApiBox::Call::Page, "quick_access"));
+    test::car = 0;
+    test::openMenu();
+    test::press(buttons::cross);
+    CHECK_EQUAL(test::car, 12U);
+}
+
 TEST(tellsWhichListChanged) {
     const Shortcuts shortcuts;
     box().listeners = 1;

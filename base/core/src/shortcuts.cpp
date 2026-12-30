@@ -3,6 +3,7 @@
 #include "core/notice.hpp"
 #include "core/pins.hpp"
 #include "core/search.hpp"
+#include "core/used_last.hpp"
 #include "core/wheel.hpp"
 #include "core/wheel_rows.hpp"
 
@@ -31,6 +32,7 @@ void discardGoneRowsOf(RowPaths &paths) {
 
 void discardGoneRows() {
     discardGoneRowsOf(quickAccessPaths());
+    discardGoneRowsOf(usedPaths());
     discardGoneRowsOf(pinnedPaths());
     for (int32_t page = 0; page < wheelPageCount; page++) {
         discardGoneRowsOf(wheelRows.on(page));
@@ -113,7 +115,12 @@ RowUse useRowAt(const RowPath &path) {
         const FoundPage page = openPage(path.text);
         return {.result = page.page ? UsedRow::Opens : UsedRow::Gone, .page = page};
     }
-    return {.result = resultOf(useItem(*found.item)), .item = found.item};
+    const RowPath used = usedPathOf(path, {.page = found.on.page, .item = found.item});
+    const UsedRow result = resultOf(useItem(*found.item));
+    if (result != UsedRow::Nothing) {
+        noteUse(used);
+    }
+    return {.result = result, .item = found.item};
 }
 
 /* --- Adding a row ---------------------------------------------------------------------------- */
@@ -295,6 +302,8 @@ void resetShortcuts() {
     added = {};
     requestedPage = nullptr;
     isBackRequested = false;
+    resetQuickAccess();
+    resetUses();
 }
 
 } // namespace ol

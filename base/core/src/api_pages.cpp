@@ -98,21 +98,6 @@ FoundPage openApiPage(const Navigation &navigation, const char *path) {
     return openPage(path);
 }
 
-uint32_t hashOfValue(const Item &item) {
-    switch (item.kind()) {
-    case ItemKind::Toggle:
-        return item.toggle() ? 1 : 0;
-    case ItemKind::Number:
-        return static_cast<uint32_t>(*item.number().value);
-    case ItemKind::Decimal:
-        return __builtin_bit_cast(uint32_t, *item.decimal().value);
-    case ItemKind::Choice:
-        return static_cast<uint32_t>(*item.choice().index);
-    default:
-        return 0;
-    }
-}
-
 bool writePathOf(TextWriter &out, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     if (level.hasPath) {

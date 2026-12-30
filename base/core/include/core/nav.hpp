@@ -28,6 +28,12 @@ struct NavigationEvents {
     /* The row that this is about, for all but `moved`, `opened` and `closed`. */
     const Page *page = nullptr;
     int32_t row = 0;
+    RowPath path; /* to find it again, or empty: see usedPathOf */
+
+    /* For `changed`: see hashOfValue. */
+    bool isSwitch = false;
+    uint32_t valueBefore = 0;
+    uint32_t valueAfter = 0;
 };
 
 /* What came of using a row. */
@@ -187,8 +193,8 @@ class Navigation {
      * pages: see ShownRows. */
     [[nodiscard]] RowPath selectedPath() const;
 
-    /* Where a search starts: from the page of a category it goes through the whole menu. */
-    [[nodiscard]] const Page &searchedPage() const { return isOnFirstPage() ? *levels_[0].page : *top().page; }
+    /* Where a search starts: from the page of a category, and from quick access, it goes through the whole menu. */
+    [[nodiscard]] const Page &searchedPage() const;
 
     /* The page that is shown. */
     [[nodiscard]] const Level &top() const { return levels_[depth_ - 1]; }
@@ -246,6 +252,9 @@ class ShownRows {
     const Navigation &navigation_;
     uint32_t before_;
 };
+
+/* Changes with the value of a row. Always 0 for one without. */
+uint32_t hashOfValue(const Item &item);
 
 /* Changes when a page has other rows, whatever their values are. */
 uint32_t hashOfRows(const Page &page);

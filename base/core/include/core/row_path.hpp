@@ -96,6 +96,10 @@ struct OpenedRow {
 /* The same for a row. */
 OpenedRow openRow(const RowPath &path);
 
+/* Adds the names of the rows that lead from one page to another to a path. Returns false when there is no way. It opens
+ * no page, so it only goes through those that have their rows without that. */
+bool appendWay(const Page &from, const Page &to, RowPath &path);
+
 /* Whether the menu no longer has the row. False when a page on the way only gets its rows when it opens, as those may
  * be missing for now. Opens nothing, so it works before the game is ready. */
 bool isGone(const RowPath &path);

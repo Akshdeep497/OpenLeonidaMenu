@@ -25,6 +25,7 @@
 #include "core/tasks.hpp"
 #include "core/teleport.hpp"
 #include "core/themes.hpp"
+#include "core/used_last.hpp"
 #include "core/view.hpp"
 #include "core/watcher.hpp"
 #include "core/wheel.hpp"
@@ -140,6 +141,7 @@ Input input;      /* what the quick wheel leaves for the features and the menu *
 Navigation navigation;
 
 const Item *typedItem; /* the number that the keyboard is open for */
+RowPath typedPath;     /* its row */
 
 /* After typing, until the player let go of the buttons that they used on the keyboard. */
 bool waitsForRelease;
@@ -309,14 +311,18 @@ bool updateHotkeys(bool canShow) {
     return true;
 }
 
-void typeNumber(const Item &item) {
+void typeNumber(const Item &item, const RowPath &path) {
     char number[32];
     TextWriter start(number);
     writeTyped(item, start);
     typedItem = &item;
+    typedPath = path;
     typeText(item.label(), start.text(), [](const char *text) {
+        const uint32_t before = hashOfValue(*typedItem);
         if (!setTyped(*typedItem, text)) {
             showNotice("That is not a number that fits here");
+        } else if (hashOfValue(*typedItem) != before) {
+            noteUse(typedPath);
         }
     });
 }
@@ -339,6 +345,7 @@ bool updateNavigation(bool canShow) {
         all.pressed |= others;
         const NavigationEvents events = navigation.update(all, frameTime);
         answerUse(events);
+        noteUses(navigation, events);
         if (events.moved) {
             endReadNotice();
         }
@@ -354,7 +361,7 @@ bool updateNavigation(bool canShow) {
                      [](const char *text) { navigation.show(search(navigation.searchedPage(), text)); });
         }
         if (events.typed) {
-            typeNumber(*events.typed);
+            typeNumber(*events.typed, events.path);
         }
         if (events.added) {
             showAddTo(navigation);
@@ -364,6 +371,7 @@ bool updateNavigation(bool canShow) {
     }
     const bool closed = navigation.isOpen();
     navigation.close();
+    endUse();
     return closed;
 }
 
@@ -399,6 +407,7 @@ void leaveWhenAsked(bool canShow) {
     }
     navigation.close();
     resetMovement();
+    endUse();
     menuOpen.store(false);
     updateWatcher(); /* tells the features that the menu closed */
     saveSettings();
@@ -434,6 +443,7 @@ void runFrame() {
     pad.readsSinceTick.store(0);
 
     const bool closedByPlayer = updateNavigation(canShow);
+    followQuickAccess(navigation);
     updateFeedback(frameTime);
     if (!isLeaving()) {
         updateExternalPad();

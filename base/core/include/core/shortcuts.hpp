@@ -52,9 +52,19 @@ RowUse useRowAt(const RowPath &path);
 
 /* --- Quick access ---------------------------------------------------------------------------- */
 
-RowPaths &quickAccessPaths();
+RowPaths &quickAccessPaths(); /* the player's own rows, which come before the two lists */
+RowPaths &usedPaths();        /* the ones that the player used last, the latest first */
 PageRow openQuickAccessRow(const Item &item);
 RowPath quickAccessPathOf(const Item &item);
+
+/* Every frame, after the navigation. While the player is on the page, or on one that was opened from it, the two lists
+ * stay as they are. */
+void followQuickAccess(const Navigation &navigation);
+
+/* Where the row went that the cursor was on, for when the page was opened again. */
+int32_t quickAccessCursor();
+
+void resetQuickAccess();
 
 /* --- Hotkeys --------------------------------------------------------------------------------- */
 

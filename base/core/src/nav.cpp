@@ -3,7 +3,9 @@
 #include "core/origin.hpp"
 #include "core/pins.hpp"
 #include "core/row_id.hpp"
+#include "core/shortcuts.hpp"
 #include "core/store.hpp"
+#include "core/used_last.hpp"
 
 namespace ol {
 
@@ -350,6 +352,9 @@ void Navigation::refreshPage() {
     if (level.page->opened) {
         level.page->opened(*level.page);
     }
+    if (level.page == &quickAccessPage) {
+        level.cursor = quickAccessCursor();
+    }
     pinRows(levels_[0]); /* the first page may be on the screen too */
     pinRows(level);
 }
@@ -490,6 +495,11 @@ void Navigation::comeBack() {
     finishFrame();
 }
 
+const Page &Navigation::searchedPage() const {
+    const bool isWholeMenu = isOnFirstPage() || top().page == &quickAccessPage;
+    return isWholeMenu ? *levels_[0].page : *top().page;
+}
+
 RowPath Navigation::selectedPath() const {
     const Level &level = top();
     const bool isKnown = level.isSteady || hasRowsOfOthers(*level.page);
@@ -561,14 +571,19 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events, float 
     }
     events.page = level.page;
     events.row = level.cursor;
+    const RowPath path = selectedPath(); /* before the row's own page is opened, as this may open others */
     /* A page may work out which of its rows it is from the address, so it gets its own and not the one found. */
-    const Item &item = *openOriginOf(*level.page, level.page->items[level.cursor]).item;
+    const PageRow origin = openOriginOf(*level.page, level.page->items[level.cursor]);
+    const Item &item = *origin.item;
     if (!item.isUsable()) {
         if (input.isPressed(buttons::cross | buttons::padLeft | buttons::padRight)) {
             events.refused = &item;
         }
         return;
     }
+    events.path = usedPathOf(path, origin);
+    events.isSwitch = item.kind() == ItemKind::Toggle;
+    events.valueBefore = hashOfValue(item);
     if (steps != 0) {
         change(input, item, steps, events);
     }
@@ -580,6 +595,9 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events, float 
     }
     if (input.isPressed(buttons::cross)) {
         activate(item, events);
+    }
+    if (events.changed) {
+        events.valueAfter = hashOfValue(item);
     }
 }
 
@@ -642,6 +660,21 @@ uint32_t hashOfRows(const Page &page) {
         hash = hashMore(hashMore(hash, item.label()), static_cast<uint32_t>(item.kind()));
     }
     return hash;
+}
+
+uint32_t hashOfValue(const Item &item) {
+    switch (item.kind()) {
+    case ItemKind::Toggle:
+        return item.toggle() ? 1 : 0;
+    case ItemKind::Number:
+        return static_cast<uint32_t>(*item.number().value);
+    case ItemKind::Decimal:
+        return __builtin_bit_cast(uint32_t, *item.decimal().value);
+    case ItemKind::Choice:
+        return static_cast<uint32_t>(*item.choice().index);
+    default:
+        return 0;
+    }
 }
 
 void writeItemValue(const Item &item, TextWriter &out) {

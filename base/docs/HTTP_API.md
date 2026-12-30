@@ -197,6 +197,10 @@ program sends the press again when the user agrees.
 }
 ```
 
+`quick_access` only has the rows that the player added. What is on now and what was used last are on the page itself,
+`GET /v1/page?path=quick_access`, under headings of their own. They cannot be added to or removed from, and what a program
+sets or presses does not count as used.
+
 `path` and `row` work in every other request too. `gone` is `true` for a row that the menu no longer has.
 
 ```json
