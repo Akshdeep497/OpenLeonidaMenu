@@ -149,6 +149,7 @@ enum class ClothesColour : uint32_t {
     Unknown = 0,
     Black = textKeyOf("black"),
     Grey = textKeyOf("grey"),
+    HeatherGrey = textKeyOf("heather_grey"),
     White = textKeyOf("white"),
     Silver = textKeyOf("silver"),
     Cream = textKeyOf("cream"),
@@ -199,6 +200,10 @@ const char *colourOf(const ClothesPiece &piece);
 
 /* What most of it looks like, the same in every language. Unknown for about one garment in ten. */
 ClothesColour mainColourOf(const ClothesPiece &piece);
+
+/* The same, but a garment without one gets the main colour of most garments that share its colourOf text. Still Unknown
+ * for most that no shop has. This goes through all items of the game, so do not do it in every frame. */
+ClothesColour likelyColourOf(const ClothesPiece &piece);
 
 /* Whether nobody can see a part of the head behind a piece, in the way that it is worn. */
 bool hides(const ClothesPiece &piece, HeadPart part);

@@ -213,6 +213,25 @@ TEST(knowsTheMainColour) {
     CHECK(mainColourOf({}) == ClothesColour::Unknown);
 }
 
+TEST(takesAMissingColourFromGarmentsWithTheSameText) {
+    constexpr uint32_t first = 400;
+    constexpr uint32_t count = 4;
+    test::start();
+    Town town;
+    for (uint32_t id = first; id < first + count; id++) {
+        town.wardrobe.sell(id, ClothesSlot::TShirts, FakeWardrobe::men);
+        town.wardrobe.name(id, "Shirt", "Ivory");
+    }
+    town.wardrobe.setColourOf(first + 1, ClothesColour::Pink);
+    CHECK(likelyColourOf(pieceOf(first)) == ClothesColour::Pink);
+    town.wardrobe.setColourOf(first + 2, ClothesColour::White);
+    town.wardrobe.setColourOf(first + 3, ClothesColour::White);
+    CHECK(mainColourOf(pieceOf(first)) == ClothesColour::Unknown);
+    CHECK(likelyColourOf(pieceOf(first)) == ClothesColour::White);
+    CHECK(likelyColourOf(pieceOf(first + 1)) == ClothesColour::Pink); /* its own */
+    CHECK(likelyColourOf({}) == ClothesColour::Unknown);
+}
+
 TEST(knowsWhatHidesTheHead) {
     constexpr uint32_t pulledUp = 6;
     constexpr auto face = static_cast<uint32_t>(HeadPart::Face);

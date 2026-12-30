@@ -743,6 +743,46 @@ class Tailor {
 
 Tailor tailor;
 
+/* The text of a colour, which many garments share. */
+uint32_t colourKeyOf(const CatalogItem &item, const ClothesPiece &piece) {
+    return itemTextKey(piece.id, item.group == ItemGroup::Garment ? ItemText::Name : ItemText::Finish);
+}
+
+/* Which colour most garments have, out of those that are counted. */
+class ColourCount {
+  public:
+    void add(ClothesColour colour) {
+        int32_t i = 0;
+        while (i < used_ && counts_[i].colour != colour) {
+            i++;
+        }
+        if (i == most) {
+            return;
+        }
+        used_ = i == used_ ? used_ + 1 : used_;
+        counts_[i].colour = colour;
+        counts_[i].garments++;
+    }
+
+    [[nodiscard]] ClothesColour winner() const {
+        Count best;
+        for (const Count &count : counts_) {
+            best = count.garments > best.garments ? count : best;
+        }
+        return best.colour;
+    }
+
+  private:
+    struct Count {
+        ClothesColour colour = ClothesColour::Unknown;
+        int32_t garments = 0;
+    };
+
+    static constexpr int32_t most = 24; /* more than there are colours */
+    Count counts_[most];
+    int32_t used_ = 0;
+};
+
 } // namespace
 
 const char *nameOf(const ClothesPiece &piece) {
@@ -762,8 +802,7 @@ bool goesWith(const ClothesPiece &shoes, ClothesSlot bottom) {
 }
 
 const char *colourOf(const ClothesPiece &piece) {
-    const bool isGarment = ItemCatalog().find(piece.id).group == ItemGroup::Garment;
-    return gameText(itemTextKey(piece.id, isGarment ? ItemText::Name : ItemText::Finish));
+    return gameText(colourKeyOf(ItemCatalog().find(piece.id), piece));
 }
 
 ClothesColour mainColourOf(const ClothesPiece &piece) {
@@ -774,6 +813,27 @@ ClothesColour mainColourOf(const ClothesPiece &piece) {
         }
     });
     return colour;
+}
+
+ClothesColour likelyColourOf(const ClothesPiece &piece) {
+    const ItemCatalog catalog;
+    const ClothesColour own = mainColourOf(piece);
+    const uint32_t text = own == ClothesColour::Unknown ? colourKeyOf(catalog.find(piece.id), piece) : 0;
+    if (text == 0) {
+        return own;
+    }
+    ColourCount colours;
+    for (uint32_t i = 0; i < catalog.size(); i++) {
+        const CatalogItem item = catalog.at(i);
+        const ClothesPiece other = {.id = item.id};
+        if (item.group != ItemGroup::Garment || colourKeyOf(item, other) != text) {
+            continue;
+        }
+        if (const ClothesColour colour = mainColourOf(other); colour != ClothesColour::Unknown) {
+            colours.add(colour);
+        }
+    }
+    return colours.winner();
 }
 
 bool hides(const ClothesPiece &piece, HeadPart part) {

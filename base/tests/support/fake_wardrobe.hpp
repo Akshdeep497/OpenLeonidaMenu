@@ -12,6 +12,7 @@
 #include <deque>
 #include <iterator>
 #include <map>
+#include <string>
 #include <vector>
 
 namespace ol::test {
@@ -88,11 +89,15 @@ class FakeWardrobe {
         add(id, slot);
     }
 
-    /* A garment has its colour as the name of the item. */
+    /* A garment has its colour as the name of the item. Garments of the same colour share that text. */
     void name(uint32_t id, const std::string &garmentName, const std::string &colour) {
+        const auto [colourText, isNew] = colourTexts_.try_emplace(colour, 0);
+        if (isNew) {
+            colourText->second = texts_.add(colour);
+        }
         const auto place = std::ranges::find_if(described_, [id](const Described &item) { return item.id >= id; });
         described_.insert(place, {.id = id,
-                                  .keys = {texts_.add(colour), texts_.add(garmentName)},
+                                  .keys = {colourText->second, texts_.add(garmentName)},
                                   .fields = {{.kind = colourField}, {.kind = garmentField}}});
         connect();
     }
@@ -581,6 +586,7 @@ class FakeWardrobe {
     std::deque<Item> items_; /* sorted by id */
     std::vector<Entry> entries_;
     FakeTexts texts_;
+    std::map<std::string, uint32_t> colourTexts_;
     std::deque<Described> described_; /* sorted by id */
     std::vector<DescribedEntry> describedEntries_;
     std::vector<Piece> pieces_;

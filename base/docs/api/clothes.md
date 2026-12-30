@@ -46,7 +46,8 @@ a jacket with nothing under it is worn closed. Some have no such way: `isCovered
 somebody bare. A way that you pick yourself is always kept.
 
 `mainColourOf(piece)` is the colour that the game sorts a garment by, the same in every language. About one garment in ten
-has none. `hides(piece, HeadPart::Face)` tells whether a mask or a scarf hides the face, and the same for the hair and
+has none. `likelyColourOf(piece)` then takes the colour of the garments with the same `colourOf` text, but it goes through all
+items. `hides(piece, HeadPart::Face)` tells whether a mask or a scarf hides the face, and the same for the hair and
 the eyes.
 
 The game takes the trousers off somebody who puts on some boots. `goesWith(shoes, slot)` is false when shoes do that to
