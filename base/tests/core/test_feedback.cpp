@@ -13,6 +13,7 @@ namespace {
 
 bool isOn;
 bool isBlocked;
+const char *problem; /* or nullptr */
 int32_t number;
 int32_t deleted;
 SecondPress really;
@@ -32,6 +33,7 @@ constexpr Item items[] = {
     Number("Number", number, range),
     Action("Spawn", [] { showWorking(); }),
     Toggle("Switch", isOn).disabledWhile(isBlocked, "Turn the other one off first"),
+    Action("Leave", [] { deleted++; }).disabledFor([] { return problem; }),
 };
 constexpr Page page = {.title = "Page", .items = items};
 
@@ -42,6 +44,7 @@ class Answers {
         test::startWithoutHud();
         isOn = false;
         isBlocked = false;
+        problem = nullptr;
         number = 0;
         deleted = 0;
         really = {};
@@ -217,6 +220,20 @@ TEST(aDisabledRowSaysWhy) {
     CHECK_EQUAL(notice(), "Turn the other one off first");
     menu.wait(1);
     CHECK(menu.answer().shift != 0.0F);
+}
+
+TEST(aRowIsDisabledForAsLongAsThereIsAReason) {
+    Answers menu(7);
+    menu.step(buttons::cross);
+    CHECK_EQUAL(deleted, 1);
+    problem = "Nobody is here";
+    menu.step(buttons::cross);
+    CHECK_EQUAL(deleted, 1);
+    CHECK(menu.row().disabled);
+    CHECK_EQUAL(notice(), "Nobody is here");
+    problem = "The door is closed";
+    menu.step(buttons::cross);
+    CHECK_EQUAL(notice(), "The door is closed");
 }
 
 TEST(messagesComeAtOnceWithAndWithoutTheMenu) {

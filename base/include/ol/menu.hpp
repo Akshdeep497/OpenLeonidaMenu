@@ -106,6 +106,7 @@ class Item {
     using IsShown = bool (*)();
     using IsThere = bool (*)(const Item &item);
     using IsChecked = bool (*)(const Item &item);
+    using WhyNot = const char *(*)();
 
     struct NumberValue {
         int32_t *value;
@@ -270,6 +271,16 @@ class Item {
         return item;
     }
 
+    /* The same with a function that returns the reason, or nullptr while the item can be used. For one that depends on
+     * the game, or that has several reasons. It is asked in every frame, so it only returns what is known already. */
+    template <typename Function>
+        requires requires(Function function) { static_cast<WhyNot>(function); }
+    [[nodiscard]] constexpr Item disabledFor(Function function) const {
+        Item item = *this;
+        item.whyNot_ = function;
+        return item;
+    }
+
     /* For a row that belongs to a switch above it: it is only shown while that is on, a step further to the right. A
      * search, a hotkey, a pin and other programs still reach it. */
     [[nodiscard]] constexpr Item partOf(const bool &isOn) const {
@@ -350,8 +361,10 @@ class Item {
     /* False for one that the running game version has no offsets for. */
     [[nodiscard]] bool isAvailable() const { return areKnown(needs_); }
 
-    /* Whether the switch that disabledWhile() got is on. */
-    [[nodiscard]] constexpr bool isDisabled() const { return disabledWhile_ && *disabledWhile_; }
+    /* Whether the switch that disabledWhile() got is on, or disabledFor() has a reason. */
+    [[nodiscard]] constexpr bool isDisabled() const {
+        return (disabledWhile_ && *disabledWhile_) || (whyNot_ && whyNot_());
+    }
 
     /* Whether partOf() made it a part of another row, and whether it is hidden now, for that, by shownWhile() or by
      * thereWhile(). */
@@ -363,8 +376,8 @@ class Item {
     /* What the function that thereWhile() got says. */
     [[nodiscard]] constexpr bool isThere() const { return !isThere_ || isThere_(*this); }
 
-    /* What disabledWhile() got, or nullptr. */
-    [[nodiscard]] constexpr const char *disabledReason() const { return disabledReason_; }
+    /* What disabledWhile() got, or what the function of disabledFor() says now, or nullptr. */
+    [[nodiscard]] constexpr const char *disabledReason() const { return whyNot_ ? whyNot_() : disabledReason_; }
 
     /* Whether the player can use it in the menu now. */
     [[nodiscard]] bool isUsable() const { return isAvailable() && !isDisabled(); }
@@ -410,6 +423,7 @@ class Item {
     const OffsetId *needs_ = nullptr;
     const bool *disabledWhile_ = nullptr;
     const char *disabledReason_ = nullptr;
+    WhyNot whyNot_ = nullptr;
     const bool *partOf_ = nullptr;
     IsShown isShown_ = nullptr;
     IsThere isThere_ = nullptr;

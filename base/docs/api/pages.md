@@ -54,6 +54,7 @@ Add to an item what it needs, in any order:
 | `.with(&data)` | for the item's own functions, which get it back with `item.context<Data>()` |
 | `.needs(needs<...>)` | greys the item out in game versions without these: see [natives.md](natives.md) |
 | `.disabledWhile(isRandom, "The models are random")` | disables the item while this `bool` is on, for one that would do nothing then; who presses it is told the reason |
+| `.disabledFor(whyNot)` | the same with a function that returns the reason, or `nullptr` while the item can be used. It is asked in every frame, so it should only return what is known already |
 | `.partOf(isOn)` | for a row that belongs to a switch above it: only shown while this `bool` is on, a step to the right. A function that returns a `bool` works too |
 | `.shownWhile(isWoman)` | the same for a row that belongs to no other one, so it does not stand to the right. Only with a function |
 | `.copyOf(write)` | for a row that does the same as another one in its own place: a search and "Add to" use that one. `write` writes the way there, such as `all_slots/slot_3` |

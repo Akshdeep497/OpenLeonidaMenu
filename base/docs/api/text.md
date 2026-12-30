@@ -31,6 +31,7 @@ The game mostly knows things by a hash of their name.
 ```cpp
 constexpr uint64_t coneModel = hashOf("prop_roadcone01a"); /* models and textures */
 constexpr uint32_t sunny = textKeyOf("sunny");             /* texts, weapons and most other things */
+constexpr uint32_t shopData = scriptNameOf("ShopData"); /* classes of the scripts and their fields: with capitals */
 ```
 
 ## The log
