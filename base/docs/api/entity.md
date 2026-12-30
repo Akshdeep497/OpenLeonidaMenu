@@ -35,6 +35,7 @@ whether it is still there. One that is gone ignores what you do to it, and answe
 | `health()`, `setInvincible(on)` | |
 | `setFrozen(on)`, `setVisible(on)` | |
 | `isStreetLife()`, `isFromMission()` | who made it |
+| `keep()` | keeps the game from removing it when the player is far away |
 | `remove()` | takes it out of the world |
 
 ## A switch that stays on

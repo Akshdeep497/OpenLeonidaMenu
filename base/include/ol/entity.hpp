@@ -75,6 +75,10 @@ class Entity {
     /* Radians per second around its own right side and nose, and around the world's up. */
     void setSpin(float pitch, float roll, float yaw) const;
 
+    /* Keeps the game from removing it when the player is far away. A script of the game that has it loses it, so look
+     * at isFromMission() first when the menu did not make it. */
+    void keep() const;
+
     /* In the game's points. 0 for who is dead. */
     [[nodiscard]] int32_t health() const;
 
@@ -103,6 +107,7 @@ class Entity {
     static constexpr auto velocityNeeds = listOf<natives::entityVelocity, natives::entitySetVelocity>;
     static constexpr auto invincibleNeeds =
         listOf<natives::entityInvincible, natives::pedKeepSeat, natives::pedDamageScale>;
+    static constexpr auto keepNeeds = listOf<natives::entityKeep>;
     static constexpr auto removeNeeds =
         listOf<addresses::entityDelete, addresses::vehicleDelete, addresses::entityObject>;
 

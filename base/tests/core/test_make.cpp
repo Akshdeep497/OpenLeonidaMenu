@@ -2,6 +2,7 @@
 #include "core/outfit_abi.hpp"
 #include "core/spawn_abi.hpp"
 #include "fake_entities.hpp"
+#include "fake_script.hpp"
 #include "recorded.hpp"
 
 #include "ol/ol.hpp"
@@ -242,6 +243,7 @@ void vehicleReady(const Vehicle &vehicle, VehicleResult result) {
 /* One of the same model is already there. */
 void startWithVehicle() {
     start();
+    fake::MainScript::use();
     Keep::use();
     OnGround::use();
     Entities::use(EntityKind::Vehicle);

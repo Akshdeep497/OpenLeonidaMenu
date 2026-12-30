@@ -55,6 +55,9 @@ void explodeCar() {
 }
 ```
 
+What a native makes or keeps goes when the script ends that was running then. For something that should stay, take the
+main script, which runs all the time: `const ScriptScope script(ScriptScope::Which::Main);`. `Entity::keep()` does.
+
 ## Finding one
 
 The game has no table from native to handler, and no names. What identifies a native is its **uid**: the

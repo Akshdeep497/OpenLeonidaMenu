@@ -6,6 +6,7 @@
 #include "ol/nearby.hpp"
 #include "ol/player.hpp"
 #include "ol/ray.hpp"
+#include "ol/script.hpp"
 #include "ol/vehicle.hpp"
 
 namespace ol {
@@ -128,6 +129,13 @@ void Entity::setSpin(float pitch, float roll, float yaw) const {
     Vec3 spin = (right() * pitch) + (forward() * roll);
     spin.z += yaw;
     natives::entitySpin.call(handle_, spin);
+}
+
+void Entity::keep() const {
+    /* It goes with the script that has it, and the one that is running may end soon. */
+    if (const ScriptScope script(ScriptScope::Which::Main); script) {
+        natives::entityKeep.call(handle_, true, true);
+    }
 }
 
 int32_t Entity::health() const {

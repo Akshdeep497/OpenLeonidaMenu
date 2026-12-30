@@ -86,7 +86,7 @@ class VehicleSpawner {
     void create();
 
     void settle(const Vehicle &vehicle) const {
-        natives::entityKeep.call(vehicle, true, 0);
+        vehicle.keep();
         if (!request_.inTheAir) {
             vehicle.putOnGround();
         }

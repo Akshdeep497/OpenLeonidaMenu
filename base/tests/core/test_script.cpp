@@ -175,3 +175,19 @@ TEST(leavesARunningScriptAlone) {
     }
     CHECK(isClean());
 }
+
+TEST(takesTheMainScriptWhileAnotherRuns) {
+    alignas(8) static uintptr_t running[2];
+    start();
+    running[1] = reinterpret_cast<uintptr_t>(newer);
+    variables[right] = reinterpret_cast<uintptr_t>(running);
+    CHECK_EQUAL(runningScript(), 258U);
+    {
+        const ScriptScope script(ScriptScope::Which::Main);
+        CHECK(static_cast<bool>(script));
+        CHECK_EQUAL(runningScript(), 52U);
+    }
+    CHECK_EQUAL(runningScript(), 258U);
+    variables[right] = 0;
+    CHECK(isClean());
+}
