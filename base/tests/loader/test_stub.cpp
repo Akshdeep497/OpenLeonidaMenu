@@ -23,14 +23,6 @@ std::string hex(const MachineCode &code) {
 
 } // namespace
 
-TEST(theFrameTrampoline) {
-    CHECK_EQUAL(hex(frameTrampoline(first, second)), "4883ec0848b8"
-                                                     "8877665544332211"
-                                                     "ffd048b8"
-                                                     "00ffeeddccbbaa99"
-                                                     "ffd04883c408c3");
-}
-
 TEST(thePadTrampoline) {
     CHECK_EQUAL(hex(padTrampoline(first, third, second)),
                 "53415441554189fc4889f348b8"

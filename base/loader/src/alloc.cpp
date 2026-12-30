@@ -5,7 +5,6 @@
 
 #include <unistd.h>
 
-#include "ol_loader/frame_source.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/stub.hpp"
 #include "ol_loader/verify.hpp"
@@ -44,16 +43,16 @@ bool waitForGame(const Process &process, const SharedMemory &memory, uint64_t pl
     return false;
 }
 
-/* Lets the game's thread run the stub, which goes on to the usual routine. */
-bool runStub(const Process &process, const FrameSource &frames, uint64_t stub, const SharedMemory &memory,
+/* Lets the game's thread run the stub instead of a script, which the stub then goes on to. */
+bool runStub(const Process &process, uint64_t scriptSlot, uint64_t routine, uint64_t stub, const SharedMemory &memory,
              uint64_t place) {
-    if (!process.patch(frames.address, frames.leadingTo(stub))) {
-        log("alloc: could not lead the game's frames to the stub");
+    if (!process.patch(scriptSlot, bytesOf(stub))) {
+        log("alloc: could not lead the game's scripts to the stub");
         return false;
     }
     const bool isMapped = waitForGame(process, memory, place);
-    if (!process.patch(frames.address, frames.leadingTo(frames.routine))) {
-        log("alloc: could not restore ", Hex{frames.address});
+    if (!process.patch(scriptSlot, bytesOf(routine))) {
+        log("alloc: could not restore ", Hex{scriptSlot});
     }
     if (!isMapped) {
         log("alloc: the game did not open the shared memory");
@@ -75,18 +74,15 @@ std::optional<uint64_t> choosePlace(const Game &game, size_t size) {
 
 bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
     const Process &process = game.process;
-    const std::vector<FrameSource> sources = findFrameSources(game);
-    if (sources.empty()) {
+    const uint64_t scriptSlot = game.address(addresses::scriptSlot);
+    const uint64_t routine = process.readPointer(scriptSlot);
+    if (!isExpectedIn(game, routine, addresses::scriptRoutine)) {
+        log("alloc: the script slot ", Hex{scriptSlot}, " holds ", Hex{routine});
         return false;
     }
-    const FrameSource &frames = sources.front();
     const uint64_t cave = findCave(game);
     if (cave == 0) {
         log("alloc: no unused room after the game's code at ", Hex{game.address(addresses::codeEnd)});
-        return false;
-    }
-    if (frames.kind == FrameSource::Kind::Call && !isReachable(frames.address, cave)) {
-        log("alloc: cave ", Hex{cave}, " is out of reach of ", Hex{frames.address});
         return false;
     }
 
@@ -101,8 +97,7 @@ bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
     }
 
     const size_t size = memory.bytes().size();
-    const MachineCode stub =
-        sharedMemoryStub(calls, SharedMemory::name, place, static_cast<uint32_t>(size), frames.routine);
+    const MachineCode stub = sharedMemoryStub(calls, SharedMemory::name, place, static_cast<uint32_t>(size), routine);
     if (stub.size() > sizeof(Cave)) {
         log("alloc: stub does not fit in the code cave");
         return false;
@@ -110,7 +105,7 @@ bool mapAt(const Game &game, const SharedMemory &memory, uint64_t place) {
 
     bool isMapped = false;
     if (process.patch(cave, stub)) {
-        isMapped = runStub(process, frames, cave, memory, place);
+        isMapped = runStub(process, scriptSlot, routine, cave, memory, place);
     } else {
         log("alloc: could not write the stub");
     }

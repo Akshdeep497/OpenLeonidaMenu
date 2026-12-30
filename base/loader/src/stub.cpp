@@ -66,16 +66,6 @@ class CodeWriter {
 
 } // namespace
 
-MachineCode frameTrampoline(uint64_t lockAcquire, uint64_t tick) {
-    CodeWriter code;
-    code.bytes({0x48, 0x83, 0xec, 0x08}); /* sub rsp, 8 (aligns the stack for the calls) */
-    code.call(lockAcquire);               /* rdi still has the lock */
-    code.call(tick);
-    code.bytes({0x48, 0x83, 0xc4, 0x08}); /* add rsp, 8 */
-    code.bytes({0xc3});                   /* ret */
-    return code.take();
-}
-
 MachineCode padTrampoline(uint64_t previous, uint64_t coreExternalPad, uint64_t corePad) {
     CodeWriter code;
     code.bytes({0x53});             /* push rbx */

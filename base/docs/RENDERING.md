@@ -106,9 +106,9 @@ small.
 The card beside the menu is part of the movie, but its picture is not: the game draws it over the movie
 with the native `drawTexture`, called by the tick in every frame.
 
-The native adds an entry to a list, `drawLists`, that the game empties once per frame. Some scripts run before that
-and some frames run none, so the tick alone would leave gaps and the picture would flicker. The render hook
-therefore looks into the list of the frame that is being drawn, and adds the last entry again when it is missing.
+The native adds an entry to a list, `drawLists`, that the game empties once per frame. The tick can come before that, so
+it alone could leave gaps, and the picture would flicker. The render hook therefore looks into the list of the frame that
+is being drawn, and adds the last entry again when it is missing.
 
 - The pictures are textures the game streams from disk. Each is alone in a dictionary, and both have
   the same 64-bit name.

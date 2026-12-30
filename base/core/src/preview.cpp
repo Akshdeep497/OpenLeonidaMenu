@@ -188,8 +188,8 @@ bool lastPreviewDrawing(Drawing &out) {
     return drawn;
 }
 
-/* The game empties the list of a frame before it runs the scripts, but some of them run earlier, and sometimes the
- * frame hook is not called at all. What the tick drew is then missing in that frame. */
+/* The game empties the list of a frame before it runs the scripts, but some of them run earlier. What the tick drew
+ * after one of those is missing in that frame. */
 void restorePreview(const Drawing &drawing) {
     DrawList &list = drawListOf(addresses::frameDrawn);
     const uint32_t count = list.count;

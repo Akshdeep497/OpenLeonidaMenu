@@ -147,7 +147,7 @@ RowPath typedPath;     /* its row */
 bool waitsForRelease;
 uint32_t typedAt; /* the last frame with the keyboard */
 
-/* Not every frame has a tick, so this takes a number that goes on rising rather than one that only changes. */
+/* There is a tick after each script, and none while the scripts stand still. */
 bool hasFrameAdvanced() {
     const auto count = natives::frameCount.call<int32_t>();
     if (count == lastFrameCount) {
@@ -383,7 +383,7 @@ void updatePace() {
     pacedAt = now;
     const uint64_t part = passed == 0 || passed > each ? each : passed; /* without a clock, frames are counted */
     pacedPart += part;
-    constexpr uint64_t longest = 100'000; /* the menu may miss some frames of the game, but not many */
+    constexpr uint64_t longest = 100'000; /* also after a time without scripts */
     frameTime = static_cast<float>(passed == 0 ? each : clamp<uint64_t>(passed, 0, longest)) * 1e-6F;
     if (pacedPart >= each) {
         pacedPart -= each;
@@ -639,8 +639,7 @@ void ol_core_tick() {
     if (!ensureStarted()) {
         return;
     }
-    /* The per-frame hook sits inside a native the core itself calls; the gate turns that
-     * re-entry, and any concurrent tick, into a no-op. */
+    /* All scripts run on one thread. Should the game ever use another one too, that does not get in meanwhile. */
     const Gate::Pass pass = tickGate.enter();
     if (pass && hasFrameAdvanced()) {
         runFrame();

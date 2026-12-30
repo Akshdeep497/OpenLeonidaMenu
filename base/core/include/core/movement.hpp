@@ -8,7 +8,7 @@
 
 namespace ol {
 
-/* A number on its way to another one. It counts time and not frames, as the menu misses some of those. */
+/* A number on its way to another one. It counts time and not frames, as those are not all as long. */
 class Glide {
   public:
     explicit constexpr Glide(float seconds) : length_(seconds), age_(seconds) {}

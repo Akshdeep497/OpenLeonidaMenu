@@ -26,7 +26,7 @@ debugger with ptrace, because that breaks the game's pause menu.
 | Pick the offsets | `game.cpp`, `builds.cpp` | By the addresses of functions in the game's data, see [OFFSETS.md](OFFSETS.md). The version in the game's `param.json` is only used while there are none yet. |
 | Check them | `game.cpp`, `verify.cpp` | Every native has its uid at its address, and the controller import looks as expected. Only reads. |
 | Wait for story mode | `wait.cpp`, `story.cpp` | The player exists, the HUD is loaded and frames advance. Loading earlier can leave a black screen. |
-| Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte call reaches it. |
+| Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte jump of a `CodeHook` reaches it. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
 | Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme, and places the hooks that a menu asks for. |
@@ -41,19 +41,19 @@ speaks up when it stops, with the reason. In story mode the menu itself shows wh
 
 | Hook | Place | Calls |
 |---|---|---|
-| Frame | the lock call inside the `playerHandle` and `entityPosition` natives | `ol_core_tick` |
 | Controller | import slot of `scePadReadState` | `ol_core_pad`, then hides from the game what the menu uses, and writes the right stick |
 | Render | `Acquire` in the render context's vtable | `ol_core_render` |
 | Image | `LoadProtocolImage` in the ImageCreator's vtable | `ol_core_image` |
 | Sound | the first routine in the vtable of a playing sound | `ol_core_sound`, on the audio threads |
+| Script | the routine that runs a script, in the vtable of the scripts | `ol_core_tick`, after each script |
 
-The last four call what was in the slot before, so another tool's hook keeps working. The core starts
-by itself on the first hooked call after the loader has written the address of the table to
-`ol_boot_host`. Several calls can come per frame, so the tick compares the game's frame number.
+All of them are addresses in the game's data, so its code stays as it is. They call what was in the slot before, so
+another tool's hook keeps working. The core starts by itself on the first hooked call after the loader has written the
+address of the table to `ol_boot_host`. Several scripts run in a frame, so the tick compares the game's frame number.
 
-A backport of the game or another tool can have changed one of the two lock calls. `frame_source.cpp` then leaves both
-alone and uses `script_slot`, the routine in the game's data that runs a script. The stub that opens the shared memory
-goes the same way.
+The tick runs on the thread of the scripts, while the game lets them use its world. It may not come from the controller's
+hook: that one runs on another thread, and a player who was put into a vehicle there could not walk any more. To see
+whether the menu gets every frame, ask it for [`/v1/info`](HTTP_API.md#which-menu-it-is).
 
 A menu can add hooks of its own while the game runs, with [`CodeHook`](api/code-hooks.md). The core leaves the request in
 the shared block, as only the loader can change the game's code. The loader compares the code, writes a trampoline, and
@@ -73,15 +73,12 @@ consoles nothing changes. This way needs kstuff, which makes system calls inside
 | Share memory | `remote.cpp` | kstuff opens the shared memory in the game, without the stub. |
 | Write to the game | `physical.cpp`, `page_tables.cpp` | Only for the hooks. Through the physical memory, one page at a time. |
 | Let the core run | `process.cpp` | Its code and the trampolines can be run but not written, and the rest the other way round. |
-| Place the hooks | `hooks.cpp` | Only those in the game's data. `script_slot` gives the frames instead of the calls inside two natives. |
+| Place the hooks | `hooks.cpp` | The same five. Each address is written at once, through the physical memory. |
 | Hooks of a menu | `code_hooks.cpp` | Refused. The options that need a [`CodeHook`](api/code-hooks.md) do nothing. |
 
 **Never touch hidden code through the physical memory, not even to read it: the whole console goes down.**
 `writeDataPage` looks at the page tables first and refuses every page that can be run. The functions `kernel_proc_copyin`
 and `kernel_proc_copyout` of the SDK do not, so they may not be used here.
-
-The tick comes right after a script had its turn, on the same thread. It may not come from the controller's hook: that one
-runs on another thread than the scripts, and a player who was put into a vehicle there could not walk any more.
 
 To try this way on a console that shows the code, run `make clean` and then `make HIDE_CODE=1`. The loader then acts as if
 it could not read it. Run `make clean` again before a normal build.
@@ -195,10 +192,9 @@ the menu is sent, and the one before stays as `loader.prev.log`.
 | `another tool reads the controller` | it was there first, and both work |
 | `natives 3/4` | an address is wrong for this version; the next lines say which |
 | `the code at … is not the expected one` | a hook of the menu does not fit this version, or another tool changed the same place; only that option does not work |
-| `the call at … was changed` | a backport or another tool was there first; the menu uses the scripts instead and works as usual |
-| `the script slot … holds …` | that was changed too, so nothing gives the menu its frames |
+| `the script slot … holds …` | a backport or another tool changed it, so nothing gives the menu its frames |
 | `no shared memory` | the console did not give the loader memory; the number is the error |
-| `the game did not open the shared memory` | the game was not allowed to open or map it, or its frame hook did not run |
+| `the game did not open the shared memory` | the game was not allowed to open or map it, or no script ran |
 | `the code is hidden, its size MISMATCH` | the game has another version than its files say |
 | `routines 3/4` | the game is still starting, or an address is wrong for this version; the next lines say which |
 | `kstuff does not answer` | this copy of the game needs it; load it first |

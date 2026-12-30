@@ -55,21 +55,10 @@ TEST(findsAUid) {
 }
 
 TEST(encodesJumps) {
-    CHECK((encodeJump(0x2000, 0x1000) == CallCode{0xe9, 0xfb, 0xef, 0xff, 0xff}));
+    CHECK((encodeJump(0x2000, 0x1000) == JumpCode{0xe9, 0xfb, 0xef, 0xff, 0xff}));
 }
 
-TEST(encodesCalls) {
-    CHECK((encodeCall(0x1000, 0x1005) == CallCode{0xe8, 0, 0, 0, 0}));
-    CHECK((encodeCall(0x2000, 0x1000) == CallCode{0xe8, 0xfb, 0xef, 0xff, 0xff}));
-
-    CallCode code = encodeCall(0x1000, 0x1000);
-    CHECK(isCall(code, 0x1000, 0x1000));
-    CHECK(!isCall(code, 0x1000, 0x1005));
-    code[0] = 0xe9;
-    CHECK(!isCall(code, 0x1000, 0x1000));
-}
-
-TEST(knowsWhatACallCanReach) {
+TEST(knowsWhatAJumpCanReach) {
     CHECK(isReachable(0x400000, 0x401000));
     CHECK(isReachable(0, 0x80000004)); /* the largest distance */
     CHECK(!isReachable(0, 0x80000005));

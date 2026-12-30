@@ -65,7 +65,7 @@ void resetHelp();
 /* The loader finds these by name. */
 extern "C" {
 
-/* From the per-frame hook. Does its work once per game frame. */
+/* After each script of the game. Does its work once per game frame. */
 void ol_core_tick();
 
 /* What the game gets to see of the controller. The trampoline writes the stick over the one it read. */
