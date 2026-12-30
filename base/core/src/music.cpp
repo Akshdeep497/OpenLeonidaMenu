@@ -3,6 +3,8 @@
 #include "core/atomic.hpp"
 #include "core/host.hpp"
 #include "ol/memory.hpp"
+#include "ol/text.hpp"
+#include "ol/weapon_list.hpp"
 
 namespace ol {
 
@@ -144,6 +146,16 @@ bool isAnswered() {
     return load(box().answer.song) == box().wanted.song;
 }
 
+bool isSong(int32_t song) {
+    return song >= 0 && song < Music::songCount();
+}
+
+/* The game only has Chinese, Japanese and Korean letters while it runs in one of these languages. The name of any
+ * common thing tells whether it does. */
+bool canShow(const char *text) {
+    return text[0] != '\0' && (!hasAsianLetters(text) || hasAsianLetters(nameOf(*infoOf(Weapon::Crowbar))));
+}
+
 } // namespace
 
 void Music::readFolder() {
@@ -159,11 +171,19 @@ int32_t Music::songCount() {
 }
 
 const char *Music::songName(int32_t song) {
-    return song >= 0 && song < songCount() ? box().names[song] : "";
+    return isSong(song) ? box().names[song] : "";
+}
+
+const char *Music::songTitle(int32_t song) {
+    return isSong(song) && canShow(box().tags[song].title) ? box().tags[song].title : songName(song);
+}
+
+const char *Music::songArtist(int32_t song) {
+    return isSong(song) && canShow(box().tags[song].artist) ? box().tags[song].artist : "";
 }
 
 void Music::play(int32_t song) {
-    if (song >= 0 && song < songCount()) {
+    if (isSong(song)) {
         ask(static_cast<uint32_t>(song) + 1);
     }
 }

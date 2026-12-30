@@ -6,7 +6,9 @@
 
 #include <sys/stat.h>
 
+#include "ol/text.hpp"
 #include "ol_loader/log.hpp"
+#include "ol_loader/song_tags.hpp"
 
 namespace ol::loader {
 
@@ -15,19 +17,24 @@ namespace {
 using Name = std::array<char, MusicBox::nameSize>;
 static_assert(sizeof(MusicBox::names) == MusicBox::mostSongs * sizeof(Name));
 
-/* The name of a file without its ending. A letter that does not fit whole is left out. */
+/* The name of a file without its ending. */
 Name nameOf(const std::string &file) {
-    const auto isInsideLetter = [](char byte) { return (static_cast<uint8_t>(byte) & 0xc0U) == 0x80; };
     Name name = {};
-    size_t length = file.rfind('.');
-    if (length >= name.size()) {
-        length = name.size() - 1;
-        while (length > 0 && isInsideLetter(file[length])) {
-            length--;
-        }
-    }
-    std::copy_n(file.begin(), length, name.begin());
+    copyText(name.data(), name.size(), file.data(), file.rfind('.'));
     return name;
+}
+
+/* What does not fit is left out. */
+MusicBox::Tags tagsOf(const std::string &path) {
+    const SongTags tags = readSongTags(path);
+    MusicBox::Tags out = {};
+    copyText(out.title, tags.title.c_str());
+    copyText(out.artist, tags.artist.c_str());
+    return out;
+}
+
+template <typename T> Bytes bytesOfAll(const std::vector<T> &values) {
+    return {reinterpret_cast<const uint8_t *>(values.data()), values.size() * sizeof(T)};
 }
 
 } // namespace
@@ -65,9 +72,13 @@ void MusicPlayer::readFolder(uint32_t number) {
     }
     std::vector<Name> names(MusicBox::mostSongs);
     std::ranges::transform(files_, names.begin(), nameOf);
-    const Bytes bytes(reinterpret_cast<const uint8_t *>(names.data()), names.size() * sizeof(Name));
+    std::vector<MusicBox::Tags> tags(MusicBox::mostSongs);
+    std::ranges::transform(files_, tags.begin(),
+                           [this](const std::string &file) { return tagsOf(folder_ + "/" + file); });
     const auto count = static_cast<uint32_t>(files_.size());
-    if (write(offsetof(MusicBox, songCount), uint32_t{0}) && process_.write(box_ + offsetof(MusicBox, names), bytes) &&
+    if (write(offsetof(MusicBox, songCount), uint32_t{0}) &&
+        process_.write(box_ + offsetof(MusicBox, names), bytesOfAll(names)) &&
+        process_.write(box_ + offsetof(MusicBox, tags), bytesOfAll(tags)) &&
         write(offsetof(MusicBox, songCount), count) && write(offsetof(MusicBox, list), number)) {
         log("music: ", count, " songs in ", folder_.c_str());
         list_ = number;

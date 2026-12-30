@@ -10,6 +10,9 @@ size_t textLength(const char *text);
 bool sameText(const char *a, const char *b);
 bool sameBytes(const void *a, const void *b, size_t size);
 
+/* Whether a UTF-8 text has Chinese, Japanese or Korean letters. */
+bool hasAsianLetters(const char *text);
+
 /* Takes one letter off a UTF-8 text, in lower case and without its accent. */
 char nextPlainLetter(const char *&text);
 

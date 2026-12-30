@@ -151,6 +151,8 @@ one side only.
 - The core takes 256 frames from the ring each time the game makes sound, and says how far it is. When the station is
   not heard, nothing is taken and the song waits.
 - `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
+- `song_tags.cpp` finds the title and the artist when the folder is read, and `tag_text.cpp` turns them into letters that
+  the game can show. Nothing in the files is trusted, and pictures are stepped over: only a few kilobytes of a file are read.
 - `base/third_party/` has the decoders for MP3, FLAC and Ogg Vorbis. They are not our code, are in the public domain,
   and stay as they came.
 

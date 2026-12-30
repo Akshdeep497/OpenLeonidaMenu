@@ -20,9 +20,16 @@ class Music {
     static void readFolder();
     [[nodiscard]] static bool isReadingFolder();
 
-    /* Sorted by name. */
+    /* Sorted by the names of the files. */
     [[nodiscard]] static int32_t songCount();
+
+    /* Of its file, without the ending. */
     [[nodiscard]] static const char *songName(int32_t song);
+
+    /* What the file says about itself. Without a title that the game can show, the name of the file. Without an artist,
+     * an empty text. */
+    [[nodiscard]] static const char *songTitle(int32_t song);
+    [[nodiscard]] static const char *songArtist(int32_t song);
 
     /* A song that ends does not start another one: see state(). */
     static void play(int32_t song);

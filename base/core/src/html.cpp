@@ -20,22 +20,12 @@ constexpr bool isEuropeanOnly(TextFont font) {
     return font == TextFont::Condensed || font == TextFont::Headline || font == TextFont::Handwriting;
 }
 
-bool hasAsianLetters(const char *text) {
-    constexpr uint8_t firstByte = 0xE3; /* in UTF-8, the first one of Japanese; Chinese and Korean come after it */
-    for (; text && *text; text++) {
-        if (static_cast<uint8_t>(*text) >= firstByte) {
-            return true;
-        }
-    }
-    return false;
-}
-
 /* The game knows its fonts by number. */
 int32_t numberOf(TextFont font, const char *text) {
     constexpr int32_t numbers[] = {30, 12, 13, 15, 14, 21, 22, 19, 26};
     constexpr int32_t asianNumber = 11;
     static_assert(count(numbers) == static_cast<int32_t>(TextFont::Handwriting) + 1, "every font needs its number");
-    return isEuropeanOnly(font) && hasAsianLetters(text) ? asianNumber : numbers[static_cast<int32_t>(font)];
+    return isEuropeanOnly(font) && text && hasAsianLetters(text) ? asianNumber : numbers[static_cast<int32_t>(font)];
 }
 
 void writeEscaped(TextWriter &out, const char *text) {

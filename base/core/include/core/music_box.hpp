@@ -22,6 +22,12 @@ struct MusicBox {
 
     enum class SongState : uint32_t { Playing, Ended, Failed };
 
+    /* What a file says about itself, or empty. */
+    struct Tags {
+        char title[nameSize];
+        char artist[nameSize];
+    };
+
     /* What the core wants and how far it is. The loader reads all of it at once. */
     struct Wanted {
         uint32_t song;       /* the place of a song + 1, or 0 for silence, and above it a number that changes */
@@ -41,8 +47,9 @@ struct MusicBox {
     Answer answer;
     uint32_t framesWritten;
     uint32_t songCount;
-    uint32_t list; /* the last reading of the folder that is done */
-    char names[mostSongs][nameSize];
+    uint32_t list;                   /* the last reading of the folder that is done */
+    char names[mostSongs][nameSize]; /* of the files, without their endings */
+    Tags tags[mostSongs];
     SoundFrame ring[ringSize];
 };
 

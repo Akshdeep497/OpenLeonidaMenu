@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_texts.hpp"
 #include "game.hpp"
 
 #include "ol/ol.hpp"
@@ -162,6 +163,36 @@ TEST(tellsHowASongIsGoing) {
     CHECK(Music::state() == Music::State::Failed);
     Music::stop();
     CHECK(Music::state() == Music::State::Stopped);
+}
+
+TEST(namesASongByItsTitle) {
+    test::start();
+    const SoundMixer mixer;
+    std::strcpy(mixer.box.tags[0].title, "My Song");
+    std::strcpy(mixer.box.tags[0].artist, "The Band");
+    CHECK_EQUAL(Music::songName(0), "First");
+    CHECK_EQUAL(Music::songTitle(0), "My Song");
+    CHECK_EQUAL(Music::songArtist(0), "The Band");
+    CHECK_EQUAL(Music::songTitle(1), "Second");
+    CHECK_EQUAL(Music::songArtist(1), "");
+    CHECK_EQUAL(Music::songTitle(2), "");
+    CHECK_EQUAL(Music::songArtist(-1), "");
+}
+
+TEST(namesASongByItsFileWhenTheGameLacksTheLetters) {
+    test::start();
+    const SoundMixer mixer;
+    std::strcpy(mixer.box.tags[0].title, "\u6771\u4eac");
+    std::strcpy(mixer.box.tags[0].artist, "\u30d0\u30f3\u30c9");
+    CHECK_EQUAL(Music::songTitle(0), "First");
+    CHECK_EQUAL(Music::songArtist(0), "");
+
+    constexpr auto crowbar = static_cast<uint32_t>(Weapon::Crowbar);
+    test::FakeTexts texts;
+    texts.plain.textOrCount = "\u30d0\u30fc\u30eb";
+    texts.groups[test::FakeTexts::groupOf(crowbar)].put(3, crowbar, texts.plain);
+    CHECK_EQUAL(Music::songTitle(0), "\u6771\u4eac");
+    CHECK_EQUAL(Music::songArtist(0), "\u30d0\u30f3\u30c9");
 }
 
 TEST(readsTheFolderAgain) {

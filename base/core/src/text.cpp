@@ -29,6 +29,16 @@ bool sameBytes(const void *a, const void *b, size_t size) {
     return true;
 }
 
+bool hasAsianLetters(const char *text) {
+    constexpr uint8_t firstByte = 0xE3; /* in UTF-8, the first one of Japanese; Chinese and Korean come after it */
+    for (; *text; text++) {
+        if (static_cast<uint8_t>(*text) >= firstByte) {
+            return true;
+        }
+    }
+    return false;
+}
+
 char nextPlainLetter(const char *&text) {
     constexpr uint8_t accentedLetters = 0xC3; /* the first byte of those in European languages */
     constexpr char withoutAccents[] = "aaaaaaaceeeeiiiidnooooo ouuuuyty";
