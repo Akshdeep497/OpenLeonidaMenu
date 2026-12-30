@@ -727,7 +727,7 @@ ShownRows::~ShownRows() {
 }
 
 uint32_t hashOfRows(const Page &page) {
-    uint32_t hash = hashMore(hashMore(hashStart, page.title), static_cast<uint32_t>(page.items.size()));
+    uint32_t hash = hashMore(hashMore(hashStart, page.title.text()), static_cast<uint32_t>(page.items.size()));
     for (const Item &item : page.items) {
         hash = hashMore(hashMore(hash, item.label()), static_cast<uint32_t>(item.kind()));
     }
@@ -753,7 +753,7 @@ uint32_t hashOfValue(const Item &item) {
 
 void writeItemValue(const Item &item, TextWriter &out) {
     if (!item.isAvailable()) {
-        out.append("Unavailable");
+        out.write("Unavailable");
         return;
     }
     if (item.shownText()) {
@@ -762,15 +762,15 @@ void writeItemValue(const Item &item, TextWriter &out) {
     }
     switch (item.kind()) {
     case ItemKind::Number:
-        out.append(*item.number().value, item.number().unit);
+        out.append(*item.number().value, MenuText{item.number().unit});
         break;
     case ItemKind::Decimal:
-        out.appendFixed(*item.decimal().value, item.decimal().range->decimals).append(item.decimal().unit);
+        out.appendFixed(*item.decimal().value, item.decimal().range->decimals).append(MenuText{item.decimal().unit});
         break;
     case ItemKind::Choice: {
         const auto &[index, names, icons] = item.choice();
         if (names.contains(*index)) {
-            out.append(names[*index]);
+            out.append(textAt(names, *index));
         }
         break;
     }
@@ -781,13 +781,22 @@ void writeItemValue(const Item &item, TextWriter &out) {
         break;
     case ItemKind::Color:
         if (item.pickedColor() == noColor) {
-            out.append("None");
+            out.write("None");
         } else {
             out.append(HexColor{item.pickedColor()});
         }
         break;
     default:
         break;
+    }
+}
+
+void writeLabelAndValue(const Item &item, TextWriter &out) {
+    out.append(item.labelText(), ": ");
+    if (item.kind() == ItemKind::Toggle) {
+        out.write(item.toggle() ? "On" : "Off");
+    } else {
+        writeItemValue(item, out);
     }
 }
 

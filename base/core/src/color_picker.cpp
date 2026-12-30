@@ -107,7 +107,7 @@ void Picker::open(const Item &item, const RowPath &path, const Navigation &navig
     row_ = navigation.top().cursor;
     old_ = value();
     oldSample_ = item.currentColor();
-    TextWriter text(oldText_);
+    ShownWriter text(oldText_);
     writeItemValue(item, text);
     shown_ = old_;
     now_ = hsvOf(oldSample_ != noColor ? oldSample_ : white);
@@ -221,7 +221,7 @@ void Picker::fill(ColorPickerView &out) const {
     if (!isOpen_) {
         return;
     }
-    TextWriter(out.title).append(item_.label());
+    ShownWriter(out.title).append(item_.labelText());
     TextWriter(out.oldText).append(oldText_);
     out.oldColor = oldSample_;
     out.newColor = rgbOf(now_);
@@ -261,7 +261,7 @@ bool readTyped(const char *text, uint32_t &out) {
 void Picker::type() const {
     char start[8];
     TextWriter(start).append(HexColor{rgbOf(now_)});
-    typeText(item_.label(), start, [](const char *text) {
+    typeText(item_.labelText(), start, [](const char *text) {
         uint32_t color = 0;
         if (!readTyped(text, color)) {
             showProblemNotice("Type six digits, such as #1E5BFF: 0 to 9 and A to F");

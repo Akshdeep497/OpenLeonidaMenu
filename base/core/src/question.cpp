@@ -18,6 +18,8 @@ Step step;
 Answer answer;
 char title[96];
 char text[explanationCapacity];
+char titleOnScreen[sizeof title * 2]; /* both in the language of the player */
+char textOnScreen[explanationCapacity];
 detail::KeptFunction agreed;
 
 const Item *rowInUse; /* or nullptr */
@@ -86,24 +88,34 @@ bool finish(Navigation &navigation, bool isAgreed) {
     return isClosed;
 }
 
+void writeTitle(TextWriter &out) {
+    out.append(titleOnScreen);
+}
+
 } // namespace
 
-const Page questionPage = {.title = title, .items = answers, .isWindow = true};
+const Page questionPage = {.title = title, .items = answers, .isWindow = true, .writeTitle = writeTitle};
 
-void detail::ask(const char *newTitle, const char *newText, const KeptFunction &yes) {
+const char *shownQuestionText() {
+    return textOnScreen;
+}
+
+void detail::ask(const Message &newTitle, const Message &newText, const KeptFunction &yes) {
     if (program == Program::SaysYes) {
         yes();
         return;
     }
     if (program == Program::Asks) {
-        TextWriter(toldProgram).append(newTitle, " ", newText);
+        TextWriter(toldProgram).append(newTitle.english(), " ", newText.english());
         return;
     }
     if (step != Step::None) {
         return;
     }
-    TextWriter(title).append(newTitle);
-    TextWriter(text).append(newText);
+    TextWriter(title).append(newTitle.english());
+    TextWriter(text).append(newText.english());
+    TextWriter(titleOnScreen).append(newTitle.shown());
+    TextWriter(textOnScreen).append(newText.shown());
     agreed = yes;
     asker = rowInUse ? *rowInUse : Item();
     wasUsable = rowInUse && rowInUse->isUsable();

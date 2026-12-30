@@ -62,6 +62,12 @@ bool comesBefore(std::string_view a, std::string_view b) {
     });
 }
 
+bool isUsableName(std::string_view name, size_t room) {
+    const auto isControl = [](char letter) { return std::iscntrl(static_cast<uint8_t>(letter)) != 0; };
+    return !name.empty() && name.size() < room && !name.starts_with(' ') && !name.ends_with(' ') &&
+           std::ranges::none_of(name, isControl);
+}
+
 std::vector<std::string> namesIn(const std::string &folder) {
     std::vector<std::string> names;
     if (DIR *const directory = opendir(folder.c_str())) {

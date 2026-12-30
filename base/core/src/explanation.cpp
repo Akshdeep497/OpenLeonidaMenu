@@ -14,6 +14,11 @@ constexpr float paddingTop = 6.0F;
 constexpr float lineHeight = 1.3F;
 constexpr float fieldHeight = 1.45F; /* what the engine needs for a line of text */
 
+/* In UTF-8, every byte of a letter but the first one has these two bits. */
+constexpr bool startsLetter(char byte) {
+    return (static_cast<uint8_t>(byte) & 0xC0U) != 0x80U;
+}
+
 constexpr float stripHeight(float size, int32_t lines, float scale) {
     return (static_cast<float>(lines) * size * lineHeight) + (2.0F * scale * paddingTop);
 }
@@ -51,7 +56,8 @@ bool ExplanationText::fits(const char *text) const {
     return lines_[0].textWidth() <= fit_.room;
 }
 
-/* Fills the first line with as many words as it has room for. Returns whether the others fit on the second one. */
+/* Fills the first line with as many words, or Chinese letters and the like, as it has room for. Returns whether the
+ * others fit on the second one. */
 bool ExplanationText::divideAt(float size) {
     size_ = static_cast<int32_t>(size);
     second_ = nullptr;
@@ -60,12 +66,12 @@ bool ExplanationText::divideAt(float size) {
         return true;
     }
     for (size_t end = textLength(text_); end > 0; end--) {
-        if (text_[end] != ' ') {
+        if (text_[end] == '\0' || !startsLetter(text_[end]) || !canBreakAt(text_, end)) {
             continue;
         }
         first_[end] = '\0';
         if (fits(first_)) {
-            second_ = &text_[end + 1];
+            second_ = &text_[end + (text_[end] == ' ' ? 1 : 0)];
             return fits(second_);
         }
     }

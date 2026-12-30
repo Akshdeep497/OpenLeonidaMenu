@@ -64,7 +64,8 @@ def main() -> None:
         f'inline constexpr char settings[] = "/data/{args.id}/settings.ini";\n'
         f'inline constexpr char lock[] = "/data/{args.id}/loader.lock";\n'
         f'inline constexpr char music[] = "/data/{args.id}/music";\n'
-        f'inline constexpr char themes[] = "/data/{args.id}/themes";\n\n'
+        f'inline constexpr char themes[] = "/data/{args.id}/themes";\n'
+        f'inline constexpr char languages[] = "/data/{args.id}/languages";\n\n'
         "} // namespace ol::files\n"
     )
 

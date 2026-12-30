@@ -190,7 +190,7 @@ void PictureFacts::addBar(const char *label, const char *value, float fill) {
         return;
     }
     Bar &bar = bars[barCount++];
-    TextWriter(bar.label).append(label);
+    ShownWriter(bar.label).append(MenuText{label});
     TextWriter(bar.value).append(value);
     bar.fill = clamp(fill, 0.0F, 1.0F);
 }

@@ -8,6 +8,7 @@
 #include "core/own_pictures.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
+#include "core/translation.hpp"
 #include "core/view.hpp"
 #include "core/widget.hpp"
 #include "ol/feature.hpp"
@@ -818,7 +819,7 @@ void MenuObjects::updateCategoryButtons(const Panel &panel, const TextBarLook &l
     const Box right = left.moved(bar.width - size - (2.0F * padding), 0.0F);
     const bool hasLeft = categoryButtons_[0].show(menu_, gfx::ButtonPicture::L1, left);
     const bool hasRight = categoryButtons_[1].show(menu_, gfx::ButtonPicture::R1, right);
-    categoriesTitle_.place(panel, look, hasLeft ? "" : "L1", "Categories", hasRight ? "" : "R1");
+    categoriesTitle_.place(panel, look, hasLeft ? "" : "L1", shownText("Categories"), hasRight ? "" : "R1");
 }
 
 /* The bar of the selected row lights up when the row was used. */

@@ -9,12 +9,14 @@
 
 #include <ps5/kernel.h>
 
+#include "built_in_languages.hpp"
 #include "ol_build.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/external_input.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/handover.hpp"
 #include "ol_loader/inject.hpp"
+#include "ol_loader/languages.hpp"
 #include "ol_loader/loader_lock.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/menu_api.hpp"
@@ -222,6 +224,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
     const CodeHooks codeHooks(process, shared + offsetof(SharedBlock, codeHooks), menu.core.codeHooks);
     MusicPlayer music(process, shared + offsetof(SharedBlock, music), files::music);
     ThemePictures themes(process, shared + offsetof(SharedBlock, themes), files::themes);
+    LanguageTexts languages(process, shared + offsetof(SharedBlock, languages), files::languages, builtInLanguages);
     MenuApi api(process, shared + offsetof(SharedBlock, api));
     ExternalInput input(process, shared + offsetof(SharedBlock, externalPad));
     Updates updates(process, shared + offsetof(SharedBlock, update), updateCheck, version::menu);
@@ -235,6 +238,7 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock, UpdateCheck 
             codeHooks.poll();
             themes.poll();
             updates.poll();
+            languages.poll();
             if (hasController && !isPadHookInPlace(game, menu.core)) {
                 hasController = false;
                 log("hooks: another tool now reads the controller before the menu");

@@ -226,9 +226,9 @@ RowAnswer answerOf(const Page &page, int32_t row) {
     return used.isAt(page, row) ? used.answer() : RowAnswer();
 }
 
-bool showProblem(const char *text) {
+bool showProblem(const Message &message) {
     news.isProblem = true;
-    showProblemNotice(text);
+    showProblemNotice(message);
     return currentNotice() != nullptr;
 }
 

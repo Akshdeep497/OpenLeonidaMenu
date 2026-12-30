@@ -22,7 +22,7 @@ extern uint32_t recentColors[mostRecentColors];
 /* What is on the screen of it. */
 struct ColorPickerView {
     bool isOpen = false;
-    char title[64];
+    char title[96];
     char oldText[24];
     char newText[24];
     uint32_t oldColor = noColor; /* none for a row that had no color */

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ol/kept_function.hpp"
+#include "ol/message.hpp"
 
 /*
  * Asks the player before something that cannot be undone, or that would be bad to do by mistake:
@@ -18,7 +19,7 @@ namespace ol {
 
 namespace detail {
 
-void ask(const char *title, const char *text, const KeptFunction &yes);
+void ask(const Message &title, const Message &text, const KeptFunction &yes);
 
 } // namespace detail
 
@@ -28,7 +29,7 @@ void ask(const char *title, const char *text, const KeptFunction &yes);
  * another program that uses the row gets the question.
  *
  * `yes` is a function or a lambda. It may remember a few things by value, such as [vehicle]. */
-template <typename Yes> void ask(const char *title, const char *text, Yes yes) {
+template <typename Yes> void ask(const Message &title, const Message &text, Yes yes) {
     detail::ask(title, text, detail::KeptFunction(yes));
 }
 

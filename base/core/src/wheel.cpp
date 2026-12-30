@@ -125,9 +125,9 @@ bool turnPage(int32_t step, bool isArranged) {
     return isOther;
 }
 
-const char *nextNameOf(const Item::ChoiceValue &choice) {
+RowText nextNameOf(const Item::ChoiceValue &choice) {
     const int32_t size = choice.names.size();
-    return size > 0 ? choice.names[(*choice.index + 1) % size] : "";
+    return size > 0 ? textAt(choice.names, (*choice.index + 1) % size) : RowText();
 }
 
 /* --- Pointing -------------------------------------------------------------------------------- */
@@ -346,7 +346,7 @@ bool arrange(const Input &input) {
 
 constexpr Item items[] = {
     Choice("Hold to open", buttonChoice, buttonNames).about("Skips the buttons that open the menu"),
-    Info("Rows on it", [](TextWriter &out) { out.append(wheelRows.size(), " of ", mostOnWheel); })
+    Info("Rows on it", [](TextWriter &out) { out.write("{1} of {2}", wheelRows.size(), mostOnWheel); })
         .about("Eight on each of its five pages"),
     Action("Arrange the wheel", [] { arrangeWheel({}); }).about("Move its rows, or take them off"),
 };
@@ -368,8 +368,7 @@ void avoidOpenCombo(uint32_t openCombo) {
         const bool goesBack = isByPlayer && buttonChoice == wrap(choiceBefore - 1, size);
         buttonChoice = wrap(buttonChoice + (goesBack ? -1 : 1), size);
         if (!isByPlayer) {
-            char text[96];
-            showNotice(TextWriter(text).append("The quick wheel is on ", buttonNames[buttonChoice], " now").text());
+            showNotice({"The quick wheel is on {1} now", MenuText{buttonNames[buttonChoice]}});
         }
     }
     choiceBefore = buttonChoice;
@@ -391,15 +390,15 @@ namespace {
 /* What letting go does with a row. */
 void writeUse(TextWriter &out, const Item &item) {
     if (!item.isAvailable()) {
-        out.append("Does not work in this version of the game");
+        out.write("Does not work in this version of the game");
     } else if (item.confirmFunction() || item.kind() == ItemKind::Action) {
-        out.append("Let go to use it");
+        out.write("Let go to use it");
     } else if (item.kind() == ItemKind::Toggle) {
-        out.append("Let go to switch it ", item.toggle() ? "off" : "on");
+        out.write(item.toggle() ? "Let go to switch it off" : "Let go to switch it on");
     } else if (item.kind() == ItemKind::Choice) {
-        out.append("Let go for ", nextNameOf(item.choice()));
+        out.write("Let go for {1}", nextNameOf(item.choice()));
     } else {
-        out.append("Let go to open");
+        out.write("Let go to open");
     }
 }
 
@@ -408,15 +407,15 @@ void writeUse(TextWriter &out, const Item &item) {
 void writeWheelNotes(TextWriter &first, TextWriter &second, WheelMode mode, const Item *chosen) {
     const Item *const waiting = wheelView.added.load();
     if (mode == WheelMode::Replacing && waiting) {
-        first.append(chosen ? "Cross: put here" : "Full: choose a place for");
-        second.append(waiting->label());
+        first.write(chosen ? "Cross: put here" : "Full: choose a place for");
+        second.append(waiting->labelText());
     } else if (wheelView.size.load() == 0) {
-        first.append("Nothing on this page");
+        first.write("Nothing on this page");
     } else if (!chosen) {
-        first.append("Point with the right stick");
+        first.write("Point with the right stick");
     } else if (mode == WheelMode::Arranging) {
-        first.append("Left / Right: move it");
-        second.append("Square: take off, Cross: done");
+        first.write("Left / Right: move it");
+        second.write("Square: take off, Cross: done");
     } else {
         writeUse(first, *chosen);
     }

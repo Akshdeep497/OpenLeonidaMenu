@@ -9,6 +9,8 @@ namespace ol {
 
 namespace {
 
+/* The names here are the same in every language. */
+
 /* Those of one make. */
 struct Make {
     static constexpr int32_t mostModels = 40;
@@ -124,14 +126,14 @@ struct Entry : VehicleInfo {
               .model = model,
               .englishName = englishName,
               .make = makeOf(model),
-              .picture = {.name = hashOf(Name("grid_sml_l_veh_", modelName).text)},
-              .textKey = textKeyOf(Name("vehiclespec_", modelName, "_base_spec_item").text),
+              .picture = {.name = hashOf(JoinedName("grid_sml_l_veh_", modelName).text)},
+              .textKey = textKeyOf(JoinedName("vehiclespec_", modelName, "_base_spec_item").text),
               .kind = kind,
           } {}
 
     [[nodiscard]] constexpr Entry withPicture(const char *name) const {
         Entry copy = *this;
-        copy.picture.name = hashOf(Name("grid_sml_l_veh_", name).text);
+        copy.picture.name = hashOf(JoinedName("grid_sml_l_veh_", name).text);
         return copy;
     }
 

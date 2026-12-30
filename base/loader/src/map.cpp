@@ -5,11 +5,13 @@
 #include <memory>
 #include <utility>
 
+#include "built_in_languages.hpp"
 #include "core/host.hpp"
 #include "core_image.hpp"
 #include "default_theme.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
+#include "ol_loader/languages.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/relocations.hpp"
 #include "ol_loader/themes.hpp"
@@ -135,6 +137,7 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     const auto shared = std::make_unique<SharedBlock>();
     shared->magic = SharedBlock::expectedMagic;
     readThemes(files::themes, defaultThemeText, shared->themes);
+    readLanguages(files::languages, builtInLanguages, shared->languages);
 
     log("map: core at ", Hex{region + at.core}, ", settings ", settings.size(), " bytes");
     put(memory, at.version, bytesOfText(game.build->version));

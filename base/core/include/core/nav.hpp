@@ -289,6 +289,9 @@ uint32_t hashOfRows(const Page &page);
 /* The text on the right of an item's row: its value, or nothing. */
 void writeItemValue(const Item &item, TextWriter &out);
 
+/* Such as "God mode: On". */
+void writeLabelAndValue(const Item &item, TextWriter &out);
+
 /*
  * The next frame of the controller. `pressed` holds every button that went down since the
  * previous frame, including taps that were released again before this frame was sampled.

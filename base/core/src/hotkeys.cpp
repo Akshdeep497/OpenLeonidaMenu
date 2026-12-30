@@ -37,14 +37,21 @@ static_assert(count(settings) == buttonCount, "every button is saved");
 /* --- The pages ------------------------------------------------------------------------------- */
 
 char pickTitle[80];
+LabelRoom<64> pickLabel;
+RowText pickText; /* in it */
+
+void writePickTitle(TextWriter &out) {
+    out.write("Hotkey: {1}", pickText);
+}
+
 RowPath picked; /* the row that gets a button, or empty when the player only looks at them */
 RowCopy copies[buttonCount];
 
 template <int32_t index> void showsRow(TextWriter &out) {
     if (!RowPath(saved[index])) {
-        out.append("Free");
+        out.write("Free");
     } else {
-        out.append(copies[index].label);
+        out.append(copies[index].text());
     }
 }
 
@@ -79,26 +86,20 @@ void lookUpRows() {
     }
 }
 
-void say(const char *start, const char *label, const char *end) {
-    char text[160];
-    showNotice(TextWriter(text).append(start, label, end).text());
-}
-
 void takeOff(int32_t index) {
     setHotkey(index, {});
-    say("R3 + R1 + ", hotkeyButtons[index].label, " is free now");
+    showNotice({"R3 + R1 + {1} is free now", MenuText{hotkeyButtons[index].label}});
 }
 
 void put(int32_t index, const RowPath &path) {
     setHotkey(index, path);
-    say("Now on R3 + R1 + ", hotkeyButtons[index].label, "");
+    showNotice({"Now on R3 + R1 + {1}", MenuText{hotkeyButtons[index].label}});
     requestBack();
 }
 
 void askToChange(int32_t index) {
     static RowPath replacement; /* another program may open the page meanwhile, which forgets `picked` */
-    char text[160];
-    TextWriter(text).append("R3 + R1 + ", hotkeyButtons[index].label, " uses ", copies[index].label, " now.");
+    const Message text = {"R3 + R1 + {1} uses {2} now.", MenuText{hotkeyButtons[index].label}, copies[index].text()};
     if (picked) {
         replacement = picked;
         ask("Replace this hotkey?", text, [index] { put(index, replacement); });
@@ -144,11 +145,14 @@ Page hotkeyPickPage = {
     .items = items,
     .opened = [](const Page & /*page*/) { lookUpRows(); },
     .isWindow = true,
+    .writeTitle = writePickTitle,
 };
 
-void pickHotkeyFor(const RowPath &path, const char *label) {
+void pickHotkeyFor(const RowPath &path, RowText label) {
     picked = path;
-    TextWriter(pickTitle).append("Hotkey: ", label);
+    pickText = pickLabel.copy(label);
+    TextWriter title(pickTitle);
+    writePickTitle(title);
     requestPage(hotkeyPickPage);
 }
 
@@ -212,15 +216,7 @@ RowUse useHotkey(const RowPath &path) {
     } else if (use.result == UsedRow::Unavailable) {
         showHelp("This does not work in this version of the game.");
     } else if (use.result == UsedRow::Changed) {
-        char text[160];
-        TextWriter out(text);
-        out.append(use.item->label(), ": ");
-        if (use.item->kind() == ItemKind::Toggle) {
-            out.append(use.item->toggle() ? "On" : "Off");
-        } else {
-            writeItemValue(*use.item, out);
-        }
-        showHelp(text);
+        showHelp([&use](TextWriter &out) { writeLabelAndValue(*use.item, out); });
     }
     return use;
 }

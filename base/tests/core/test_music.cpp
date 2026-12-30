@@ -191,6 +191,7 @@ TEST(namesASongByItsFileWhenTheGameLacksTheLetters) {
     test::FakeTexts texts;
     texts.plain.textOrCount = "\u30d0\u30fc\u30eb";
     texts.groups[test::FakeTexts::groupOf(crowbar)].put(3, crowbar, texts.plain);
+    test::frames(60);
     CHECK_EQUAL(Music::songTitle(0), "\u6771\u4eac");
     CHECK_EQUAL(Music::songArtist(0), "\u30d0\u30f3\u30c9");
 }

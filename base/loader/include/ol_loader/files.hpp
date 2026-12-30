@@ -20,6 +20,10 @@ bool replaceFile(const std::string &path, std::string_view text);
 /* Whether a name comes first in a list. Case does not matter, as it does not on most computers either. */
 bool comesBefore(std::string_view a, std::string_view b);
 
+/* Whether the name of a file or folder can be shown, and is the same after it was saved in the settings. `room` is with
+ * the zero at its end. */
+bool isUsableName(std::string_view name, size_t room);
+
 /* What is in a folder, sorted, without what is hidden. */
 std::vector<std::string> namesIn(const std::string &folder);
 std::vector<std::string> foldersIn(const std::string &folder);

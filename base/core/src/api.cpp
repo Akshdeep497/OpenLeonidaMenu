@@ -70,6 +70,7 @@ struct Refusal {
         : status(status), error(error), message(message) {}
 };
 
+/* The texts here are the same in every language. */
 constexpr Refusal pageGone = {404, "page_gone", "This page is not there any more."};
 constexpr Refusal rowGone = {404, "row_gone", "This row is not there any more."};
 constexpr Refusal notInGame = {409, "not_in_game", "The player is not in the game now."};

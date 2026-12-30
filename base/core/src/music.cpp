@@ -2,6 +2,7 @@
 
 #include "core/atomic.hpp"
 #include "core/host.hpp"
+#include "core/language.hpp"
 #include "core/own_pictures.hpp"
 #include "ol/memory.hpp"
 #include "ol/text.hpp"
@@ -160,10 +161,8 @@ bool isSong(int32_t song) {
     return song >= 0 && song < Music::songCount();
 }
 
-/* The game only has Chinese, Japanese and Korean letters while it runs in one of these languages. The name of any
- * common thing tells whether it does. */
 bool canShow(const char *text) {
-    return text[0] != '\0' && (!hasAsianLetters(text) || hasAsianLetters(nameOf(*infoOf(Weapon::Crowbar))));
+    return text[0] != '\0' && hasLettersFor(text);
 }
 
 bool isStation(int32_t station) {

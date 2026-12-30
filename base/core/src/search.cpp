@@ -2,6 +2,7 @@
 
 #include "core/keyboard.hpp"
 #include "core/row_id.hpp"
+#include "core/translation.hpp"
 #include "ol/feature.hpp"
 #include "ol/text.hpp"
 
@@ -64,14 +65,23 @@ struct Origin {
 
 Item found[mostRowsFound];
 Origin origins[mostRowsFound]; /* of each row. A heading has no page */
-char labels[mostRowsFound][64];
+LabelRoom<96> labels[mostRowsFound];
 
 Texture pictureOf(const Item &item) {
     const Page *const page = origins[&item - found].page;
     return page && page->picture ? page->picture(item) : Texture{};
 }
 
-Page results = {.title = title, .picture = pictureOf};
+const char *homeOf(const Item &item) {
+    const Page *const page = origins[&item - found].page;
+    return page ? page->title.text() : "";
+}
+
+void writeTitle(TextWriter &out) {
+    out.write("Search: {1}", searched);
+}
+
+Page results = {.title = title, .picture = pictureOf, .writeTitle = writeTitle, .home = homeOf};
 
 /* Whether a text starts with a word, which ends at a space. */
 bool startsWithWord(const char *text, const char *word) {
@@ -92,11 +102,15 @@ bool hasWord(const char *text, const char *word) {
     return false;
 }
 
-/* Each word is in the label, or in the words that the item is also found by. */
+/* Each word is in the label, also in the language of the player, or in the words that the item is also found by. */
 bool hasAllWords(const Item &item, const char *words) {
+    char shown[96] = "";
+    if (currentTranslation()) {
+        ShownWriter(shown).append(item.labelText());
+    }
     const char *const more = item.searchWords() ? item.searchWords() : "";
     while (*words != '\0') {
-        if (*words != ' ' && !hasWord(item.label(), words) && !hasWord(more, words)) {
+        if (*words != ' ' && !hasWord(item.label(), words) && !hasWord(shown, words) && !hasWord(more, words)) {
             return false;
         }
         while (*words != '\0' && *words != ' ') {
@@ -258,17 +272,19 @@ class Finder {
 
     /* Several lists have groups with the same names. */
     void addHeading(const Page &page, const OpenedPages &opened) {
-        TextWriter heading(labels[rows_]);
-        if (const Page *const list = opened.pages[0]; list && list != &page && list != start) {
-            heading.append(list->title, ": ");
-        }
-        heading.append(page.title);
-        add(Section(heading.text()), {});
+        const Page *const list = opened.pages[0];
+        const RowText heading = labels[rows_].write([&](TextWriter &out) {
+            if (list && list != &page && list != start) {
+                out.append(list->title, ": ");
+            }
+            out.append(page.title);
+        });
+        add(Section(heading), {});
     }
 
     void add(const Item &item, const Origin &origin) {
         const bool isShared = !origin.opened.isEmpty();
-        found[rows_] = isShared ? item.named(TextWriter(labels[rows_]).append(item.label()).text()) : item;
+        found[rows_] = isShared ? item.named(labels[rows_].copy(item.labelText())) : item;
         origins[rows_++] = origin;
     }
 
@@ -344,7 +360,8 @@ const Page &search(const Page &page, const char *text) {
         start->opened(*start); /* its rows may have changed since */
     }
     TextWriter(searched).append(text);
-    TextWriter(title).append("Search: ", searched);
+    TextWriter english(title);
+    writeTitle(english);
     Finder finder;
     finder.visitAll(*start, Finder::Rows::All);
     if (finder.hasNamedRow()) {

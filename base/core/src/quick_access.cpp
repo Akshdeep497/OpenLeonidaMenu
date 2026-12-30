@@ -111,8 +111,8 @@ void addActive(const Page &page, const Item &item) {
     RowCopy &copy = activeCopies[activeCount];
     copy = {};
     copy.path = pathOf(page, item);
-    TextWriter(copy.label).append(item.label());
-    copy.item = item.named(copy.label);
+    copy.item = item.named(copy.label.copy(item.labelText()));
+    copy.home = page.title;
     activeCount++;
 }
 
@@ -137,7 +137,7 @@ void addRow(const Item &item, const Shown &from) {
 }
 
 /* One that is not there now is left out. */
-void addList(const char *heading, List<RowCopy> copies, Group group) {
+void addList(RowText heading, List<RowCopy> copies, Group group) {
     bool hasHeading = false;
     for (RowCopy &copy : copies) {
         if (copy.path) {
@@ -208,6 +208,11 @@ Page quickAccessPage = {
         [](const Item &item) {
             const RowCopy *const copy = shownBy(item).copy;
             return copy ? copy->picture : Texture{};
+        },
+    .home =
+        [](const Item &item) {
+            const RowCopy *const copy = shownBy(item).copy;
+            return copy && copy->home ? copy->home : "";
         },
 };
 

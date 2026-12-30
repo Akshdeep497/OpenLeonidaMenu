@@ -17,7 +17,7 @@ constexpr uint64_t helpTime = 10'000'000; /* microseconds: about how long the ga
 constexpr float defaultFrame = 1.0F / 30.0F;
 constexpr float longestFrame = 0.1F;
 
-char lastHelp[160];
+char lastHelp[200];
 uint64_t lastHelpTime;
 
 /* The game shows every text it gets, one after the other. */
@@ -87,9 +87,10 @@ void resetHelp() {
     lastHelp[0] = '\0';
 }
 
-bool showHelp(const char *text) {
+bool showHelp(const Message &message) {
+    const char *const text = message.english();
     if (!hasCodes(text)) {
-        showNotice(text);
+        showNotice(message);
         return !isOpeningUnseen();
     }
     auto *const show = addresses::showHelp.function<void(uintptr_t manager, const char *text)>();
@@ -100,7 +101,7 @@ bool showHelp(const char *text) {
     const bool isNew = !isOnScreen(text);
     noteMessage(text, isNew);
     if (isNew) {
-        show(manager, text);
+        show(manager, message.shown());
         TextWriter(lastHelp).append(text);
         lastHelpTime = clockMicroseconds();
     }

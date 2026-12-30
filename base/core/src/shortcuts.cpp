@@ -53,8 +53,8 @@ void RowCopy::update(const RowPath &from) {
         if (looksUp) {
             openUnseen(*looksUp);
         }
-        if (own.item && !sameText(label, own.item->label())) {
-            TextWriter(label).append(own.item->label()); /* such as the name of a slot */
+        if (own.item && !sameText(item.label(), own.item->label())) {
+            item = item.named(label.copy(own.item->labelText())); /* such as the name of a slot */
         }
         return;
     }
@@ -64,15 +64,16 @@ void RowCopy::update(const RowPath &from) {
     looksUp = nullptr;
     own = {};
     if (!isThere) {
-        TextWriter(label).append(path.name(), " (gone)");
-        item = Info(label, nullptr);
+        item = Info(label.write("{1} (gone)", path.name()), nullptr);
         picture = {};
+        home = nullptr;
         return;
     }
     const Page &page = *found.on.page;
-    TextWriter(label).append(found.item->label());
-    item = found.item->named(label).thereWhile(nullptr); /* the player can only take off what is shown */
+    item = found.item->named(label.copy(found.item->labelText()))
+               .thereWhile(nullptr); /* the player can only take off what is shown */
     picture = page.picture ? page.picture(*found.item) : Texture{};
+    home = page.title;
     looksUp = page.hasFixedRows ? &page : nullptr;
     if (!found.on.isShared) {
         own = {.page = &page, .item = found.item};
@@ -148,14 +149,20 @@ RowPath added; /* the row that the page is about */
 bool isAtOnce;
 bool isOnQuickAccess;
 bool isPinned;
-char addedLabel[64];
+LabelRoom<64> addedLabel;
+RowText addedText; /* in it */
 char title[80];
-char pinLabel[96];
+LabelRoom<96> pinLabel;
+RowText pinText;
 
 const Page *requestedPage;
 bool isBackRequested;
 
 constexpr const char *notForNumbers = "Not for a number";
+
+void writeTitle(TextWriter &out) {
+    out.write("Add to: {1}", addedText);
+}
 
 void changeList(RowPaths &paths, bool isOn, const char *full) {
     if (!isOn) {
@@ -187,25 +194,25 @@ OpenedRow openAddedRow() {
 void showsHotkey(TextWriter &out) {
     const int32_t index = findHotkey(added);
     if (!isAtOnce) {
-        out.append(notForNumbers);
+        out.write(notForNumbers);
     } else if (index < 0) {
-        out.append("None");
+        out.write("None");
     } else {
-        out.append("R3 + R1 + ", hotkeyButtons[index].label);
+        out.append("R3 + R1 + ", MenuText{hotkeyButtons[index].label});
     }
 }
 
 void showsWheel(TextWriter &out) {
     if (!isAtOnce) {
-        out.append(notForNumbers);
+        out.write(notForNumbers);
         return;
     }
-    out.append(wheelRows.find(added) ? "On" : "Off", ", ", wheelRows.size(), " of ", mostOnWheel, " used");
+    out.write("{1}, {2} of {3} used", MenuText{wheelRows.find(added) ? "On" : "Off"}, wheelRows.size(), mostOnWheel);
 }
 
 Item items[4];
 void openAddTo(const Page &page);
-Page addToPage = {.title = title, .opened = openAddTo, .isWindow = true};
+Page addToPage = {.title = title, .opened = openAddTo, .isWindow = true, .writeTitle = writeTitle};
 
 void openAddTo(const Page & /*page*/) {
     int32_t size = 0;
@@ -221,14 +228,14 @@ void openAddTo(const Page & /*page*/) {
     }
     if (isInMenu(hotkeysFeature)) {
         const Item row = Info("Hotkey", showsHotkey).about("Buttons that use the row while the menu is closed");
-        items[size++] = isAtOnce ? row.onConfirm([] { pickHotkeyFor(added, addedLabel); }) : row;
+        items[size++] = isAtOnce ? row.onConfirm([] { pickHotkeyFor(added, addedText); }) : row;
     }
     if (isInMenu(quickWheelFeature)) {
         const Item row = Info("Quick wheel", showsWheel).about("Puts the row on the wheel and lets you arrange it");
         items[size++] = isAtOnce ? row.onConfirm([] { arrangeWheel(added); }) : row;
     }
     if (isInMenu(pinsFeature)) {
-        items[size++] = Toggle(pinLabel, isPinned)
+        items[size++] = Toggle(pinText, isPinned)
                             .id("pin")
                             .onChange([] {
                                 changeList(pinnedPaths(), isPinned, "There is no room for more pinned rows");
@@ -285,9 +292,10 @@ void showAddTo(Navigation &navigation) {
             return;
         }
         isAtOnce = isUsedAtOnce(*row.item);
-        TextWriter(addedLabel).append(row.item->label());
-        TextWriter(title).append("Add to: ", addedLabel);
-        TextWriter(pinLabel).append("Pin to top of ", row.on.page->title);
+        addedText = addedLabel.copy(row.item->labelText());
+        TextWriter english(title);
+        writeTitle(english);
+        pinText = pinLabel.write("Pin to top of {1}", row.on.page->title);
     }
     navigation.show(addToPage);
 }

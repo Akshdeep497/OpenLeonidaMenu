@@ -2,6 +2,7 @@
 
 #include "core/color_picker.hpp"
 #include "core/controls.hpp"
+#include "core/language.hpp"
 #include "core/themes.hpp"
 #include "ol/input.hpp"
 #include "ol/keyboard.hpp"
@@ -110,6 +111,7 @@ constexpr Setting settings[] = {
     {"show_explanations", config.theme.showsExplanations, true},
     {"smooth_movement", config.theme.movesSmoothly, true},
     {"recent_colors", recentColors},
+    {"language", chosenLanguage},
 };
 
 } // namespace
@@ -151,9 +153,9 @@ void resetColorsAndFonts() {
 void orOfTheme(TextWriter &out, const Item &item) {
     const auto &[value, range, unit] = item.number();
     if (*value == range->min) {
-        out.append("Theme");
+        out.write("Theme");
     } else {
-        out.append(*value, unit);
+        out.append(*value, MenuText{unit});
     }
 }
 

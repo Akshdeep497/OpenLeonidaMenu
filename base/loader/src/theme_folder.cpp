@@ -1,8 +1,5 @@
 #include "ol_loader/theme_folder.hpp"
 
-#include <algorithm>
-#include <cctype>
-
 #include "ol/text.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/picture_fit.hpp"
@@ -32,9 +29,7 @@ HeaderFile unused(const std::string &problem) {
 } // namespace
 
 bool ThemeFolder::hasUsableName() const {
-    const auto isControl = [](char letter) { return std::iscntrl(static_cast<uint8_t>(letter)) != 0; };
-    return name_.size() < OwnTheme::nameSize && !name_.starts_with(' ') && !name_.ends_with(' ') &&
-           std::ranges::none_of(name_, isControl);
+    return isUsableName(name_, OwnTheme::nameSize);
 }
 
 bool ThemeFolder::hasFiles() const {

@@ -172,9 +172,10 @@ class Item {
 
     /* Says what it does, in a sentence that is shown under the menu while the item is selected. It has room for two
      * lines, about 90 characters. */
-    [[nodiscard]] constexpr Item about(const char *explanation) const {
+    [[nodiscard]] constexpr Item about(RowText explanation) const {
         Item item = *this;
-        item.explanation_ = explanation;
+        item.explanation_ = explanation.text();
+        item.explanationKind_ = explanation.kind();
         return item;
     }
 
@@ -210,9 +211,10 @@ class Item {
     }
 
     /* The same item with another label. */
-    [[nodiscard]] constexpr Item named(const char *label) const {
+    [[nodiscard]] constexpr Item named(RowText label) const {
         Item item = *this;
-        item.label_ = label;
+        item.label_ = label.text();
+        item.labelKind_ = label.kind();
         return item;
     }
 
@@ -319,8 +321,12 @@ class Item {
 
     [[nodiscard]] constexpr const char *label() const { return label_; }
 
+    /* The same, with what is known about it. */
+    [[nodiscard]] constexpr RowText labelText() const { return {label_, labelKind_}; }
+
     /* What about() got, or nullptr. */
     [[nodiscard]] constexpr const char *explanation() const { return explanation_; }
+    [[nodiscard]] constexpr RowText explanationText() const { return {explanation_, explanationKind_}; }
 
     /* What id() got, or nullptr. */
     [[nodiscard]] constexpr const char *fixedId() const { return id_; }
@@ -401,15 +407,23 @@ class Item {
     [[nodiscard]] constexpr const ItemFunction &confirmFunction() const { return onConfirm_; }
 
   protected:
-    constexpr Item(const char *label, ItemKind kind) : label_(label), kind_(kind) {}
-    constexpr Item(const char *label, ItemFunction run) : label_(label), kind_(ItemKind::Action), action_(run) {}
-    constexpr Item(const char *label, bool *value) : label_(label), kind_(ItemKind::Toggle), toggle_(value) {}
-    constexpr Item(const char *label, NumberValue value) : label_(label), kind_(ItemKind::Number), number_(value) {}
-    constexpr Item(const char *label, DecimalValue value) : label_(label), kind_(ItemKind::Decimal), decimal_(value) {}
-    constexpr Item(const char *label, ChoiceValue value) : label_(label), kind_(ItemKind::Choice), choice_(value) {}
-    constexpr Item(const char *label, const Page *page) : label_(label), kind_(ItemKind::Submenu), page_(page) {}
-    constexpr Item(const char *label, WriteText text) : label_(label), kind_(ItemKind::Info), text_(text) {}
-    constexpr Item(const char *label, uint32_t *color) : label_(label), kind_(ItemKind::Color), pickedColor_(color) {}
+    constexpr Item(RowText label, ItemKind kind) : label_(label.text()), labelKind_(label.kind()), kind_(kind) {}
+    constexpr Item(RowText label, ItemFunction run)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Action), action_(run) {}
+    constexpr Item(RowText label, bool *value)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Toggle), toggle_(value) {}
+    constexpr Item(RowText label, NumberValue value)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Number), number_(value) {}
+    constexpr Item(RowText label, DecimalValue value)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Decimal), decimal_(value) {}
+    constexpr Item(RowText label, ChoiceValue value)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Choice), choice_(value) {}
+    constexpr Item(RowText label, const Page *page)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Submenu), page_(page) {}
+    constexpr Item(RowText label, WriteText text)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Info), text_(text) {}
+    constexpr Item(RowText label, uint32_t *color)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Color), pickedColor_(color) {}
 
   private:
     const char *label_ = "";
@@ -418,13 +432,15 @@ class Item {
     const char *searchWords_ = nullptr;
     TextFunction addedAs_;
     TextFunction shown_;
+    RowText::Kind labelKind_ = RowText::Kind::Menu;
+    RowText::Kind explanationKind_ = RowText::Kind::Menu;
     ItemKind kind_ = ItemKind::Section;
     bool showsPosition_ = true;
     bool standsAlone_ = false;
     bool isCopy_ = false;
     uint32_t color_ = noColor;
-    ReadColor readColor_ = nullptr;
     Icon icon_;
+    ReadColor readColor_ = nullptr;
     ItemFunction onChange_;
     ItemFunction onConfirm_;
     const void *context_ = nullptr;
@@ -450,48 +466,49 @@ class Item {
 
 /* A heading above the items that follow it. */
 struct Section : Item {
-    explicit constexpr Section(const char *label) : Item(label, ItemKind::Section) {}
+    explicit constexpr Section(RowText label) : Item(label, ItemKind::Section) {}
 };
 
 /* Runs a function. */
 struct Action : Item {
-    constexpr Action(const char *label, ItemFunction run) : Item(label, run) {}
+    constexpr Action(RowText label, ItemFunction run) : Item(label, run) {}
 };
 
 /* Turns a bool on and off. */
 struct Toggle : Item {
-    constexpr Toggle(const char *label, bool &value) : Item(label, &value) {}
+    constexpr Toggle(RowText label, bool &value) : Item(label, &value) {}
 };
 
 /* Changes a number within a range. The unit is shown after it. */
 struct Number : Item {
-    constexpr Number(const char *label, int32_t &value, const IntRange &range, const char *unit = "")
+    constexpr Number(RowText label, int32_t &value, const IntRange &range, const char *unit = "")
         : Item(label, NumberValue{.value = &value, .range = &range, .unit = unit}) {}
-    constexpr Number(const char *label, float &value, const FloatRange &range, const char *unit = "")
+    constexpr Number(RowText label, float &value, const FloatRange &range, const char *unit = "")
         : Item(label, DecimalValue{.value = &value, .range = &range, .unit = unit}) {}
 };
 
-/* Picks one name from a list that ends with nullptr, and stores its index. */
+/* Picks one name from a list that ends with nullptr, and stores its index. For names that are not texts of the menu,
+ * give it Names::asTheyAre(list). */
 struct Choice : Item {
-    constexpr Choice(const char *label, int32_t &index, Names names)
+    constexpr Choice(RowText label, int32_t &index, Names names)
         : Item(label, ChoiceValue{.index = &index, .names = names}) {}
 };
 
 /* Opens another page. */
 struct Submenu : Item {
-    constexpr Submenu(const char *label, const Page &page) : Item(label, &page) {}
+    constexpr Submenu(RowText label, const Page &page) : Item(label, &page) {}
 };
 
 /* Shows a text that a function writes: Info("Version", [](TextWriter &out) { out.append(version::menu); }) */
 struct Info : Item {
-    constexpr Info(const char *label, WriteText write) : Item(label, write) {}
+    constexpr Info(RowText label, WriteText write) : Item(label, write) {}
 };
 
 /* Any color, 0xRRGGBB, which the player picks in a panel beside the menu. The variable has each color on the way there
  * at once, and `onChange` is called for each. When the player cancels, or the game closes the menu, it gets the old one
  * back in the same way. */
 struct ColorPicker : Item {
-    constexpr ColorPicker(const char *label, uint32_t &color) : Item(label, &color) {}
+    constexpr ColorPicker(RowText label, uint32_t &color) : Item(label, &color) {}
 };
 
 /* One of the game's textures. */
@@ -506,14 +523,14 @@ struct PictureFacts {
     static constexpr int32_t mostBars = 4;
 
     struct Bar {
-        char label[24];
+        char label[48];
         char value[16];
         float fill; /* 0 to 1 */
     };
 
     int32_t barCount = 0;
     Bar bars[mostBars] = {};
-    char caption[64] = {}; /* the last line, or empty for the title of the page */
+    char caption[96] = {}; /* the last line, or empty for the title of the page. Write it with ShownWriter */
 
     /* Leaves it out when there is no more room. */
     void addBar(const char *label, const char *value, float fill);
@@ -522,7 +539,7 @@ struct PictureFacts {
 /* For a list that changes while the game runs, make the page and its items non-const and update them
  * in `opened`; the cursor stays within the new count. */
 struct Page {
-    const char *title = "";
+    RowText title = "";
     List<const Item> items;
 
     /* Called before the page is shown, or nullptr. */
@@ -550,6 +567,13 @@ struct Page {
 
     /* Writes a short text beside its name, wherever a row leads to it. */
     void (*note)(TextWriter &out) = nullptr;
+
+    /* For a title that is put together: writes it, in place of `title`. */
+    void (*writeTitle)(TextWriter &out) = nullptr;
+
+    /* For a page with rows of others, such as what a search found: the title of the page that a row is from. It tells
+     * which section of a language file its texts are in. */
+    const char *(*home)(const Item &item) = nullptr;
 };
 
 bool isMenuOpen();

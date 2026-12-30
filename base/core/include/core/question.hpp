@@ -10,6 +10,9 @@ namespace ol {
 /* The window with Yes and No. */
 extern const Page questionPage;
 
+/* What matters about it, as the player sees it. */
+const char *shownQuestionText();
+
 void resetQuestion();
 
 /* Whether one was asked in this frame and is not on the screen yet. */

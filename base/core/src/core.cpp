@@ -8,6 +8,7 @@
 #include "core/host.hpp"
 #include "core/images.hpp"
 #include "core/keyboard.hpp"
+#include "core/language.hpp"
 #include "core/leaving.hpp"
 #include "core/movement.hpp"
 #include "core/music.hpp"
@@ -241,12 +242,10 @@ Input withoutButtons(Input from, uint32_t buttons) {
 
 /* Once, in the message box of the game: this one may take its turn. */
 void greet() {
-    char text[160];
-    TextWriter out(text);
-    out.append("~b~", version::menuName, "~s~ v", version::menu, " loaded~n~Press ");
-    writeOpenComboHelp(out);
-    out.append(" to open");
-    if (showHelp(text)) {
+    char buttons[64];
+    TextWriter combo(buttons);
+    writeOpenComboHelp(combo);
+    if (showHelp({"~b~{1}~s~ v{2} loaded~n~Press {3} to open", version::menuName, version::menu, combo.text()})) {
         log("[ol] ready to play, help text shown");
         greeted = true;
     }
@@ -324,7 +323,7 @@ void typeNumber(const Item &item, const RowPath &path) {
     writeTyped(item, start);
     typedItem = &item;
     typedPath = path;
-    typeText(item.label(), start.text(), [](const char *text) {
+    typeText(item.labelText(), start.text(), [](const char *text) {
         const uint32_t before = hashOfValue(*typedItem);
         if (!setTyped(*typedItem, text)) {
             showNotice("That is not a number that fits here");
@@ -486,6 +485,7 @@ void runFrame() {
     const Movement movement = updateMovement(navigation, config.theme, frameTime);
     updatePreview(navigation, config.theme, movement.opacity);
     updateHeader();
+    updateLanguage();
     updateSpeed();
     publishView(navigation, config.theme, movement);
     setSceneBlur(navigation.isOpen() || movement.opacity > 0.0F);
@@ -611,6 +611,7 @@ void startCore(const Host *host) {
     if (menuDefinition.prepare) {
         menuDefinition.prepare();
     }
+    resetLanguage();
     resetThemes();
     loadSettings(host->settings, host->settingsLength);
     discardGoneRows();

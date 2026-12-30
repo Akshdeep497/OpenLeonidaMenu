@@ -149,6 +149,16 @@ class Names {
     constexpr Names() = default;
     explicit(false) constexpr Names(const char *const *first) : first_(first) {}
 
+    /* Names that are the same in every language: see Name in text.hpp. */
+    static constexpr Names asTheyAre(const char *const *first) {
+        Names names(first);
+        names.areTexts_ = false;
+        return names;
+    }
+
+    /* Whether they are texts of the menu. */
+    [[nodiscard]] constexpr bool areTexts() const { return areTexts_; }
+
     [[nodiscard]] constexpr int32_t size() const {
         int32_t size = 0;
         while (first_[size]) {
@@ -162,6 +172,7 @@ class Names {
 
   private:
     const char *const *first_ = nullptr;
+    bool areTexts_ = true;
 };
 
 template <typename T> constexpr T clamp(T value, T min, T max) {

@@ -3,6 +3,7 @@
 #include "core/api_box.hpp"
 #include "core/code_hook_box.hpp"
 #include "core/external_pad.hpp"
+#include "core/language_box.hpp"
 #include "core/music_box.hpp"
 #include "core/theme_box.hpp"
 #include "core/update_box.hpp"
@@ -53,6 +54,7 @@ struct SharedBlock {
     ThemeBox themes;
     ExternalPadBox externalPad;
     UpdateBox update;
+    LanguageBox languages;
 
     void log(const char *message);
     /* `write` returns the length of what it wrote. */

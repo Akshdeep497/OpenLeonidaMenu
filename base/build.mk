@@ -45,8 +45,8 @@ PRIVATE_INC := -Ibase/core/include
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy lint deploy natives \
-        native-shapes pointers clean help
+.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy \
+        lint deploy natives native-shapes pointers clean help
 
 help:
 	@echo 'make                build the payload with debug information, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
@@ -102,6 +102,30 @@ $(THEMES_SRC): $(THEME_SUMS) $(GEN_THEMES) menu/config.mk
 	$(call say,GEN   themes)
 	$(Q)$(GEN_THEMES) menu/themes '$(DEFAULT_THEME)' $@ $(THEME_PICTURES) \
 	    $(GENERATED)/default_theme.hpp
+
+# --- Languages -----------------------------------------------------------------------------------
+# The same for the files in menu/languages/. A line in one that cannot be read stops the build, a missing one never does.
+
+GEN_LANGUAGES   := $(BUILD)/tools/gen_languages
+LANGUAGES_HDR   := $(GENERATED)/built_in_languages.hpp
+LANGUAGE_SUMS   := $(GENERATED)/languages.sums
+LANGUAGE_READER := $(addprefix base/loader/src/,language_text.cpp toml.cpp files.cpp) \
+                   $(addprefix base/core/src/,text.cpp translation.cpp)
+
+$(GEN_LANGUAGES): base/tools/gen_languages.cpp $(LANGUAGE_READER) $(HEADERS) | $(GENERATED_HDR)
+	@mkdir -p $(dir $@)
+	$(call say,TOOL  $@)
+	$(Q)$(CXX_TEST) $(LANGUAGE) $(WARNINGS) -O2 $(PUBLIC_INC) $(PRIVATE_INC) -Ibase/loader/include $(filter %.cpp,$^) \
+	    -o $@
+
+$(LANGUAGE_SUMS): FORCE
+	@mkdir -p $(dir $@)
+	@cksum menu/languages/*.toml > $@.new 2>/dev/null || true
+	@cmp -s $@.new $@ && rm $@.new || mv $@.new $@
+
+$(LANGUAGES_HDR): $(LANGUAGE_SUMS) $(GEN_LANGUAGES)
+	$(call say,GEN   languages)
+	$(Q)$(GEN_LANGUAGES) menu/languages $@
 
 # --- The part that runs inside the game ----------------------------------------------------------
 
@@ -161,7 +185,7 @@ $(GENERATED)/ui_images.hpp: $(THEMES_SRC) base/tools/embed_images.py
 	$(call say,GEN   images)
 	$(Q)$(PY) base/tools/embed_images.py $(THEME_PICTURES) --out $@
 
-PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
+PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp $(LANGUAGES_HDR)
 
 payload: $(PAYLOAD_PARTS)
 	+@$(MAKE) --no-print-directory -f base/loader/Makefile OUT=$(PAYLOAD) GENERATED=$(GENERATED)
@@ -210,7 +234,8 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     station_list.cpp record_picture.cpp jpeg_reader.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp socket.cpp http_server.cpp menu_api.cpp external_input.cpp \
     block_decoder.cpp picture.cpp loader_lock.cpp files.cpp inflate.cpp png_reader.cpp picture_fit.cpp \
-    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp update.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
+    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp language_text.cpp languages.cpp update.cpp) \
+    $(addprefix base/core/src/,text.cpp translation.cpp) base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 $(BUILD)/tests/objects/loader/base/tests/loader/test_themes.o: $(THEMES_SRC)
 
@@ -219,7 +244,7 @@ $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cp
     hooks.cpp code_hooks.cpp loader_lock.cpp handover.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
     -Ibase/loader/include))
 
-test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden $(GEN_THEMES)
+test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden $(GEN_THEMES) $(GEN_LANGUAGES)
 	$(BUILD)/tests/base
 	$(BUILD)/tests/loader
 	$(BUILD)/tests/hidden

@@ -8,7 +8,7 @@
 
 namespace ol {
 
-inline constexpr size_t explanationCapacity = 200;
+inline constexpr size_t explanationCapacity = 300;
 
 class ExplanationText {
   public:

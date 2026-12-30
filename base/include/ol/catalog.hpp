@@ -40,6 +40,10 @@ struct Catalog {
      * that such a search lists each of them once. */
     bool usesFoundBy = false;
 
+    /* The names of the entries are the same in every language, such as those of vehicles. What gameNameOf says always
+     * is. */
+    bool areNames = false;
+
     /* What stands on top of the page with the groups. */
     LastUsed *lastUsed = nullptr;
 

@@ -4,6 +4,7 @@
 #include "core/images.hpp"
 #include "core/nav.hpp"
 #include "core/play.hpp"
+#include "core/translation.hpp"
 #include "core/view.hpp"
 #include "core/widget.hpp"
 #include "ol/angle.hpp"
@@ -104,35 +105,53 @@ void placeLines(const gfx::Text &text, float x, float y, float room, List<TextSp
 /* A label on one or two lines. */
 class SplitLabel {
   public:
-    SplitLabel(const char *label, float room) {
+    SplitLabel(const RowText &label, float room) {
         constexpr float letterWidth = 29.0F; /* at most */
         const auto longestLine = static_cast<int32_t>(room / letterWidth);
-        TextWriter(text_).append(label);
-        const auto length = static_cast<int32_t>(textLength(text_));
-        int32_t split = 0;
-        for (int32_t i = 1; i < length && length > longestLine; i++) {
-            if (text_[i] == ' ' && (split == 0 || distance(i, length) < distance(split, length))) {
+        ShownWriter(second_).append(label);
+        TextWriter(first_).append(second_);
+        const int32_t width = widthOf(first_);
+        size_t split = 0;
+        int32_t before = 0;
+        for (size_t i = 0; first_[i] != '\0' && width > longestLine; i += letterSize(&first_[i])) {
+            if (i > 0 && canBreakAt(first_, i) &&
+                (split == 0 || distance(before, width) < distance(splitWidth_, width))) {
                 split = i;
+                splitWidth_ = before;
             }
+            before += widthOf(&first_[i], 1);
         }
         if (split > 0) {
-            text_[split] = '\0';
-            second_ = &text_[split + 1];
+            first_[split] = '\0';
+            TextWriter(second_).append(&second_[split + (second_[split] == ' ' ? 1 : 0)]);
+        } else {
+            second_[0] = '\0';
         }
     }
 
-    [[nodiscard]] const char *first() const { return text_; }
-    [[nodiscard]] const char *second() const { return second_; } /* or nullptr */
+    [[nodiscard]] const char *first() const { return first_; }
+    [[nodiscard]] const char *second() const { return second_[0] != '\0' ? second_ : nullptr; }
 
   private:
+    /* In letters of the usual width. */
+    static int32_t widthOf(const char *text, int32_t most = INT32_MAX) {
+        int32_t width = 0;
+        for (int32_t i = 0; i < most && *text != '\0'; i++) {
+            width += isWideLetter(text) ? 2 : 1;
+            text += letterSize(text);
+        }
+        return width;
+    }
+
     /* From the middle, doubled. */
     static int32_t distance(int32_t index, int32_t length) {
         const int32_t offset = (index * 2) - length;
         return offset < 0 ? -offset : offset;
     }
 
-    char text_[64];
-    const char *second_ = nullptr;
+    char first_[96];
+    char second_[96];
+    int32_t splitWidth_ = 0;
 };
 
 struct SliceObjects {
@@ -274,7 +293,7 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
     const Icon icon = item.currentIcon();
     const Box middle = slice.middle();
     const bool hasIcon = config.theme.showsIcons && icon.texture != 0;
-    const SplitLabel label(item.label(), slice.room());
+    const SplitLabel label(item.labelText(), slice.room());
     const uint32_t color = item.isAvailable() ? colors.text : colors.disabled;
     const auto [font, textSize] = look_.style;
     const auto whole = static_cast<float>(textSize);
@@ -289,7 +308,7 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
     if (item.kind() == ItemKind::Toggle && item.isAvailable()) {
         const bool isOn = item.toggle();
         lines[size++] = {
-            .text = isOn ? "On" : "Off",
+            .text = shownText(isOn ? "On" : "Off"),
             .size = sized(whole * 0.73F),
             .color = isOn ? colors.state : colors.disabled,
             .font = font,
@@ -317,9 +336,9 @@ void WheelObjects::updatePage() const {
         page_.setVisible(false);
         return;
     }
-    char text[32];
+    char text[64];
     TextSpan line = {
-        .text = TextWriter(text).append("L1 / R1: page ", page).text(),
+        .text = ShownWriter(text).write("L1 / R1: page {1}", page).text(),
         .size = sized(static_cast<float>(look_.middle.style.size) * 0.83F),
         .color = look_.page,
         .font = look_.middle.style.font,
@@ -348,13 +367,14 @@ void WheelObjects::update() {
     const Box disc = middle.grown(scaled(discRadius));
     drawFill(sheet_, gradient_, disc, disc.width * 0.5F, look_.middle.background);
 
-    char notes[2][96];
-    TextWriter first(notes[0]);
-    TextWriter second(notes[1]);
+    char notes[2][128];
+    ShownWriter first(notes[0]);
+    ShownWriter second(notes[1]);
     const Item *const item = chosen >= 0 && chosen < size ? wheelView.slices[chosen].load() : nullptr;
     writeWheelNotes(first, second, wheelView.mode.load(), item);
+    char name[96];
     TextSpan title = {
-        .text = item ? item->label() : "Quick wheel",
+        .text = ShownWriter(name).append(item ? item->labelText() : RowText("Quick wheel")).text(),
         .size = sized(static_cast<float>(look_.titleStyle.size)),
         .color = look_.title,
         .font = look_.titleStyle.font,
@@ -382,13 +402,8 @@ void WheelObjects::showChanged(const Item &item) {
     constexpr float padding = 40.0F;
     look_ = lookOf(config.theme).wheel;
     char text[144];
-    TextWriter out(text);
-    out.append(item.label(), ": ");
-    if (item.kind() == ItemKind::Toggle) {
-        out.append(item.toggle() ? "On" : "Off");
-    } else {
-        writeItemValue(item, out);
-    }
+    ShownWriter out(text);
+    writeLabelAndValue(item, out);
     TextSpan line = {
         .text = text,
         .size = sized(static_cast<float>(look_.titleStyle.size) * 0.82F),

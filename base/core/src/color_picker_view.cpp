@@ -1,6 +1,7 @@
 #include "core/color_picker_view.hpp"
 
 #include "core/html.hpp"
+#include "core/translation.hpp"
 #include "core/widget.hpp"
 #include "ol/angle.hpp"
 #include "ol/color.hpp"
@@ -251,8 +252,8 @@ void ColorPickerObjects::placeTexts(const Panel &panel, const ColorPickerPlaces 
         span.color = color;
         return span;
     };
-    placeText(oldName_, leftHalf(places.names), withText(name, "Before", colors.text));
-    placeText(newName_, rightHalf(places.names), withText(name, "Now", colors.text));
+    placeText(oldName_, leftHalf(places.names), withText(name, shownText("Before"), colors.text));
+    placeText(newName_, rightHalf(places.names), withText(name, shownText("Now"), colors.text));
     placeText(oldValue_, leftHalf(places.values), withText(name, view.oldText, colors.value));
     placeText(newValue_, rightHalf(places.values), withText(name, view.newText, colors.value));
 }

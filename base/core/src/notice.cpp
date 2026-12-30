@@ -2,6 +2,7 @@
 
 #include "core/api.hpp"
 #include "core/api_pages.hpp"
+#include "core/explanation.hpp"
 #include "ol/game.hpp"
 #include "ol/text.hpp"
 
@@ -10,8 +11,9 @@ namespace ol {
 namespace {
 
 char notice[200];
-uint64_t shownAt;  /* microseconds */
-uint64_t duration; /* the same */
+char noticeOnScreen[explanationCapacity]; /* the same in the language of the player */
+uint64_t shownAt;                         /* microseconds */
+uint64_t duration;                        /* the same */
 NoticeKind kind;
 
 void endIfOlderThan(uint64_t age) {
@@ -22,21 +24,22 @@ void endIfOlderThan(uint64_t age) {
 
 } // namespace
 
-void showNotice(const char *text, float seconds) {
+void showNotice(const Message &message, float seconds) {
     if (isOpeningUnseen()) {
         return;
     }
     const char *const last = currentNotice();
-    const bool isNew = !last || !sameText(last, text);
-    TextWriter(notice).append(text);
+    const bool isNew = !last || !sameText(last, message.english());
+    TextWriter(notice).append(message.english());
+    TextWriter(noticeOnScreen).append(message.shown());
     shownAt = clockMicroseconds();
     duration = static_cast<uint64_t>(seconds * 1e6F);
     kind = NoticeKind::News;
-    noteMessage(text, isNew);
+    noteMessage(notice, isNew);
 }
 
-void showProblemNotice(const char *text) {
-    showNotice(text);
+void showProblemNotice(const Message &message) {
+    showNotice(message);
     if (currentNotice()) {
         kind = NoticeKind::Problem;
     }
@@ -60,6 +63,10 @@ const char *currentNotice() {
         endNotice();
     }
     return notice[0] != '\0' ? notice : nullptr;
+}
+
+const char *shownNotice() {
+    return currentNotice() ? noticeOnScreen : nullptr;
 }
 
 void endReadNotice() {

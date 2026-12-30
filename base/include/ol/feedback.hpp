@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/message.hpp"
 #include "ol/types.hpp"
 
 /*
@@ -18,7 +19,7 @@
 namespace ol {
 
 /* Like showHelp, for why something did not work. The row that was used shakes and gets no check mark. */
-bool showProblem(const char *text);
+bool showProblem(const Message &message);
 
 /* Keeps the circle on the row that was used, for work that the menu does not know about. Call it every frame until it
  * is done. */

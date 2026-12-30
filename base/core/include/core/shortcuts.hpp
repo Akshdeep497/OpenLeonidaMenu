@@ -22,12 +22,15 @@ void discardGoneRows();
 /* A copy of a row to show in another place. It has the same value, as that belongs to a feature. */
 struct RowCopy {
     RowPath path;
-    char label[64] = {};
+    LabelRoom<64> label;
     Item item = Info("", nullptr);
     Texture picture;
     const Page *looksUp = nullptr; /* a page that has to be opened for the row's value */
     PageRow own = {};              /* without an item when its page has to be opened each time */
     bool isThere = false;
+    const char *home = nullptr; /* the title of the page that it is from: see Page::home */
+
+    [[nodiscard]] RowText text() const { return item.labelText(); }
 
     /* Finds the row, or only its value when it is the same as before. This may open other pages. */
     void update(const RowPath &from);
@@ -96,7 +99,7 @@ RowUse useHotkey(const RowPath &path);
 
 /* The window where the player picks a button for a row. */
 extern Page hotkeyPickPage;
-void pickHotkeyFor(const RowPath &path, const char *label);
+void pickHotkeyFor(const RowPath &path, RowText label);
 
 /* --- Adding a row ---------------------------------------------------------------------------- */
 

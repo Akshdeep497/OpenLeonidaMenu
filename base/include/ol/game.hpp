@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ol/message.hpp"
 #include "ol/types.hpp"
 
 namespace ol {
@@ -36,6 +37,6 @@ int32_t fanSpeed();
  * A text with the codes of the game, such as ~b~ (blue), ~s~ (normal) and ~n~ (new line), goes to the game's own help
  * box instead. That shows one after the other, so it can take a while. Returns false while it cannot be shown. For why
  * something did not work, see showProblem in feedback.hpp. */
-bool showHelp(const char *text);
+bool showHelp(const Message &message);
 
 } // namespace ol

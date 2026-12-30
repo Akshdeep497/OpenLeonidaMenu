@@ -71,6 +71,11 @@ const char *nameOf(const CatalogEntry &entry) {
     return copy.text();
 }
 
+/* `shown` is the name of the entry, or the game's name for it. */
+RowText textOf(const Catalog &catalog, const CatalogEntry &entry, const char *shown) {
+    return shown != entry.name || catalog.areNames ? RowText(Name{shown}) : RowText(shown);
+}
+
 void writeEntries(const CatalogGroup &group) {
     gameNamesLength = 0;
     int32_t used = 0;
@@ -79,7 +84,7 @@ void writeEntries(const CatalogGroup &group) {
     }
     for (int32_t i = 0; i < entryCountOf(group); i++) {
         const CatalogEntry &entry = group.entries[i];
-        const Item row = Action(nameOf(entry), choose)
+        const Item row = Action(textOf(*current, entry, nameOf(entry)), choose)
                              .with(&entry)
                              .needs(current->needs)
                              .id(rowIdOf(*current, entry))
@@ -218,7 +223,7 @@ void LastUsed::writeRows(List<Item> rows, const Catalog &catalog, List<const Cat
         const char *const gameName = gameNameOf(catalog, entry);
         TextWriter(row.label).append(gameName ? gameName : entry.name, gameName ? noteOf(entry.name) : "");
         row.catalog = &catalog;
-        rows[++used] = Action(row.label,
+        rows[++used] = Action(textOf(catalog, entry, gameName ? gameName : entry.name).at(row.label),
                               [](const Item &item) {
                                   const Row &chosen = item.context<Row>();
                                   chosen.catalog->choose(chosen.chosen());
