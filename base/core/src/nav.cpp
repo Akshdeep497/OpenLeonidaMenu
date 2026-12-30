@@ -685,6 +685,10 @@ void writeItemValue(const Item &item, TextWriter &out) {
         out.append("Unavailable");
         return;
     }
+    if (item.shownText()) {
+        item.shownText()(out, item);
+        return;
+    }
     switch (item.kind()) {
     case ItemKind::Number:
         out.append(*item.number().value, item.number().unit);
@@ -703,9 +707,6 @@ void writeItemValue(const Item &item, TextWriter &out) {
         if (item.text()) {
             item.text()(out);
         }
-        break;
-    case ItemKind::Submenu:
-        item.shownText()(out, item);
         break;
     default:
         break;

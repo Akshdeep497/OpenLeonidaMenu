@@ -91,6 +91,8 @@ class TextFunction {
         }
     }
 
+    friend constexpr bool operator==(const TextFunction &a, const TextFunction &b) = default;
+
   private:
     Plain plain_ = nullptr;
     WithItem withItem_ = nullptr;
@@ -188,8 +190,8 @@ class Item {
         return item;
     }
 
-    /* For a submenu: a short text beside its arrow, such as what is chosen on its page. `write` is only called for rows
-     * in sight, but in every frame. */
+    /* For a submenu: a short text beside its arrow, such as what is chosen on its page. For a number: a text in place
+     * of it and its unit, such as "Off" for 0. `write` is only called for rows in sight, but in every frame. */
     [[nodiscard]] constexpr Item shows(TextFunction write) const {
         Item item = *this;
         item.shown_ = write;

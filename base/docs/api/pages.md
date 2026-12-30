@@ -46,7 +46,7 @@ Add to an item what it needs, in any order:
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
 | `.color(0xE8705A)` | a small sample of that color on the row, or of what a function returns: see below |
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
-| `.shows(write)` | for a submenu: a short text beside its arrow, such as what is chosen on its page. `write` gets a `TextWriter`, and the item when it asks for it |
+| `.shows(write)` | for a submenu: a short text beside its arrow, such as what is chosen on its page. `write` gets a `TextWriter`, and the item when it asks for it. For a number: a text in its place, such as "Off" for 0 |
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
 | `.about("Cars drive over water")` | a sentence that is shown under the menu while the item is selected |

@@ -126,6 +126,7 @@ struct RowObjects {
     void updateValue(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row,
                      float labelEnd) const;
     void showChoice(const Box &box, const TextSpan &name, const ViewRow &row, float space) const;
+    void showNumber(const Box &box, const TextSpan &text) const;
 };
 
 void showIcon(gfx::Image &image, uint32_t texture, const Box &box) {
@@ -198,6 +199,19 @@ void RowObjects::showChoice(const Box &box, const TextSpan &name, const ViewRow 
     value.setVisible(fits());
 }
 
+/* Beside a slider. A long text gets smaller. */
+void RowObjects::showNumber(const Box &box, const TextSpan &text) const {
+    constexpr float sizes[] = {1.0F, 0.85F, 0.7F, 0.55F};
+    for (const float part : sizes) {
+        TextSpan span = text;
+        span.size = static_cast<int32_t>(static_cast<float>(text.size) * part);
+        value.place(Html(Align::Center, span).text(), box);
+        if (value.textWidth() <= box.width) {
+            return;
+        }
+    }
+}
+
 /* How far from the right edge the sample of a color ends, which leaves room for the control. */
 constexpr float sampleEndBeside(Control control) {
     switch (control) {
@@ -228,7 +242,6 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
         .color = row.disabled ? disabledColor : style.value,
         .font = style.font,
     };
-    Align align = Align::Right;
     Box box = textLine(painter.rowBox(index), size);
     const float right = box.right();
     box.width -= panel.scale * paddingRight;
@@ -251,10 +264,10 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
         break;
     case Control::Slider:
         painter.drawSlider(index, labelEnd, row.fill);
-        align = Align::Center;
         box.width = 2.0F * panel.scale * RowPainter::sliderTextMiddle;
         box.x = right - box.width;
-        break;
+        showNumber(box, text);
+        return;
     case Control::Choice:
         painter.drawChoiceArrows(index);
         box.width = right - box.x - (panel.scale * RowPainter::choiceTextEnd);
@@ -263,7 +276,7 @@ void RowObjects::updateValue(const RowPainter &painter, const RowStyle &style, i
     default:
         break;
     }
-    value.place(Html(align, text).text(), box, row.value[0] != '\0');
+    value.place(Html(Align::Right, text).text(), box, row.value[0] != '\0');
 }
 
 void RowObjects::update(const RowPainter &painter, const RowStyle &style, int32_t index, const ViewRow &row) {

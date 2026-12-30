@@ -120,6 +120,20 @@ std::string valueOf(const Item &item) {
 
 } // namespace
 
+TEST(aNumberCanShowAWordInstead) {
+    static constexpr Item item = Number("Limit", number, range, " km/h").shows([](TextWriter &out, const Item &shown) {
+        if (*shown.number().value == 0) {
+            out.append("Off");
+        } else {
+            out.append(*shown.number().value, shown.number().unit);
+        }
+    });
+    number = 0;
+    CHECK_EQUAL(valueOf(item), "Off");
+    number = 2;
+    CHECK_EQUAL(valueOf(item), "2 km/h");
+}
+
 TEST(aClosedMenuDoesNotMove) {
     Menu menu(rootPage);
     CHECK(menu.navigation.isOpen());

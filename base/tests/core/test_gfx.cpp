@@ -411,6 +411,27 @@ TEST(aChoiceShowsItsPositionWhenThereIsRoom) {
     CHECK(shows(">Rain</font>"));
 }
 
+TEST(aNumberThatIsTooLongIsMadeSmaller) {
+    static constexpr IntRange range = {.min = 0, .max = 2000, .step = 50, .initial = 0};
+    static int32_t speed = 2000;
+    static constexpr Item items[] = {Number("Speed", speed, range, " km/h")};
+    static constexpr Page page = {.title = "Car", .items = items};
+    const auto sizeOf = [](const std::string &text) {
+        const size_t end = fakeGfx.text.rfind(text);
+        const size_t start = fakeGfx.text.rfind("size=\"", end) + 6;
+        return std::stoi(fakeGfx.text.substr(start));
+    };
+    test::startWithoutHud();
+    fakeGfx.letterWidth = 5.0;
+    show(page);
+    FakeMovie hud = makeHud();
+    hud.render(ready + 1);
+    const int32_t normal = sizeOf(">2000 km/h<");
+    fakeGfx.letterWidth = 25.0;
+    hud.render(1);
+    CHECK(sizeOf(">2000 km/h<") < normal);
+}
+
 TEST(longPagesHaveAScrollbar) {
     static constexpr Item items[] = {Info("A", nullptr), Info("B", nullptr), Info("C", nullptr)};
     static constexpr Page page = {.title = "Letters", .items = items};
