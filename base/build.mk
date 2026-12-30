@@ -46,7 +46,7 @@ LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
 .PHONY: payload debug release image test test-base test-menu test-docs texts texts-check check format format-check tidy \
-        lint deploy natives native-shapes pointers clean help
+        lint number-types deploy natives native-shapes pointers clean help
 
 help:
 	@echo 'make                build the payload with debug information, $(PAYLOAD) (needs PS5_PAYLOAD_SDK)'
@@ -57,6 +57,7 @@ help:
 	@echo 'make texts          bring menu/languages/english.toml up to date, and tell what the other languages lack'
 	@echo '                    with MISSING=<language>, write what that one lacks, to paste into its file'
 	@echo 'make check          everything that must pass: image, tests, formatting, linters'
+	@echo 'make number-types   find calls that take another function on the console than in the tests'
 	@echo 'make format         format the C++ and Python sources'
 	@echo 'make natives        find the known natives in a game version: EBOOT=<eboot.bin>'
 	@echo 'make native-shapes  list the arguments of every native: EBOOT=<eboot.bin>'
@@ -284,7 +285,7 @@ texts-check: $(BUILD)/tests/texts.txt
 
 CXX_FILES := $(call find,base menu,*.[ch]pp)
 
-check: image test texts-check format-check tidy lint
+check: image test texts-check format-check tidy lint number-types
 
 format:
 	$(Q)$(FORMAT) -i $(CXX_FILES)
@@ -301,6 +302,12 @@ tidy: $(GENERATED_HDR)
 lint:
 	ruff check base/tools base/tests
 	ruff format --check base/tools base/tests
+
+# The tests cannot show these, as they run with the number types of your computer.
+number-types: $(GENERATED_HDR) $(THEMES_SRC)
+	$(call say,CHECK number types)
+	$(Q)$(PY) base/tools/number_types.py --compiler $(CXX_CORE) $(CORE_SRC) $(MENU_SRC) $(THEMES_SRC) \
+	    -- $(CORE_FLAGS) $(PRIVATE_INC)
 
 # --- Research on a game version ------------------------------------------------------------------
 
