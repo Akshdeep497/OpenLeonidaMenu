@@ -1,5 +1,6 @@
 #include "core/teleport.hpp"
 
+#include "ol/angle.hpp"
 #include "ol/feedback.hpp"
 #include "ol/game.hpp"
 #include "ol/motion.hpp"
@@ -35,6 +36,8 @@ class Teleport {
         }
         moved_ = vehicle.handle() ? Entity(vehicle) : Entity(player);
         origin_ = moved_.position();
+        const Vec3 forward = moved_.forward();
+        heading_ = headingOf(forward.x, forward.y);
         target_ = target;
         arrival_ = arrival;
         started_ = pacedFrames();
@@ -125,7 +128,7 @@ class Teleport {
         natives::sceneLoad.call(target_, sceneRadius, 1);
     }
 
-    void place() const { natives::entitySetPosition.call(moved_, target_, 0.0F, 0, 0, 0, 0); }
+    void place() const { natives::entitySetPosition.call(moved_, target_, heading_, 0, 0, 0, 0); }
 
     void arrive() {
         last_ = origin_;
@@ -154,6 +157,7 @@ class Teleport {
     uint32_t started_ = 0;
     int32_t heightsTried_ = 0;
     Entity moved_; /* the player or their vehicle */
+    float heading_ = 0.0F;
     Vec3 origin_;
     Vec3 target_;
     Vec3 last_; /* where the last one that arrived started */

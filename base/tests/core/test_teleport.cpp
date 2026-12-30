@@ -65,6 +65,17 @@ TEST(teleportsToTheGround) {
     CHECK(!Player::isTeleporting());
 }
 
+TEST(looksTheSameWayAfterATeleport) {
+    constexpr Vec3 east = {.x = 1.0F};
+    start();
+    std::memcpy(fake::playerObject + fake::forwardField, &east, sizeof east);
+    isWorldLoaded = true;
+    CHECK(Player::teleport(target));
+    test::frames(20);
+    CHECK_EQUAL(Place::args[4].f, headingOf(east.x, east.y));
+    CHECK(Place::args[4].f != 0.0F);
+}
+
 TEST(teleportsToAnExactPosition) {
     start();
     isWorldLoaded = true;
