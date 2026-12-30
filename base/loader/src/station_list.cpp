@@ -13,6 +13,7 @@
 #include "ol_loader/log.hpp"
 #include "ol_loader/picture_fit.hpp"
 #include "ol_loader/png_reader.hpp"
+#include "ol_loader/record_picture.hpp"
 #include "ol_loader/song.hpp"
 
 namespace ol::loader {
@@ -27,15 +28,17 @@ bool isPictureName(std::string_view name) {
     });
 }
 
+constexpr uint32_t recordNumber = 1; /* of the picture for stations that have none */
+
 /* Another one for another file and when the file changes, and never 0. The game may keep a picture by it. */
 uint32_t numberOf(const std::string &path) {
     struct stat status = {};
     if (path.empty() || stat(path.c_str(), &status) != 0) {
-        return 0;
+        return recordNumber;
     }
     const std::string all =
         path + "/" + std::to_string(status.st_size) + "/" + std::to_string(static_cast<int64_t>(status.st_mtime));
-    return std::max(checksum(all), 1U);
+    return std::max(checksum(all), recordNumber + 1);
 }
 
 } // namespace
@@ -86,7 +89,7 @@ bool StationList::read() {
     for (size_t i = 0; i < all.size(); i++) {
         Picture &picture = pictures_[i];
         picture.path = i < stations_.size() ? pictureIn(stations_[i].path) : "";
-        picture.wanted = numberOf(picture.path);
+        picture.wanted = i < stations_.size() ? numberOf(picture.path) : 0;
         picture.shown = picture.shown == picture.wanted ? picture.shown : 0;
         if (i < stations_.size()) {
             copyText(all[i].name, stations_[i].name.c_str());
@@ -110,12 +113,19 @@ void StationList::pollPictures() {
         return;
     }
     const auto place = static_cast<size_t>(next - pictures_.begin());
-    const auto [pixels, problem] = readStationPicture(next->path);
-    if (!problem.empty()) {
-        log("music: ", next->path, " is not used: ", problem);
+    StationPicture picture;
+    if (next->wanted != recordNumber) {
+        picture = readStationPicture(next->path);
+    }
+    if (!picture.problem.empty()) {
+        log("music: ", next->path, " is not used: ", picture.problem);
+    }
+    if (picture.pixels.empty()) {
+        next->wanted = recordNumber;
+        picture.pixels = recordPicture(StationBox::pictureSide);
     }
     const uint64_t pictureAt = box_ + offsetof(StationBox, pictures) + (place * StationBox::pictureSize);
-    const bool isUsed = !pixels.empty() && process_.write(pictureAt, pixels) && writeNumber(place, next->wanted);
+    const bool isUsed = process_.write(pictureAt, picture.pixels) && writeNumber(place, next->wanted);
     next->wanted = isUsed ? next->wanted : 0;
     next->shown = next->wanted;
 }

@@ -30,7 +30,7 @@ class Music {
     [[nodiscard]] static const char *stationName(int32_t station);
     [[nodiscard]] static int32_t songCountOf(int32_t station);
 
-    /* The picture in its folder as the name of a texture, for a page. 0 without one, and until it is read. */
+    /* The picture in its folder, or else one of a record, as the name of a texture for a page. 0 until it is read. */
     [[nodiscard]] static uint64_t stationPicture(int32_t station);
 
     /* Lets the game itself draw these pictures too, where it is told to show a texture with such a name. */

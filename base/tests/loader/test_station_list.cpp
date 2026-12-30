@@ -2,6 +2,7 @@
 #include "wave_file.hpp"
 
 #include "ol_loader/music_player.hpp"
+#include "ol_loader/record_picture.hpp"
 #include "ol_loader/station_list.hpp"
 
 #include <algorithm>
@@ -31,6 +32,11 @@ struct Core {
     StationBox &stations = box->stations;
 
     [[nodiscard]] uint64_t address() const { return reinterpret_cast<uint64_t>(box.get()); }
+
+    [[nodiscard]] bool showsRecord(size_t place) const {
+        return stations.stations[place].picture != 0 &&
+               std::ranges::equal(stations.pictures[place], recordPicture(StationBox::pictureSide));
+    }
 
     [[nodiscard]] std::string name(size_t place) const { return stations.stations[place].name; }
 };
@@ -83,6 +89,17 @@ TEST(readsThePictureOfAStation) {
     CHECK_EQUAL(readStationPicture(folder.path("folder.png")).problem, "it cannot be read or is larger than 8 MB");
 }
 
+TEST(drawsARecordForAStationWithoutAPicture) {
+    constexpr size_t side = 64;
+    const std::vector<uint8_t> pixels = recordPicture(side);
+    CHECK_EQUAL(pixels.size(), side * side * 3);
+    const auto redAt = [&](size_t x, size_t y) { return pixels[((y * side) + x) * 3]; };
+    CHECK(redAt(side / 2, side / 2) < 40);        /* the hole */
+    CHECK(redAt((side / 2) + 7, side / 2) > 230); /* the label */
+    CHECK(redAt((side / 2) + 12, side / 2) < 40);
+    CHECK(redAt(0, 0) > redAt(0, side - 1));
+}
+
 TEST(tellsTheCoreAboutTheStations) {
     const MusicFolder folder;
     const std::string longName(62, 'x');
@@ -97,9 +114,12 @@ TEST(tellsTheCoreAboutTheStations) {
     CHECK_EQUAL(core.name(1), "\xe9\x9f\xb3\xe6\xa5\xbd");
     CHECK_EQUAL(core.stations.stations[1].songCount, 2U);
     CHECK_EQUAL(core.box->songCount, 1U);
-    CHECK_EQUAL(core.stations.stations[0].picture, 0U);
+    player.poll();
+    CHECK(core.showsRecord(0));
+    CHECK(!core.showsRecord(1));
     const uint32_t picture = core.stations.stations[1].picture;
     CHECK(picture != 0);
+    CHECK(picture != core.stations.stations[0].picture);
     CHECK(std::ranges::any_of(core.stations.pictures[1], [](uint8_t light) { return light > 200; }));
 
     core.box->wanted.station = 1;
@@ -135,7 +155,7 @@ TEST(readsTheStationsAgainWhenAsked) {
     readAgain();
     CHECK_EQUAL(core.stations.count, 2U);
     CHECK_EQUAL(core.name(0), "Blues");
-    CHECK_EQUAL(core.stations.stations[0].picture, 0U);
+    CHECK(core.showsRecord(0)); /* its file is broken */
     CHECK(core.stations.stations[1].picture != 0);
     CHECK(core.stations.stations[1].picture != first);
 

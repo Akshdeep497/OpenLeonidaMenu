@@ -14,7 +14,7 @@ struct StationBox {
     struct Station {
         char name[nameSize]; /* of its folder; empty for the songs that are in none */
         uint32_t songCount;
-        uint32_t picture; /* 0 without one, and another number for each picture. It comes after the picture itself */
+        uint32_t picture; /* 0 until it is there, and another number for each picture */
     };
 
     uint32_t count;

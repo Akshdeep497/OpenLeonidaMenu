@@ -23,5 +23,6 @@ inside of it are not looked at.
 
 The picture is shown as a square, so what is too wide or too high is cut off on both sides. It can have up to 8 MB and
 4 million pixels, such as 2048 x 2048. When there are several, the first one by name is used.
+A station without a picture shows a record.
 
 If something is missing, `/data/openleonida/loader.log` says why, in the lines that start with "music:".
