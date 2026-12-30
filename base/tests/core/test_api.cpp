@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_languages.hpp"
 #include "fake_natives.hpp"
 #include "game.hpp"
 #include "menu.hpp"
@@ -6,6 +7,7 @@
 
 #include "core/api_box.hpp"
 #include "core/host.hpp"
+#include "core/language.hpp"
 #include "core/notice.hpp"
 #include "core/picture_data.hpp"
 #include "core/row_id.hpp"
@@ -252,6 +254,31 @@ TEST(pressesARow) {
     CHECK(!test::flag);
     CHECK_EQUAL(ask(request(ApiBox::Call::Press, "inner", "speed")).status, 400U);
     CHECK_EQUAL(ask(request(ApiBox::Call::Press, "", "inner")).status, 400U);
+}
+
+TEST(aDisabledRowTellsAProgramWhy) {
+    test::start();
+    test::files = 3;
+    test::whyNotDelete = "They are in use";
+    ApiBox::Request press = request(ApiBox::Call::Press, "files", "delete_the_files");
+    press.saysYes = 1;
+    const Answer refused = ask(press);
+    CHECK_EQUAL(refused.status, 409U);
+    CHECK_EQUAL(refused.text, R"({"ok":false,"error":"disabled","message":"They are in use"})");
+    CHECK_EQUAL(test::files, 3);
+    test::whyNotDelete = nullptr;
+    CHECK_EQUAL(ask(press).status, 200U);
+    CHECK_EQUAL(test::files, 0);
+}
+
+TEST(aProgramCannotChooseALanguageThatTheGameHasNoLettersFor) {
+    test::start();
+    const test::FakeLanguages languages({{.file = "chinese", .name = "\u4e2d\u6587", .letters = Letters::Chinese}});
+    const Answer refused = ask(request(ApiBox::Call::Press, "files/language", "chinese"));
+    CHECK_EQUAL(refused.status, 409U);
+    CHECK(refused.has("The game only has these letters while it runs in Chinese"));
+    CHECK_EQUAL(chosenLanguage, "");
+    CHECK_EQUAL(ask(request(ApiBox::Call::Press, "files/language", "english")).status, 200U);
 }
 
 TEST(aProgramIsAskedInsteadOfTheTv) {

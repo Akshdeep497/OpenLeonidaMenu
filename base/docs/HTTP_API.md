@@ -100,7 +100,7 @@ a question with Yes and No, whose text is the `about` of both rows.
 | `value` | What it is set to, or the text of an `info`. A `color` has `"#1E5BFF"`, or `"none"`. A `page` only has one when its row shows a text, such as what is chosen there |
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
-| `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. Left out otherwise |
+| `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. A request for it is refused with the reason. Left out otherwise |
 | `hidden` | `true` while the menu does not show the row, because the switch it belongs to is off. It can be used all the same. Left out otherwise |
 | `decimals` | How many digits to show after the point |
 | `picture` | The name of its picture, such as `"0x1b9c4d02"`. Only on rows that have one |
@@ -263,6 +263,7 @@ sets or presses does not count as used.
 | 409 | `not_now` | The menu is closed or does not use this button, or the player has the wheel open |
 | 409 | `asks` | The row [asks first](#a-row-that-asks). Nothing was done |
 | 409 | `not_available` | Not in this version of the game |
+| 409 | `disabled` | The row is disabled now, and `message` says why. Nothing was done |
 | 409 | `not_addable` | A slider for a hotkey or the wheel, or a row of a page with `changes` |
 | 409 | `full` | There is no room for more rows |
 | 503 | `busy` | Too many requests wait, or the game did not answer in time, such as in its pause menu |

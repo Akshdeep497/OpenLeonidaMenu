@@ -265,8 +265,8 @@ class Item {
         return item;
     }
 
-    /* Disables the item while this switch is on, for one that would do nothing then. That is for the menu only: a
-     * search, a hotkey and other programs still reach it. The player who presses it is told the reason. */
+    /* Disables the item while this switch is on, for one that would do nothing then. That is for the menu and for other
+     * programs: a search and a hotkey still reach it. Who presses it is told the reason. */
     [[nodiscard]] constexpr Item disabledWhile(const bool &isOn, const char *reason = nullptr) const {
         Item item = *this;
         item.disabledWhile_ = &isOn;

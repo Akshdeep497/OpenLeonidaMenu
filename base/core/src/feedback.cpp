@@ -191,12 +191,18 @@ UsedRow used;
 } // namespace
 
 void explainRefusal(const Item &item) {
-    if (!item.isAvailable()) {
-        showProblemNotice("This version of the game cannot do that");
+    if (item.isAvailable()) {
+        showProblemNotice(whyDisabled(item));
     } else {
-        showProblemNotice(item.disabledReason() ? item.disabledReason()
-                                                : "This does nothing with what is switched on now");
+        showProblemNotice("This version of the game cannot do that");
     }
+}
+
+const char *whyDisabled(const Item &item) {
+    if (const char *const reason = item.disabledReason()) {
+        return reason;
+    }
+    return "This does nothing with what is switched on now";
 }
 
 void resetFeedback() {

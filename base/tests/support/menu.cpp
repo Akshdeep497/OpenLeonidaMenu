@@ -328,6 +328,7 @@ void askToDelete() {
 constexpr Item fileItems[] = {
     Info("Number of files", [](TextWriter &out) { out.append(files); }),
     Action("Delete the files", askToDelete).disabledFor([] { return whyNotDelete; }),
+    Submenu("Language", languagePage),
 };
 constexpr Page filesPage = {.title = "Files", .items = fileItems};
 

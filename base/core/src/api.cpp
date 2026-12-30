@@ -2,6 +2,7 @@
 
 #include "core/api_pages.hpp"
 #include "core/api_shortcuts.hpp"
+#include "core/feedback.hpp"
 #include "core/host.hpp"
 #include "core/keyboard.hpp"
 #include "core/notice.hpp"
@@ -161,6 +162,9 @@ Refusal useRow(JsonWriter &json, const Navigation &navigation, const Request &re
     item = openOriginOf(*found.page, *item).item;
     if (!item->isAvailable()) {
         return notAvailable;
+    }
+    if (item->isDisabled()) {
+        return {409, "disabled", whyDisabled(*item)};
     }
     const uint32_t messages = lastMessage.count;
     const ProgramInUse program(request.saysYes != 0);

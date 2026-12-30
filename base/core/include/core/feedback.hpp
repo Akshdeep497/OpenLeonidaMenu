@@ -31,6 +31,9 @@ void answerForUsedRow(bool isYes);
 /* Tells the player why a row cannot be used now. */
 void explainRefusal(const Item &item);
 
+/* The reason to show for a row that is disabled. */
+const char *whyDisabled(const Item &item);
+
 RowAnswer answerOf(const Page &page, int32_t row);
 
 } // namespace ol
