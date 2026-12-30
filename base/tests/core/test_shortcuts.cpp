@@ -299,6 +299,24 @@ TEST(aHotkeyUsesARow) {
     test::frame();
 }
 
+TEST(aHotkeySwitchesSeveralTogether) {
+    const Shortcuts shortcuts;
+    test::frontDoor = false;
+    test::rearDoor = true;
+    openAddTo({"Doors", "Both"});
+    CHECK(test::choose("Hotkey"));
+    test::frame();
+    CHECK(test::choose("D-pad Left"));
+    test::frame();
+    test::press(test::openCombo);
+    pressHotkey(buttons::padLeft);
+    CHECK(test::frontDoor && test::rearDoor);
+    CHECK_EQUAL(test::game.message, "Both: On");
+    pressHotkey(buttons::padLeft);
+    CHECK(!test::frontDoor && !test::rearDoor);
+    CHECK_EQUAL(test::game.message, "Both: Off");
+}
+
 TEST(aHotkeyHoldKeepsTheMenuAndTheWheelClosed) {
     const Shortcuts shortcuts("quick_wheel_rows=inner/flag\n");
     pressHotkey(buttons::padRight);

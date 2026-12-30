@@ -54,6 +54,10 @@ extern const char *whyNotDelete;
 
 /* The switch of a feature without a `stop`. Whether the menu has it, set before test::start. */
 extern bool plainSwitch;
+
+/* What the row "Both" on the page "Doors" switches together. */
+extern bool frontDoor;
+extern bool rearDoor;
 void usePlainSwitch(bool on);
 
 /* Whether the menu has the quick wheel. Set it before test::start. */

@@ -34,8 +34,9 @@ void fillControl(ViewRow &row, const Item &item) {
         row.control = Control::Submenu;
         break;
     case ItemKind::Toggle:
+    case ItemKind::ToggleGroup:
         row.control = Control::Switch;
-        row.on = item.toggle();
+        row.on = item.switchState() == SwitchState::On;
         break;
     case ItemKind::Number:
     case ItemKind::Decimal:
@@ -78,6 +79,7 @@ const char *crossActionOf(const Item &item) {
     case ItemKind::Submenu:
         return "Open";
     case ItemKind::Toggle:
+    case ItemKind::ToggleGroup:
         return "Switch";
     case ItemKind::Choice:
         return "Next";
@@ -290,7 +292,9 @@ bool isMenuShown(const Navigation &navigation) {
 float controlPosition(const Item &item) {
     switch (item.kind()) {
     case ItemKind::Toggle:
-        return item.toggle() ? 1.0F : 0.0F;
+    case ItemKind::ToggleGroup:
+        return fraction(static_cast<float>(item.switchState()), static_cast<float>(SwitchState::Off),
+                        static_cast<float>(SwitchState::On));
     case ItemKind::Number: {
         const auto &[value, range, unit] = item.number();
         return fraction(static_cast<float>(*value), static_cast<float>(range->min), static_cast<float>(range->max));

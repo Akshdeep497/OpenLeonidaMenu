@@ -247,6 +247,7 @@ void RowObjects::updateValue(const RowPainter &painter, int32_t index, const Vie
         break;
     case Control::Switch:
         painter.drawSwitch(index, row.on, row.fill);
+        box.width = right - box.x - (panel.scale * (end + dot + sample));
         break;
     case Control::Slider:
         painter.drawSlider(index, labelEnd, RowPainter::sliderEnd + extra, row.fill);

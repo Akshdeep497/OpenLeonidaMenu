@@ -286,6 +286,9 @@ uint32_t hashOfValue(const Item &item);
 /* Changes when a page has other rows, whatever their values are. */
 uint32_t hashOfRows(const Page &page);
 
+/* "On", "Off" or "Partial". */
+const char *nameOf(SwitchState state);
+
 /* The text on the right of an item's row: its value, or nothing. */
 void writeItemValue(const Item &item, TextWriter &out);
 

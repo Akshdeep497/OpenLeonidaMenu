@@ -48,11 +48,11 @@ class Wheel {
         test::useQuickWheel(false);
     }
 
-    /* Presses Triangle on a row of the page "Inner Page" or the first one. */
-    static void add(const char *label, bool isInner = true) {
+    /* Presses Triangle on a row of a page, or with nullptr of the first one. */
+    static void add(const char *label, const char *page = "Inner") {
         test::openMenu();
-        if (isInner) {
-            CHECK(test::choose("Inner"));
+        if (page) {
+            CHECK(test::choose(page));
         }
         CHECK(test::select(label));
         test::press(buttons::triangle);
@@ -61,7 +61,7 @@ class Wheel {
         test::press(buttons::cross);
         CHECK(!isArrangingWheel());
         test::press(buttons::circle);
-        if (isInner) {
+        if (page) {
             test::press(buttons::circle);
         }
         test::press(test::openCombo);
@@ -130,6 +130,20 @@ TEST(aSwitchOnTheWheel) {
     CHECK(test::game.saved.find("flag=0\n") != std::string::npos);
 }
 
+TEST(aSwitchForSeveralOnTheWheel) {
+    const Wheel wheel;
+    test::frontDoor = true;
+    test::rearDoor = false;
+    Wheel::add("Both", "Doors");
+    Wheel::open();
+    CHECK(test::shows(">Partial<"));
+    test::frame(left, down);
+    CHECK(test::shows(">Let go to switch it on<"));
+    test::frame();
+    CHECK(test::rearDoor);
+    CHECK(test::shows(">Both: On<"));
+}
+
 TEST(theWheelIsKeptInTheSettings) {
     std::string saved;
     {
@@ -158,7 +172,7 @@ TEST(theWheelLeavesTheHudWithTheMenu) {
 
 TEST(aPageOnTheWheelOpensTheMenuThere) {
     const Wheel wheel;
-    Wheel::add("Inner", false);
+    Wheel::add("Inner", nullptr);
     Wheel::open();
     test::frame(left, up);
     CHECK(test::shows(">Let go to open<"));
@@ -353,7 +367,7 @@ TEST(theHintTellsWhatCanBeAdded) {
 TEST(theRingHasASliceForEachRow) {
     const Wheel wheel;
     Wheel::add("Flag");
-    Wheel::add("Inner", false);
+    Wheel::add("Inner", nullptr);
     Wheel::open();
     test::frame(left, right);
     CHECK(test::shows(">Let go to open<")); /* the lower half begins there */
@@ -379,7 +393,7 @@ TEST(theWheelOpensInEitherOrder) {
 TEST(theRowsOfTheWheelCanBeArranged) {
     const Wheel wheel;
     Wheel::add("Flag");
-    Wheel::add("Inner", false);
+    Wheel::add("Inner", nullptr);
     test::openMenu();
     CHECK(test::choose("Wheel"));
     test::frame();
@@ -621,7 +635,7 @@ TEST(aNewRowGoesToTheNextPageWithRoom) {
     CHECK(test::game.saved.find("quick_wheel_rows=garage/row_1_1|garage/row_1_2|") != std::string::npos);
 
     /* That page was shown last. */
-    Wheel::add("Inner", false);
+    Wheel::add("Inner", nullptr);
     CHECK_EQUAL(wheelRows.on(2).at(1), RowPath("inner"));
 }
 

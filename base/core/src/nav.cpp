@@ -183,7 +183,8 @@ List<const RepeatSpeed> speedsOf(const Item &item) {
 bool adjust(const Item &item, int32_t steps) {
     switch (item.kind()) {
     case ItemKind::Toggle:
-        item.toggle() = !item.toggle();
+    case ItemKind::ToggleGroup:
+        item.switchTo(item.switchState() != SwitchState::On);
         return true;
     case ItemKind::Number: {
         const auto &[value, range, unit] = item.number();
@@ -214,7 +215,7 @@ bool adjust(const Item &item, int32_t steps) {
 }
 
 bool hasValue(const Item &item) {
-    return item.kind() == ItemKind::Toggle || item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal ||
+    return item.isSwitch() || item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal ||
            item.kind() == ItemKind::Choice;
 }
 
@@ -263,7 +264,7 @@ ItemUse useItem(const Item &item) {
         item.action()(item);
         return ItemUse::Acted;
     }
-    const bool isSwitched = item.kind() == ItemKind::Toggle || item.kind() == ItemKind::Choice;
+    const bool isSwitched = item.isSwitch() || item.kind() == ItemKind::Choice;
     if (!isSwitched || !adjust(item, 1)) {
         return ItemUse::Nothing;
     }
@@ -433,7 +434,8 @@ bool Navigation::changesCategory(const Input &input) {
 bool Navigation::canReset() const {
     const Level &level = top();
     const List<const Item> items = level.page->items;
-    return isOpen_ && items.contains(level.cursor) && items[level.cursor].isUsable() && settingFor(items[level.cursor]);
+    return isOpen_ && items.contains(level.cursor) && items[level.cursor].isUsable() &&
+           ol::canReset(items[level.cursor]);
 }
 
 uint32_t Navigation::usedButtons() const {
@@ -649,14 +651,13 @@ void Navigation::handlePage(const Input &input, NavigationEvents &events, float 
         return;
     }
     events.path = usedPathOf(path, origin);
-    events.isSwitch = item.kind() == ItemKind::Toggle;
+    events.isSwitch = item.isSwitch();
     events.valueBefore = hashOfValue(item);
     if (steps != 0) {
         change(input, item, steps, events);
     }
-    const Setting *const setting = input.isPressed(buttons::square) ? settingFor(item) : nullptr;
-    if (setting) {
-        setting->reset();
+    if (input.isPressed(buttons::square) && ol::canReset(item)) {
+        resetItem(item);
         item.changeFunction()(item);
         events.changed = true;
     }
@@ -737,7 +738,8 @@ uint32_t hashOfRows(const Page &page) {
 uint32_t hashOfValue(const Item &item) {
     switch (item.kind()) {
     case ItemKind::Toggle:
-        return item.toggle() ? 1 : 0;
+    case ItemKind::ToggleGroup:
+        return static_cast<uint32_t>(item.switchState());
     case ItemKind::Number:
         return static_cast<uint32_t>(*item.number().value);
     case ItemKind::Decimal:
@@ -751,6 +753,18 @@ uint32_t hashOfValue(const Item &item) {
     }
 }
 
+const char *nameOf(SwitchState state) {
+    switch (state) {
+    case SwitchState::Off:
+        return "Off";
+    case SwitchState::Partial:
+        return "Partial";
+    case SwitchState::On:
+        return "On";
+    }
+    return "";
+}
+
 void writeItemValue(const Item &item, TextWriter &out) {
     if (!item.isAvailable()) {
         out.write("Unavailable");
@@ -761,6 +775,11 @@ void writeItemValue(const Item &item, TextWriter &out) {
         return;
     }
     switch (item.kind()) {
+    case ItemKind::ToggleGroup:
+        if (item.switchState() == SwitchState::Partial) { /* the switch itself shows the others */
+            out.write(nameOf(SwitchState::Partial));
+        }
+        break;
     case ItemKind::Number:
         out.append(*item.number().value, MenuText{item.number().unit});
         break;
@@ -793,8 +812,8 @@ void writeItemValue(const Item &item, TextWriter &out) {
 
 void writeLabelAndValue(const Item &item, TextWriter &out) {
     out.append(item.labelText(), ": ");
-    if (item.kind() == ItemKind::Toggle) {
-        out.write(item.toggle() ? "On" : "Off");
+    if (item.isSwitch()) {
+        out.write(nameOf(item.switchState()));
     } else {
         writeItemValue(item, out);
     }

@@ -113,6 +113,7 @@ const char *kindOf(const Item &item) {
     case ItemKind::Action:
         return "action";
     case ItemKind::Toggle:
+    case ItemKind::ToggleGroup:
         return "toggle";
     case ItemKind::Number:
     case ItemKind::Decimal:
@@ -132,7 +133,11 @@ const char *kindOf(const Item &item) {
 void writeValue(JsonWriter &json, const Item &item) {
     switch (item.kind()) {
     case ItemKind::Toggle:
-        json.field("value", item.toggle());
+    case ItemKind::ToggleGroup:
+        json.field("value", item.switchState() == SwitchState::On);
+        if (item.switchState() == SwitchState::Partial) {
+            json.field("partial", true);
+        }
         break;
     case ItemKind::Number:
         json.field("value", *item.number().value);
@@ -204,7 +209,7 @@ void writeRow(JsonWriter &json, const Page &page, const Item &item, const char *
         json.field("dot", true);
     }
     const bool hasValue = item.kind() == ItemKind::Number || item.kind() == ItemKind::Decimal ||
-                          item.kind() == ItemKind::Choice || item.kind() == ItemKind::Toggle;
+                          item.kind() == ItemKind::Choice || item.isSwitch();
     if (hasValue && item.confirmFunction()) {
         json.field("press", true);
     }

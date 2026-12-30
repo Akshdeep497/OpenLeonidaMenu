@@ -51,7 +51,7 @@ The same as Cross does with it in the menu:
 
 | Row | On the wheel |
 |---|---|
-| `Toggle` | switches it, and shows whether it is on |
+| `Toggle`, `ToggleGroup` | switches it, and shows whether it is on |
 | `Action`, or any row with `onConfirm` | does it |
 | `Choice` | goes to the next one |
 | `Submenu` | opens the menu on that page |

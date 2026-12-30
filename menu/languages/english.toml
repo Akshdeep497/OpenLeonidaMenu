@@ -194,9 +194,10 @@ name = "English"
 "The game only has these letters while it runs in Korean" = "The game only has these letters while it runs in Korean"
 
 # In base/core/src/nav.cpp
+"Partial" = "Partial"
+"On" = "On"
 "Unavailable" = "Unavailable"
 "None" = "None"
-"On" = "On"
 
 # In base/core/src/particles.cpp
 "Natural" = "Natural"

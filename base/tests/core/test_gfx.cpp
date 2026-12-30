@@ -312,6 +312,29 @@ TEST(rowsShowTheirControls) {
     CHECK_EQUAL(shownRow(6).choices, 0);
 }
 
+TEST(aSwitchForSeveralStandsInTheMiddleWhileSomeAreOn) {
+    static bool first;
+    static bool second;
+    static constexpr bool *const both[] = {&first, &second};
+    static constexpr Item items[] = {ToggleGroup("Both", both)};
+    static constexpr Page page = {.title = "Controls", .items = items};
+    test::startWithoutHud();
+    show(page);
+    CHECK_EQUAL(shownRow(0).control, Control::Switch);
+    CHECK_EQUAL(shownRow(0).fill, 0.0F);
+    CHECK_EQUAL(shownRow(0).value, "");
+    second = true;
+    show(page);
+    CHECK(!shownRow(0).on);
+    CHECK_EQUAL(shownRow(0).fill, 0.5F);
+    CHECK_EQUAL(shownRow(0).value, "Partial");
+    first = true;
+    show(page);
+    CHECK(shownRow(0).on);
+    CHECK_EQUAL(shownRow(0).fill, 1.0F);
+    CHECK_EQUAL(shownRow(0).value, "");
+}
+
 TEST(valuesThatAreNotNormalHaveADot) {
     static constexpr IntRange range = {.min = 0, .max = 10, .step = 1, .initial = 0};
     static constexpr FloatRange floatRange = {.min = 0.5F, .max = 2.0F, .step = 0.25F, .initial = 1.0F, .decimals = 2};

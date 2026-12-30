@@ -99,7 +99,7 @@ bool wasClosed;
 bool setValue(const Item &item, const Request &request) {
     const uint32_t before = hashOfValue(item);
     const bool isSwitch = request.kind == ApiBox::Value::Switch;
-    if (item.kind() != ItemKind::Toggle && isSwitch) {
+    if (!item.isSwitch() && isSwitch) {
         return false;
     }
     if ((item.kind() == ItemKind::Color) != (request.kind == ApiBox::Value::Color)) {
@@ -107,10 +107,11 @@ bool setValue(const Item &item, const Request &request) {
     }
     switch (item.kind()) {
     case ItemKind::Toggle:
+    case ItemKind::ToggleGroup:
         if (!isSwitch) {
             return false;
         }
-        item.toggle() = request.value != 0.0;
+        item.switchTo(request.value != 0.0);
         break;
     case ItemKind::Number: {
         const auto &[value, range, unit] = item.number();

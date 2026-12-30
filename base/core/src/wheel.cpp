@@ -393,8 +393,8 @@ void writeUse(TextWriter &out, const Item &item) {
         out.write("Does not work in this version of the game");
     } else if (item.confirmFunction() || item.kind() == ItemKind::Action) {
         out.write("Let go to use it");
-    } else if (item.kind() == ItemKind::Toggle) {
-        out.write(item.toggle() ? "Let go to switch it off" : "Let go to switch it on");
+    } else if (item.isSwitch()) {
+        out.write(item.switchState() == SwitchState::On ? "Let go to switch it off" : "Let go to switch it on");
     } else if (item.kind() == ItemKind::Choice) {
         out.write("Let go for {1}", nextNameOf(item.choice()));
     } else {

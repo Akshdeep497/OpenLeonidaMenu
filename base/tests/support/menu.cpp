@@ -147,6 +147,8 @@ void (*onFacts)(PictureFacts &out);
 bool (*onStop)();
 void (*onLeaveHud)();
 bool plainSwitch;
+bool frontDoor;
+bool rearDoor;
 Texture noCarPicture;
 uint64_t car;
 int32_t slot;
@@ -338,6 +340,14 @@ constexpr Item colorItems[] = {
 };
 constexpr Page colorsPage = {.title = "Lamps", .items = colorItems};
 
+constexpr bool *const doors[] = {&frontDoor, &rearDoor};
+constexpr Item doorItems[] = {
+    ToggleGroup("Both", doors),
+    Toggle("Front", frontDoor),
+    Toggle("Rear", rearDoor),
+};
+constexpr Page doorsPage = {.title = "Doors", .items = doorItems};
+
 constexpr Item mainItems[] = {
     Submenu("Inner", innerPage),
     Number("Scale", config.theme.scale, layout::scale, "%"),
@@ -351,6 +361,7 @@ constexpr Item mainItems[] = {
     Submenu("Slots", slotsPage),
     Submenu("Files", filesPage),
     Submenu("Lamps", colorsPage),
+    Submenu("Doors", doorsPage),
 };
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 

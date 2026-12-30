@@ -33,6 +33,7 @@ To show it, add `Submenu("Example", examplePage)` to another page, such as the f
 | `Section("Health")` | a heading |
 | `Action("Heal", heal)` | runs `void heal()` or `void heal(const Item &item)` |
 | `Toggle("God mode", godMode)` | a `bool` |
+| `ToggleGroup("All lamps", lamps)` | one switch for several others: see [below](#one-switch-for-several) |
 | `Number("Speed", speed, speedRange, "%")` | an `int32_t` with an `IntRange`, or a `float` with a `FloatRange` |
 | `Choice("Weather", weather, weatherNames)` | one of a list of names that ends with `nullptr` |
 | `ColorPicker("Lamp", lamp)` | any color, in a `uint32_t` as 0xRRGGBB: see [below](#a-color-of-the-players-own) |
@@ -119,6 +120,30 @@ The function is asked for the rows in sight, in every frame, so the dot goes as 
 what is known already. The dot has the color `changed_dot` of the [theme](../THEMES.md), or that of the text on the selected
 row. It works in both layouts and beside the text of `.shows` or of a page's `note`. Other programs get it as
 [`dot`](../HTTP_API.md#what-the-tv-shows).
+
+## One switch for several
+
+A `ToggleGroup` turns several switches on and off together. It keeps nothing itself: it is on when all of them are, off
+when none is, and shows "Partial" in between. Cross, Left and Right turn all of them on, or all of them off when all are
+on already.
+
+```cpp
+bool frontLamp;
+bool rearLamp;
+constexpr bool *const lamps[] = {&frontLamp, &rearLamp};
+
+constexpr Item lampRows[] = {
+    ToggleGroup("All lamps", lamps),
+    Toggle("Front lamp", frontLamp).partOf([] { return true; }),
+    Toggle("Rear lamp", rearLamp).partOf([] { return true; }),
+};
+```
+
+- `partOf` with a function that always says yes only puts the rows a step to the right.
+- The player's change calls `onChange` of the group, not those of its switches.
+- Square gives each of its switches the first value of its [setting](features.md#settings).
+- Everywhere else, such as on the wheel, on a hotkey and for [other programs](../HTTP_API.md), it works like a `Toggle`.
+- For the rows that `showActiveRows` lists, add its switches and not the group, or the player sees the same thing twice.
 
 ## A color of the player's own
 

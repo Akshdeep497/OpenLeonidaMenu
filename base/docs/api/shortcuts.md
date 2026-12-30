@@ -65,7 +65,7 @@ search:
 | Row | Counts |
 |---|---|
 | Action, or any row with `onConfirm` | when it is pressed. One that [asks first](screen.md#a-question-before-something-bad) counts after Yes |
-| `Toggle` | when it is switched |
+| `Toggle`, `ToggleGroup` | when it is switched |
 | `Number`, `Decimal`, `Choice` | when the player leaves the row with another value than before. With a hotkey or on the wheel, at once |
 
 A page that was only opened does not count, nor do the settings of hotkeys and the wheel, a row that
@@ -75,7 +75,7 @@ A page that was only opened does not count, nor do the settings of hotkeys and t
 
 | Row | Quick access, pins | Hotkey, wheel |
 |---|---|---|
-| `Toggle`, `Action`, `Choice`, `Submenu`, or any row with `onConfirm` | yes | yes |
+| `Toggle`, `ToggleGroup`, `Action`, `Choice`, `Submenu`, or any row with `onConfirm` | yes | yes |
 | `Number`, `Decimal` | yes | no |
 | `Info` and headings | no | no |
 

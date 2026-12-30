@@ -69,6 +69,8 @@ const void *valueOf(const Item &item) {
     switch (item.kind()) {
     case ItemKind::Toggle:
         return &item.toggle();
+    case ItemKind::ToggleGroup:
+        return static_cast<const void *>(item.switches().begin());
     case ItemKind::Number:
         return item.number().value;
     case ItemKind::Decimal:

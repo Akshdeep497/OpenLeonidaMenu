@@ -33,7 +33,7 @@ int32_t sized(float size) {
 }
 
 bool isSwitchedOn(const Item &item) {
-    return item.kind() == ItemKind::Toggle && item.isAvailable() && item.toggle();
+    return item.isSwitch() && item.isAvailable() && item.switchState() == SwitchState::On;
 }
 
 /* One of the equal parts of the ring. */
@@ -305,12 +305,11 @@ void WheelObjects::updateSlice(SliceObjects &objects, const Slice &slice, const 
             lines[size++] = {.text = text, .size = sized(whole), .color = color, .font = font};
         }
     }
-    if (item.kind() == ItemKind::Toggle && item.isAvailable()) {
-        const bool isOn = item.toggle();
+    if (item.isSwitch() && item.isAvailable()) {
         lines[size++] = {
-            .text = shownText(isOn ? "On" : "Off"),
+            .text = shownText(nameOf(item.switchState())),
             .size = sized(whole * 0.73F),
-            .color = isOn ? colors.state : colors.disabled,
+            .color = isSwitchedOn(item) ? colors.state : colors.disabled,
             .font = font,
         };
     }

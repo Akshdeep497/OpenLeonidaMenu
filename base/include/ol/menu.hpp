@@ -63,7 +63,10 @@ struct Icon {
     uint32_t back = 0;    /* another texture to draw behind it, such as a round badge, or 0 */
 };
 
-enum class ItemKind : uint8_t { Section, Action, Toggle, Number, Decimal, Choice, Submenu, Info, Color };
+/* What a switch shows. Only a ToggleGroup can be partly on. */
+enum class SwitchState : uint8_t { Off, Partial, On };
+
+enum class ItemKind : uint8_t { Section, Action, Toggle, ToggleGroup, Number, Decimal, Choice, Submenu, Info, Color };
 
 /* Writes a text for an item. A function or a lambda without captures, which may ask for the item. */
 class TextFunction {
@@ -108,6 +111,7 @@ class Item {
     using IsChecked = bool (*)(const Item &item);
     using HasDot = bool (*)(const Item &item);
     using WhyNot = const char *(*)();
+    using Switches = List<bool *const>;
 
     struct NumberValue {
         int32_t *value;
@@ -406,9 +410,39 @@ class Item {
     /* Whether the player can use it in the menu now. */
     [[nodiscard]] bool isUsable() const { return isAvailable() && !isDisabled(); }
 
+    /* A Toggle or a ToggleGroup. The next two are for these. */
+    [[nodiscard]] constexpr bool isSwitch() const {
+        return kind_ == ItemKind::Toggle || kind_ == ItemKind::ToggleGroup;
+    }
+
+    [[nodiscard]] constexpr SwitchState switchState() const {
+        if (kind_ == ItemKind::Toggle) {
+            return *toggle_ ? SwitchState::On : SwitchState::Off;
+        }
+        int32_t on = 0;
+        for (const bool *each : switches_) {
+            on += *each ? 1 : 0;
+        }
+        if (on == 0) {
+            return SwitchState::Off;
+        }
+        return on == switches_.size() ? SwitchState::On : SwitchState::Partial;
+    }
+
+    constexpr void switchTo(bool isOn) const {
+        if (kind_ == ItemKind::Toggle) {
+            *toggle_ = isOn;
+            return;
+        }
+        for (bool *each : switches_) {
+            *each = isOn;
+        }
+    }
+
     /* What it holds, for the kinds that have it. */
     [[nodiscard]] constexpr const ItemFunction &action() const { return action_; }
     [[nodiscard]] constexpr bool &toggle() const { return *toggle_; }
+    [[nodiscard]] constexpr const Switches &switches() const { return switches_; }
     [[nodiscard]] constexpr const NumberValue &number() const { return number_; }
     [[nodiscard]] constexpr const DecimalValue &decimal() const { return decimal_; }
     [[nodiscard]] constexpr const ChoiceValue &choice() const { return choice_; }
@@ -424,6 +458,8 @@ class Item {
         : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Action), action_(run) {}
     constexpr Item(RowText label, bool *value)
         : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Toggle), toggle_(value) {}
+    constexpr Item(RowText label, Switches switches)
+        : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::ToggleGroup), switches_(switches) {}
     constexpr Item(RowText label, NumberValue value)
         : label_(label.text()), labelKind_(label.kind()), kind_(ItemKind::Number), number_(value) {}
     constexpr Item(RowText label, DecimalValue value)
@@ -468,6 +504,7 @@ class Item {
     union {
         ItemFunction action_ = {};
         bool *toggle_;
+        Switches switches_;
         NumberValue number_;
         DecimalValue decimal_;
         ChoiceValue choice_;
@@ -490,6 +527,17 @@ struct Action : Item {
 /* Turns a bool on and off. */
 struct Toggle : Item {
     constexpr Toggle(RowText label, bool &value) : Item(label, &value) {}
+};
+
+/* One switch for several others, which have rows of their own. It is on when all of them are, off when none is, and
+ * "Partial" in between. The player turns all of them on with it, or all of them off when all are on. Only its own
+ * onChange() is called then, not theirs.
+ *
+ *     constexpr bool *const lamps[] = {&frontLamp, &rearLamp};
+ *     ToggleGroup("All lamps", lamps),
+ */
+struct ToggleGroup : Item {
+    constexpr ToggleGroup(RowText label, Switches switches) : Item(label, switches) {}
 };
 
 /* Changes a number within a range. The unit is shown after it. */

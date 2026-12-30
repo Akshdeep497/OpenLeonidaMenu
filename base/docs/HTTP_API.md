@@ -98,6 +98,7 @@ a question with Yes and No, whose text is the `about` of both rows.
 |---|---|
 | `kind` | `section`, `action`, `toggle`, `number`, `choice`, `color`, `page` or `info` |
 | `value` | What it is set to, or the text of an `info`. A `color` has `"#1E5BFF"`, or `"none"`. A `page` only has one when its row shows a text, such as what is chosen there |
+| `partial` | `true` on a `toggle` that stands for several others while only some of them are on. Its `value` is `false` then, and setting it turns all of them on or off. Left out otherwise |
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
 | `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. A request for it is refused with the reason. Left out otherwise |

@@ -164,6 +164,46 @@ TEST(changesValues) {
     CHECK_EQUAL(choice, 0);
 }
 
+TEST(aGroupTurnsItsSwitchesOnAndOffTogether) {
+    static bool first;
+    static bool second;
+    static constexpr bool *const both[] = {&first, &second};
+    static constexpr Item items[] = {ToggleGroup("Both", both).onChange(change)};
+    static constexpr Page page = {.title = "Group", .items = items};
+    const Item &group = items[0];
+    for (const uint32_t button : {buttons::cross, buttons::padRight, buttons::padLeft}) {
+        first = false;
+        second = false;
+        Menu menu(page);
+        CHECK_EQUAL(group.switchState(), SwitchState::Off);
+        CHECK(menu.tap(button).isSwitch);
+        CHECK(first && second);
+        CHECK_EQUAL(group.switchState(), SwitchState::On);
+        menu.tap(button);
+        CHECK(!first && !second);
+
+        second = true;
+        CHECK_EQUAL(group.switchState(), SwitchState::Partial);
+        menu.tap(button);
+        CHECK(first && second);
+        CHECK_EQUAL(changes, 3);
+    }
+}
+
+TEST(squareGivesEachSwitchOfAGroupItsNormalValue) {
+    static constexpr bool *const both[] = {&test::flag, &toggle};
+    static constexpr Item items[] = {ToggleGroup("Both", both), ToggleGroup("Not saved", {&both[1], 1})};
+    static constexpr Page page = {.title = "Group", .items = items};
+    Menu menu(page);
+    test::flag = false;
+    toggle = true;
+    CHECK(menu.tap(buttons::square).changed);
+    CHECK(test::flag);
+    CHECK(toggle); /* it is in no settings */
+    menu.tap(buttons::padDown);
+    CHECK(!menu.navigation.canReset());
+}
+
 TEST(squareGivesASettingItsNormalValue) {
     static constexpr IntRange speeds = {.min = 0, .max = 10, .step = 1, .initial = 0};
     static constexpr Item items[] = {

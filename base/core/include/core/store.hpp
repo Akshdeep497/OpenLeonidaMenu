@@ -23,6 +23,11 @@ const Setting *settingFor(const void *value);
 /* The setting behind a number, a choice or a color, which knows its normal value, or nullptr. */
 const Setting *settingFor(const Item &item);
 
+/* Whether Square does something on the item, and what: it gives it the normal value of its setting, or each switch of a
+ * group its own. */
+bool canReset(const Item &item);
+void resetItem(const Item &item);
+
 /* True once after a setting changed since the last load. */
 bool haveSettingsChanged();
 

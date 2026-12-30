@@ -243,6 +243,24 @@ TEST(setsAValue) {
     CHECK(ask(request(ApiBox::Call::Page, "wheel")).has(R"("value":2)"));
 }
 
+TEST(switchesSeveralTogether) {
+    test::start();
+    test::frontDoor = false;
+    test::rearDoor = false;
+    CHECK(set("doors", "front", 1, ApiBox::Value::Switch).has(R"("value":true)"));
+    CHECK(ask(request(ApiBox::Call::Page, "doors"))
+              .has(R"({"id":"both","kind":"toggle","label":"Both","value":false,"partial":true})"));
+    CHECK(set("doors", "both", 1, ApiBox::Value::Switch).has(R"("label":"Both","value":true})"));
+    CHECK(test::rearDoor);
+    test::frontDoor = false;
+    CHECK(set("doors", "both", 0, ApiBox::Value::Switch).has(R"("label":"Both","value":false})"));
+    CHECK(!test::rearDoor);
+    CHECK_EQUAL(set("doors", "both", 1).status, 400U);
+    CHECK(ask(request(ApiBox::Call::Press, "doors", "front")).has(R"("label":"Front","value":true)"));
+    CHECK(ask(request(ApiBox::Call::Press, "doors", "both")).has(R"("label":"Both","value":true})"));
+    CHECK(test::rearDoor);
+}
+
 TEST(refusesAValueThatDoesNotFitTheRow) {
     test::start();
     CHECK_EQUAL(set("inner", "flag", 1).status, 400U);

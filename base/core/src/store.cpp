@@ -369,6 +369,33 @@ const Setting *settingFor(const Item &item) {
     }
 }
 
+bool canReset(const Item &item) {
+    if (item.kind() != ItemKind::ToggleGroup) {
+        return settingFor(item);
+    }
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const bool *each : item.switches()) {
+        if (settingFor(each)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void resetItem(const Item &item) {
+    if (const Setting *const setting = settingFor(item)) {
+        setting->reset();
+    }
+    if (item.kind() != ItemKind::ToggleGroup) {
+        return;
+    }
+    for (const bool *each : item.switches()) {
+        if (const Setting *const setting = settingFor(each)) {
+            setting->reset();
+        }
+    }
+}
+
 void loadSettings(const char *text, size_t length) {
     eachSetting([](const Setting &setting) {
         setting.reset();

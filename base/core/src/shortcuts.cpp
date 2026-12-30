@@ -82,8 +82,8 @@ void RowCopy::update(const RowPath &from) {
 
 bool isUsedAtOnce(const Item &item) {
     const ItemKind kind = item.kind();
-    return kind == ItemKind::Action || kind == ItemKind::Toggle || kind == ItemKind::Choice ||
-           kind == ItemKind::Submenu || kind == ItemKind::Color || item.confirmFunction();
+    return kind == ItemKind::Action || item.isSwitch() || kind == ItemKind::Choice || kind == ItemKind::Submenu ||
+           kind == ItemKind::Color || item.confirmFunction();
 }
 
 bool isKindToAdd(const Item &item) {
