@@ -13,7 +13,7 @@ namespace {
 
 /* Some pages have hundreds of rows. */
 constexpr RepeatSpeed quickSpeeds[] = {
-    {.after = 0.3F, .rate = 20.0F},
+    {.after = 0.2F, .rate = 20.0F},
     {.after = 0.5F, .rate = 45.0F},
     {.after = 2.0F, .rate = 90.0F},
     {.after = 4.0F, .rate = 180.0F},
@@ -223,13 +223,12 @@ int32_t HeldDirection::update(const Input &input, uint32_t button, List<const Re
         return input.isPressed(button) ? 1 : 0;
     }
     held_ += seconds;
-    float rate = 0.0F;
     for (const RepeatSpeed &speed : speeds) {
         if (held_ >= speed.after) {
-            rate = speed.rate;
+            rate_ = speed.rate;
         }
     }
-    due_ += rate * seconds;
+    due_ += rate_ * seconds;
     const auto steps = static_cast<int32_t>(due_);
     due_ -= static_cast<float>(steps);
     return steps;
@@ -443,6 +442,15 @@ int32_t Navigation::visibleRows() const {
         return visibleRows_.inWindow;
     }
     return categories() ? visibleRows_.besideCategories : visibleRows_.usual;
+}
+
+float Navigation::secondsToNextStep() const {
+    for (const HeldDirection &direction : held_) {
+        if (const float seconds = direction.secondsToNext(); seconds > 0.0F) {
+            return seconds;
+        }
+    }
+    return 0.0F;
 }
 
 void Navigation::open() {

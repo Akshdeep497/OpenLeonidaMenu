@@ -11,11 +11,14 @@ namespace ol {
 /* A number on its way to another one. It counts time and not frames, as those are not all as long. */
 class Glide {
   public:
-    explicit constexpr Glide(float seconds) : length_(seconds), age_(seconds) {}
+    explicit constexpr Glide(float seconds) : usual_(seconds), length_(seconds), age_(seconds) {}
 
     /* With a new goal on the way to the last one, it is there at once. So it never falls behind. */
     void goTo(float goal);
     void go(float from, float goal);
+
+    /* From where it is now, always as fast. When it always gets there just as the next goal comes, it never stops. */
+    void goEvenlyTo(float goal, float seconds);
 
     void jumpTo(float goal);
     void finish() { age_ = length_; }
@@ -27,8 +30,10 @@ class Glide {
     [[nodiscard]] float goal() const { return to_; }
 
   private:
+    float usual_;
     float length_;
     float age_;
+    bool isEven_ = false;
     float from_ = 0.0F;
     float to_ = 0.0F;
 };

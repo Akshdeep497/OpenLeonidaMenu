@@ -135,17 +135,61 @@ TEST(aLongGapEndsEveryMovement) {
 }
 
 TEST(theBarKeepsUpWithAHeldDirection) {
-    constexpr float hurryAfter = 0.4F;
     Moving menu(manyPage);
     menu.press(buttons::padDown);
-    int32_t late = 0;
+    menu.rest();
+    menu.press(buttons::padUp);
+    menu.rest();
+    menu.press(buttons::padDown);
     for (float held = 0.0F; held < 2.5F; held += frame) {
         menu.step(buttons::padDown, 0);
-        late += held > hurryAfter && menu.now.bar != menu.selectedRow() ? 1 : 0;
+        CHECK(menu.now.bar <= menu.selectedRow() && menu.now.bar > menu.selectedRow() - 1.0F);
         CHECK(menu.now.scroll > static_cast<float>(menu.navigation.top().scroll) - 1.0F);
     }
-    CHECK_EQUAL(late, 0);
     CHECK_EQUAL(menu.navigation.top().cursor, 19);
+    CHECK_EQUAL(menu.now.bar, menu.selectedRow());
+}
+
+TEST(theBarGlidesEvenlyWhileADirectionIsHeld) {
+    for (const float each : {1.0F / 60.0F, 1.0F / 50.0F, 1.0F / 33.0F}) { /* also when no step takes whole frames */
+        constexpr float rate = 20.0F;
+        constexpr float evenFrom = 0.34F; /* after two steps */
+        constexpr float hurryAfter = 0.5F;
+        Moving menu(manyPage, 20);
+        menu.press(buttons::padDown);
+        float before = 0.0F;
+        for (float held = each; held < hurryAfter - each; held += each) {
+            menu.step(buttons::padDown, 0, each);
+            const float moved = menu.now.bar - before;
+            CHECK(held < evenFrom || isBetween(moved, 0.98F * rate * each, 1.02F * rate * each));
+            before = menu.now.bar;
+        }
+        menu.wait(1, 0.05F); /* let go of */
+        CHECK_EQUAL(menu.now.bar, menu.selectedRow());
+    }
+}
+
+TEST(aSliderGlidesEvenlyToo) {
+    constexpr float each = 0.01F;
+    Moving menu(page);
+    menu.press(buttons::padUp);
+    menu.press(buttons::padUp);
+    menu.rest();
+    CHECK_EQUAL(menu.navigation.top().cursor, 5);
+    menu.step(buttons::padRight, buttons::padRight, each);
+    CHECK_EQUAL(number, 5);
+    menu.wait(10);
+    menu.step(buttons::padLeft, buttons::padLeft, each);
+    CHECK_EQUAL(number, 0);
+    while (number == 0) {
+        menu.step(buttons::padRight, 0, each);
+    }
+    const float first = menu.now.control;
+    menu.step(buttons::padRight, 0, each);
+    const float second = menu.now.control;
+    menu.step(buttons::padRight, 0, each);
+    CHECK(isBetween(second, first, 0.5F));
+    CHECK(isBetween(menu.now.control - second, 0.99F * (second - first), 1.01F * (second - first)));
 }
 
 TEST(twoQuickPressesDoNotFallBehind) {

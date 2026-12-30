@@ -279,7 +279,7 @@ TEST(aHeldDirectionRepeats) {
     Menu menu(longPage);
     menu.step(buttons::padDown, buttons::padDown);
     CHECK_EQUAL(menu.cursor(), 1);
-    menu.hold(buttons::padDown, 8); /* no longer than somebody presses it */
+    menu.hold(buttons::padDown, 5); /* no longer than somebody presses it */
     CHECK_EQUAL(menu.cursor(), 1);
     menu.hold(buttons::padDown, 6);
     CHECK_EQUAL(menu.cursor(), 5);

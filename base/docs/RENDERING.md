@@ -69,7 +69,9 @@ are (`Movement`), and the render thread draws them there. All of it goes by the 
 | a page, from the right when it is opened and from the left when the player goes back | 0.12 |
 | the menu when it opens and closes | 0.1 |
 
-- A new goal on the way to the last one is reached at once, so a held direction never leaves the bar behind.
+- A new goal on the way to the last one is reached at once, so quick presses never leave the bar behind.
+- While a held direction goes on, the bar and the control move evenly instead. They reach each goal just when the next step
+  is due, so they neither stop in between nor fall behind by more than a step.
 - A frame of 0.09 s or longer ends every movement.
 - When a list gets other rows while it is open, its bar jumps with the selected row.
 - The rows are in a layer of their own, `page_`. Moving that one takes the same calls as leaving it where it is. The texts

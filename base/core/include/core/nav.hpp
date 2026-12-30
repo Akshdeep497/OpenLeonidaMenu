@@ -67,9 +67,13 @@ class HeldDirection {
 
     [[nodiscard]] float seconds() const { return held_; }
 
+    /* How long it takes until the next step, or 0 while it does not go on by itself. */
+    [[nodiscard]] float secondsToNext() const { return rate_ > 0.0F ? (1.0F - due_) / rate_ : 0.0F; }
+
   private:
     float held_ = 0.0F;
-    float due_ = 0.0F; /* part of a step */
+    float rate_ = 0.0F; /* steps in a second */
+    float due_ = 0.0F;  /* part of a step */
 };
 
 /* A button that counts when it is let go of soon and by itself, as it may also be one of a combination. */
@@ -174,6 +178,9 @@ class Navigation {
     [[nodiscard]] float secondsHeld() const {
         return held_[Up].seconds() > 0.0F ? held_[Up].seconds() : held_[Down].seconds();
     }
+
+    /* Until a held direction goes on, or 0 without one. */
+    [[nodiscard]] float secondsToNextStep() const;
 
     /* Of the first page. */
     [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].order().size(), 1, visibleRows_.usual); }

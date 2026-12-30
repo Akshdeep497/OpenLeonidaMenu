@@ -12,10 +12,19 @@ constexpr float pageSeconds = 0.12F;
 constexpr float fadeSeconds = 0.1F;
 constexpr float longestFrame = 0.09F; /* what was moving before a longer one is over */
 
+/* `stepSeconds` is the time until a held direction goes on, or 0 without one. */
+void moveTo(Glide &glide, float goal, float stepSeconds) {
+    if (stepSeconds > 0.0F) {
+        glide.goEvenlyTo(goal, stepSeconds);
+    } else {
+        glide.goTo(goal);
+    }
+}
+
 /* The bars of a list of rows. */
 class ListMovement {
   public:
-    void follow(const Navigation::Level &level);
+    void follow(const Navigation::Level &level, float stepSeconds);
 
     /* Starts at the selected row next time. */
     void forget() { page_ = nullptr; }
@@ -37,15 +46,15 @@ class ListMovement {
 };
 
 /* When the rows themselves have changed, the bar stays on the selected one. */
-void ListMovement::follow(const Navigation::Level &level) {
+void ListMovement::follow(const Navigation::Level &level, float stepSeconds) {
     const RowOrder order = level.order();
     const auto bar = static_cast<float>(order.placeOf(level.cursor) - level.scroll);
     const auto scroll = static_cast<float>(level.scroll);
     const bool isSameList = page_ == level.page && size_ == order.size();
     const bool isPushed = cursor_ == level.cursor && bar != bar_.goal();
     if (isSameList && !isPushed) {
-        bar_.goTo(bar);
-        scroll_.goTo(scroll);
+        moveTo(bar_, bar, stepSeconds);
+        moveTo(scroll_, scroll, stepSeconds);
     } else {
         bar_.jumpTo(bar);
         scroll_.jumpTo(scroll);
@@ -74,9 +83,9 @@ class MenuMovement {
     Movement update(const Navigation &navigation, const Theme &theme, float seconds);
 
   private:
-    void follow(const Navigation &navigation);
+    void follow(const Navigation &navigation, float seconds);
     void followPage(const Navigation &navigation);
-    void followControl(const Navigation::Level &level);
+    void followControl(const Navigation::Level &level, float stepSeconds);
     void forget();
     [[nodiscard]] float sideOf(int32_t depth, const Navigation::Level *categories) const;
 
@@ -124,7 +133,7 @@ void MenuMovement::followPage(const Navigation &navigation) {
     category_ = categories ? categories->cursor : 0;
 }
 
-void MenuMovement::followControl(const Navigation::Level &level) {
+void MenuMovement::followControl(const Navigation::Level &level, float stepSeconds) {
     const List<const Item> items = level.page->items;
     if (!items.contains(level.cursor)) {
         value_ = nullptr;
@@ -133,20 +142,22 @@ void MenuMovement::followControl(const Navigation::Level &level) {
     const Item &item = items[level.cursor];
     const void *const value = valueOf(item);
     if (value == value_) {
-        control_.goTo(controlPosition(item));
+        moveTo(control_, controlPosition(item), stepSeconds);
     } else {
         control_.jumpTo(controlPosition(item));
     }
     value_ = value;
 }
 
-void MenuMovement::follow(const Navigation &navigation) {
+void MenuMovement::follow(const Navigation &navigation, float seconds) {
+    const float toNext = navigation.secondsToNextStep();
+    const float stepSeconds = toNext > 0.0F ? seconds + toNext : 0.0F; /* this frame counts too */
     opacity_.goTo(1.0F);
     followPage(navigation);
-    followControl(navigation.top());
-    rows_.follow(navigation.top());
+    followControl(navigation.top(), stepSeconds);
+    rows_.follow(navigation.top(), stepSeconds);
     if (const Navigation::Level *const categories = navigation.categories()) {
-        categories_.follow(*categories);
+        categories_.follow(*categories, 0.0F);
     } else {
         categories_.forget();
     }
@@ -161,7 +172,7 @@ void MenuMovement::forget() {
 
 Movement MenuMovement::update(const Navigation &navigation, const Theme &theme, float seconds) {
     if (isMenuShown(navigation)) {
-        follow(navigation);
+        follow(navigation, seconds);
     } else {
         forget();
         opacity_.goTo(0.0F);
@@ -197,7 +208,19 @@ void Glide::goTo(float goal) {
 void Glide::go(float from, float goal) {
     from_ = age_ < length_ ? goal : from;
     to_ = goal;
+    length_ = usual_;
     age_ = 0.0F;
+    isEven_ = false;
+}
+
+void Glide::goEvenlyTo(float goal, float seconds) {
+    if (goal != to_) {
+        from_ = at();
+        to_ = goal;
+        length_ = seconds;
+        age_ = 0.0F;
+        isEven_ = true;
+    }
 }
 
 void Glide::jumpTo(float goal) {
@@ -206,13 +229,13 @@ void Glide::jumpTo(float goal) {
     finish();
 }
 
-/* Slower and slower towards the end. */
+/* Slower and slower towards the end, if not evenly. */
 float Glide::at() const {
     if (age_ >= length_) {
         return to_;
     }
     const float left = 1.0F - (age_ / length_);
-    return to_ + ((from_ - to_) * left * left);
+    return to_ + ((from_ - to_) * (isEven_ ? left : left * left));
 }
 
 void resetMovement() {
