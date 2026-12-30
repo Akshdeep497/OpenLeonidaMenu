@@ -3,7 +3,7 @@
 Phone apps, web pages, scripts and payloads on the console can read and use the whole menu over HTTP, with JSON. It works
 in every fork, and new pages and rows are there by themselves.
 
-The player has to switch it on first: *Allow external apps (HTTP API)*, in the settings. Then the menu listens on port 8114, for the
+The player has to switch it on first: *Allow external apps*, in the settings. Then the menu listens on port 8114, for the
 whole local network and for programs on the console, which use `127.0.0.1`. There is no code to type in.
 
 ```sh

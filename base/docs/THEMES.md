@@ -74,8 +74,8 @@ option_font = "condensed"
 | `corner_radius` | 0 to 40 |
 | `title_font`, `option_font` | `condensed`, `regular`, `bold`, `sans`, `sans_bold`, `book`, `machine`, `headline` or `handwriting` |
 
-What you change yourself in *Settings > Colours & Fonts* and *Settings > Layout* comes before the theme. To see all of a
-theme, use *Reset colours and fonts* there, and set *Corner radius* back with Square.
+What you change yourself in *Settings > Colours & fonts* and *Settings > Layout* comes before the theme. To see all of a
+theme, use *Reset colours and fonts* there, and set *Round corners* back with Square.
 
 ## The pictures
 
