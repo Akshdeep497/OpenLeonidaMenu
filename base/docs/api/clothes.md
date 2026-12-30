@@ -29,7 +29,11 @@ constexpr Item items[] = {
 | `pieceIn(slot)`, `pieces(room)` | what they wear |
 | `putOn(piece)`, `takeOff(slot)`, `change(putOn, takeOff)` | |
 | `madeFor()` | whether they wear clothes for men or for women |
+| `isDressed()` | whether they wear enough to go out |
 | `Clothes::isChanging()` | a change takes some frames, and there is one at a time |
+
+When the game refuses a piece, what they wore in its place stays on. Whoever is dressed stays dressed: when a change would
+leave them without, they get something simple from the shops too, and when there is nothing for them it does not happen.
 
 `clothesFor` and `tattoosFor` list what there is. They go through all items of the game, so call them when a page opens
 or the user presses something, and not in every frame. `nameOf(piece)` and `colourOf(piece)` tell pieces apart.

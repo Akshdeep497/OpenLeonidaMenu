@@ -362,6 +362,60 @@ bool contains(List<const ClothesSlot> slots, ClothesSlot wanted) {
     return false;
 }
 
+/* Whether a new piece takes the place of one that is worn. The game replaces most of what does not go together, but
+ * only when it puts the outfit on. */
+bool replaces(ClothesSlot added, ClothesSlot worn) {
+    if (added == worn) {
+        return true;
+    }
+    if (added == ClothesSlot::Jackets) {
+        return contains(notUnderJackets, worn);
+    }
+    if (contains(notUnderJackets, added) && worn == ClothesSlot::Jackets) {
+        return true;
+    }
+    if (contains(tops, added) || contains(bottoms, added)) {
+        return contains(inOnePiece, worn);
+    }
+    return contains(inOnePiece, added) &&
+           (contains(inOnePiece, worn) || contains(tops, worn) || contains(bottoms, worn));
+}
+
+bool isReplacedBy(List<const ClothesPiece> added, ClothesSlot worn) {
+    // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+    for (const ClothesPiece &piece : added) {
+        if (replaces(piece.slot, worn)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+struct Missing {
+    bool top = false;
+    bool bottom = false;
+
+    explicit constexpr operator bool() const { return top || bottom; }
+};
+
+/* What somebody still needs before they go out. */
+template <typename IsWorn> Missing missingFrom(MadeFor madeFor, const IsWorn &isWorn) {
+    const auto isAnyWorn = [&](List<const ClothesSlot> slots) {
+        // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
+        for (const ClothesSlot slot : slots) {
+            if (isWorn(slot)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (isAnyWorn(inOnePiece)) {
+        return {};
+    }
+    const bool needsTop = madeFor != MadeFor::Men || isWorn(ClothesSlot::Jackets);
+    return {.top = needsTop && !isAnyWorn(tops), .bottom = !isAnyWorn(bottoms)};
+}
+
 /* Changes the clothes of one person at a time. */
 class Tailor {
   public:
@@ -430,27 +484,40 @@ class Tailor {
         }
     }
 
-    /* The game replaces most of what does not go together, but only when it puts the outfit on. */
-    void removeRivalsOf(ClothesSlot slot) const {
-        removeFrom(slot);
-        if (slot == ClothesSlot::Jackets) {
-            removeAll(notUnderJackets);
-        } else if (contains(notUnderJackets, slot)) {
-            removeFrom(ClothesSlot::Jackets);
+    /* Takes out what the new pieces take the place of. Returns it, in room that the next call uses again. */
+    [[nodiscard]] List<const ClothesPiece> makeRoomFor(List<const ClothesPiece> putOn) const {
+        static ClothesPiece removed[mostClothesOnPerson];
+        int32_t used = 0;
+        const auto draft = memory::read<Draft>(address());
+        for (uint32_t i = 0; i < draft.count && used < count(removed); i++) {
+            const auto piece = memory::read<StyledPiece>(draft.pieces + (i * sizeof(StyledPiece)));
+            const ClothesSlot slot = slotOf(piece.id);
+            if (slot != ClothesSlot::None && isReplacedBy(putOn, slot)) {
+                removed[used++] = {.id = piece.id, .slot = slot, .style = piece.style};
+            }
         }
-        if (contains(tops, slot) || contains(bottoms, slot)) {
-            removeAll(inOnePiece);
-        } else if (contains(inOnePiece, slot)) {
-            removeAll(inOnePiece);
-            removeAll(tops);
-            removeAll(bottoms);
+        for (const ClothesPiece &piece : List<const ClothesPiece>(removed, used)) {
+            natives::outfitDraftRemove.call(draft_, piece.id);
         }
+        return {removed, used};
     }
 
-    void removeAll(List<const ClothesSlot> slots) const {
-        for (const ClothesSlot slot : slots) {
-            removeFrom(slot);
+    /* Returns false when the game refuses all of them. What had to make room for a refused one stays on. */
+    [[nodiscard]] bool addInPlace(List<const ClothesPiece> putOn) const {
+        static ClothesPiece accepted[mostClothesOnPerson];
+        const List<const ClothesPiece> removed = makeRoomFor(putOn);
+        int32_t used = 0;
+        for (const ClothesPiece &piece : putOn) {
+            if (used < count(accepted) && add(piece)) {
+                accepted[used++] = piece;
+            }
         }
+        for (const ClothesPiece &old : removed) {
+            if (!isReplacedBy({accepted, used}, old.slot)) {
+                add(old);
+            }
+        }
+        return used > 0;
     }
 
     bool add(const ClothesPiece &piece) const {
@@ -470,37 +537,6 @@ class Tailor {
         return false;
     }
 
-    struct Missing {
-        bool top = false;
-        bool bottom = false;
-    };
-
-    /* What somebody still needs before they go out. */
-    template <typename IsWorn> static Missing missingFrom(MadeFor madeFor, const IsWorn &isWorn) {
-        const auto isAnyWorn = [&](List<const ClothesSlot> slots) {
-            // NOLINTNEXTLINE(readability-use-anyofallof): there is no standard library here
-            for (const ClothesSlot slot : slots) {
-                if (isWorn(slot)) {
-                    return true;
-                }
-            }
-            return false;
-        };
-        if (madeFor == MadeFor::Anyone || isAnyWorn(inOnePiece)) {
-            return {};
-        }
-        const bool needsTop = madeFor == MadeFor::Women || isWorn(ClothesSlot::Jackets);
-        return {.top = needsTop && !isAnyWorn(tops), .bottom = !isAnyWorn(bottoms)};
-    }
-
-    /* Before this change. */
-    [[nodiscard]] bool wasDressed(MadeFor madeFor) const {
-        const Clothes clothes = wearer_.clothes();
-        const Missing missing =
-            missingFrom(madeFor, [&](ClothesSlot slot) { return static_cast<bool>(clothes.pieceIn(slot)); });
-        return !missing.top && !missing.bottom;
-    }
-
     [[nodiscard]] bool addMissing(MadeFor madeFor) const {
         const Missing missing = missingFrom(madeFor, [this](ClothesSlot slot) { return pieceIn(slot) != 0; });
         return (!missing.top || addAnyFrom(ClothesSlot::TShirts, madeFor)) &&
@@ -511,19 +547,12 @@ class Tailor {
         for (const ClothesSlot slot : takeOff) {
             removeFrom(slot);
         }
-        for (const ClothesPiece &piece : putOn) {
-            removeRivalsOf(piece.slot);
-        }
-        bool isAnyAdded = putOn.size() == 0;
-        for (const ClothesPiece &piece : putOn) {
-            isAnyAdded |= add(piece);
-        }
-        if (!isAnyAdded) {
+        if (putOn.size() > 0 && !addInPlace(putOn)) {
             return false;
         }
         /* Who is dressed stays dressed. Everybody else can put an outfit together piece by piece. */
-        const MadeFor madeFor = wearer_.clothes().madeFor();
-        return !dressed || !wasDressed(madeFor) || addMissing(madeFor);
+        const Clothes clothes = wearer_.clothes();
+        return !dressed || !clothes.isDressed() || addMissing(clothes.madeFor());
     }
 
     [[nodiscard]] bool load() {
@@ -652,6 +681,10 @@ MadeFor Clothes::madeFor() const {
         return result != MadeFor::Anyone;
     });
     return result;
+}
+
+bool Clothes::isDressed() const {
+    return !missingFrom(madeFor(), [this](ClothesSlot slot) { return static_cast<bool>(pieceIn(slot)); });
 }
 
 bool Clothes::change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const {

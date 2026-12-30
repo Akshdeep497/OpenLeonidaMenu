@@ -201,10 +201,13 @@ class Clothes {
     /* Whether they wear clothes for men or for women. */
     [[nodiscard]] MadeFor madeFor() const;
 
+    /* Whether they wear enough to go out. False too for clothes in slots that this file does not have. */
+    [[nodiscard]] bool isDressed() const;
+
     /* Takes off what is in some slots and puts on some pieces, which also replace what is in their slots. The pieces of
      * one change stay together, such as a shirt and a jacket. Whoever is dressed gets some clothes instead of being
-     * left without. This takes some frames. Leaves out what the game refuses. Returns false when nothing is left, or
-     * when the last change is still on its way. */
+     * left without. This takes some frames. For a piece that the game refuses, the old one stays on. Returns false when
+     * nothing is left, or when the last change is still on its way. */
     bool change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff) const;
 
     bool putOn(const ClothesPiece &piece) const { return change({&piece, 1}, {}); }

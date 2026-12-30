@@ -11,6 +11,7 @@
 #include <cstring>
 #include <deque>
 #include <iterator>
+#include <map>
 #include <vector>
 
 namespace ol::test {
@@ -21,6 +22,8 @@ namespace ol::test {
  *     FakeWardrobe wardrobe;
  *     wardrobe.sell(Cap, ClothesSlot::Hats, FakeWardrobe::men);
  *     wardrobe.wear({Cap});
+ *
+ * Others wear the same too, unless they get clothes of their own: wardrobe.wear(person, {Cap});
  */
 class FakeWardrobe {
   public:
@@ -69,17 +72,30 @@ class FakeWardrobe {
     }
 
     void wear(const std::vector<uint32_t> &ids) {
-        worn_.clear();
-        std::ranges::transform(ids, std::back_inserter(worn_),
-                               [](uint32_t id) { return StyledPiece{.id = id, .style = usualStyle}; });
+        player_.pieces = styled(ids);
         connect();
     }
+
+    /* As an outfit of the game, which they can get back while it is loaded. */
+    void wear(const Entity &person, const std::vector<uint32_t> &ids) {
+        Wearer &wearer = others_[person.handle().lo];
+        std::memcpy(&wearer.number, reinterpret_cast<const uint8_t *>(person.object()) + entityIdField,
+                    sizeof wearer.number);
+        wearer.own = styled(ids);
+        wearer.pieces = wearer.own;
+        wearer.wearOutfit({.id = ownOutfitId + person.handle().lo, .variant = outfitVariant});
+        countLoads();
+        connect();
+    }
+
+    /* The game takes it into an outfit, but nobody has it on afterwards. */
+    void dropWhenWorn(uint32_t id) { dropped_.push_back(id); }
 
     /* Makes these clothes an outfit of the game. The game only knows some pieces while that outfit is loaded or worn.
      */
     void wearOutfit(const std::vector<uint32_t> &ids, const std::vector<uint32_t> &onlyInOutfit) {
         onlyInOutfit_ = onlyInOutfit;
-        setWornOutfit({.id = gameOutfitId, .variant = outfitVariant});
+        player_.wearOutfit({.id = gameOutfitId, .variant = outfitVariant});
         test::put(
             addresses::outfitLoad,
             +[](const detail::GameOutfit *, int32_t, void *, UnusedOptions) { current_->loads++; });
@@ -91,15 +107,14 @@ class FakeWardrobe {
     void lend(uint32_t id, ClothesSlot slot, uint64_t model, uint32_t variant) {
         lenders_.push_back({.model = model, .variant = variant, .piece = id});
         test::put(addresses::outfitFind, findOutfit);
-        test::put(
-            addresses::outfitLoad,
-            +[](const detail::GameOutfit *outfit, int32_t, void *, UnusedOptions) { countLoad(*outfit, 1); });
-        test::put(addresses::outfitRelease, +[](const detail::GameOutfit *outfit) { countLoad(*outfit, -1); });
+        countLoads();
         add(id, slot);
     }
 
     /* Another way to wear a piece that is worn. */
-    void restyle(uint32_t id, uint32_t style) { std::ranges::find(worn_, id, &StyledPiece::id)->style = style; }
+    void restyle(uint32_t id, uint32_t style) {
+        std::ranges::find(player_.pieces, id, &StyledPiece::id)->style = style;
+    }
 
     /* How many lent outfits nobody has released. */
     [[nodiscard]] int32_t lent() const {
@@ -110,16 +125,14 @@ class FakeWardrobe {
         return all;
     }
 
-    [[nodiscard]] std::vector<uint32_t> worn() const {
-        std::vector<uint32_t> ids;
-        std::ranges::transform(worn_, std::back_inserter(ids), &StyledPiece::id);
-        std::ranges::sort(ids);
-        return ids;
+    [[nodiscard]] std::vector<uint32_t> worn() const { return player_.ids(); }
+    [[nodiscard]] std::vector<uint32_t> worn(const Entity &person) const {
+        return others_.at(person.handle().lo).ids();
     }
 
     [[nodiscard]] uint32_t styleOf(uint32_t id) const {
-        const auto piece = std::ranges::find(worn_, id, &StyledPiece::id);
-        return piece == worn_.end() ? 0 : piece->style;
+        const auto piece = std::ranges::find(player_.pieces, id, &StyledPiece::id);
+        return piece == player_.pieces.end() ? 0 : piece->style;
     }
 
     bool hasRoom = true;  /* for another draft */
@@ -135,6 +148,8 @@ class FakeWardrobe {
     static constexpr uint32_t garmentField = 0x00dca6e6;
     static constexpr uint64_t outfitId = 0x1122334455667788;
     static constexpr uint64_t gameOutfitId = 0x2233445566778899;
+    static constexpr uint64_t ownOutfitId = 0x3344556677000000;
+    static constexpr size_t entityIdField = 0x9c;
     static constexpr uint32_t outfitVariant = 7;
 
     struct StyledPiece {
@@ -246,6 +261,39 @@ class FakeWardrobe {
         uint8_t unknown2[0x28];
     };
 
+    struct Wearer {
+        uint32_t number = 0;
+        std::vector<StyledPiece> own;
+        std::vector<StyledPiece> pieces;
+        std::vector<WornGroup> groups;
+        WornOutfit outfit = {};
+        const WornOutfit *outfitPointer = nullptr;
+        Look look = {};
+
+        void wearOutfit(const detail::GameOutfit &worn) {
+            outfit = {.id = worn.id, .variant = worn.variant};
+            outfitPointer = &outfit;
+            look.outfitCount = 1;
+            look.outfits = &outfitPointer;
+        }
+
+        void connect() {
+            groups.assign((pieces.size() / 3) + 1, {});
+            look.count = static_cast<uint32_t>(pieces.size());
+            for (uint32_t i = 0; i < pieces.size(); i++) {
+                groups[i / 3].entries[i % 3].choice = &pieces[i];
+                look.groups[i / 3] = &groups[i / 3];
+            }
+        }
+
+        [[nodiscard]] std::vector<uint32_t> ids() const {
+            std::vector<uint32_t> ids;
+            std::ranges::transform(pieces, std::back_inserter(ids), &StyledPiece::id);
+            std::ranges::sort(ids);
+            return ids;
+        }
+    };
+
     using UnusedOptions = detail::OutfitLoadOptions;
 
     static_assert(sizeof(DescribedEntry) == 0x30);
@@ -254,15 +302,37 @@ class FakeWardrobe {
     static_assert(offsetof(Look, groups) == 0x168);
     static_assert(offsetof(Table, groups) == 0x20);
 
-    void setWornOutfit(const detail::GameOutfit &outfit) {
-        wornOutfit_ = {.id = outfit.id, .variant = outfit.variant};
-        look_.outfitCount = 1;
-        look_.outfits = &wornOutfitPointer_;
+    static std::vector<StyledPiece> styled(const std::vector<uint32_t> &ids) {
+        std::vector<StyledPiece> pieces;
+        std::ranges::transform(ids, std::back_inserter(pieces),
+                               [](uint32_t id) { return StyledPiece{.id = id, .style = usualStyle}; });
+        return pieces;
+    }
+
+    static Wearer &wearerOf(uint64_t handle) {
+        const auto other = current_->others_.find(handle);
+        return other == current_->others_.end() ? current_->player_ : other->second;
+    }
+
+    static uintptr_t lookOf(uint32_t number) {
+        for (const auto &[handle, wearer] : current_->others_) {
+            if (wearer.number == number) {
+                return reinterpret_cast<uintptr_t>(&wearer.look);
+            }
+        }
+        return reinterpret_cast<uintptr_t>(&current_->player_.look);
+    }
+
+    static void countLoads() {
+        test::put(
+            addresses::outfitLoad,
+            +[](const detail::GameOutfit *outfit, int32_t, void *, UnusedOptions) { countLoad(*outfit, 1); });
+        test::put(addresses::outfitRelease, +[](const detail::GameOutfit *outfit) { countLoad(*outfit, -1); });
     }
 
     [[nodiscard]] bool isKnown(uint32_t piece) const {
         const bool isInOutfit = std::ranges::find(onlyInOutfit_, piece) != onlyInOutfit_.end();
-        return isLent(piece) && (!isInOutfit || loads > 0 || wornOutfit_.id == gameOutfitId);
+        return isLent(piece) && (!isInOutfit || loads > 0 || player_.outfit.id == gameOutfitId);
     }
 
     [[nodiscard]] bool isLent(uint32_t piece) const {
@@ -333,11 +403,9 @@ class FakeWardrobe {
         table_ = {
             .pieces = pieces_.data(), .groupCount = static_cast<uint32_t>(groups_.size()), .groups = groups_.data()};
 
-        wornGroups_.assign((worn_.size() / 3) + 1, {});
-        look_.count = static_cast<uint32_t>(worn_.size());
-        for (uint32_t i = 0; i < worn_.size(); i++) {
-            wornGroups_[i / 3].entries[i % 3].choice = &worn_[i];
-            look_.groups[i / 3] = &wornGroups_[i / 3];
+        player_.connect();
+        for (auto &[handle, wearer] : others_) {
+            wearer.connect();
         }
         drafts_[1].count = static_cast<uint32_t>(draft_.size());
         drafts_[1].pieces = draft_.data();
@@ -347,14 +415,12 @@ class FakeWardrobe {
         const uint32_t number = 5;
         std::memcpy(catalog_ + 0x58, &entries, sizeof entries);
         std::memcpy(catalog_ + 0x60, &count, sizeof count);
-        std::memcpy(fake::playerObject + 0x9c, &number, sizeof number);
-        test::put(values::entityId, 0x9c);
+        std::memcpy(fake::playerObject + entityIdField, &number, sizeof number);
+        test::put(values::entityId, entityIdField);
         test::put(addresses::itemCatalog, &catalogPointer_);
         test::put(addresses::outfitPieces, &table_);
         test::put(addresses::outfitPieceFind, find);
-        test::put(
-            addresses::personLook,
-            +[](uint32_t) -> uintptr_t { return reinterpret_cast<uintptr_t>(&current_->look_); });
+        test::put(addresses::personLook, lookOf);
         test::put(addresses::outfitDrafts, drafts_);
         test::put(addresses::outfitDraftLoad, load);
         test::put(natives::outfitDraftCreate, create);
@@ -366,7 +432,8 @@ class FakeWardrobe {
             natives::outfitLoaded, +[](NativeContext *context) {
                 const uint64_t id = context->args[0].u;
                 const Lender *const lender = lenderOf(id);
-                context->result[0].u = id == gameOutfitId || (current_->isLoaded && id == outfitId) ||
+                context->result[0].u = id == gameOutfitId || (id & ownOutfitId) == ownOutfitId ||
+                                       (current_->isLoaded && id == outfitId) ||
                                        (lender && lender->loads > 0 && current_->canLend);
             });
         test::put(natives::pedWear, dress);
@@ -386,7 +453,7 @@ class FakeWardrobe {
     }
 
     static void copy(NativeContext *context) {
-        current_->draft_ = current_->worn_;
+        current_->draft_ = wearerOf(context->args[0].u).pieces;
         std::erase_if(current_->draft_, [](const StyledPiece &piece) { return !current_->isKnown(piece.id); });
         current_->connect();
         context->result[0].u = 1;
@@ -419,11 +486,20 @@ class FakeWardrobe {
     }
 
     static void dress(NativeContext *context) {
-        if (context->args[2].u == outfitId && context->args[3].u == outfitVariant) {
-            current_->worn_ = current_->draft_;
-            current_->setWornOutfit({.id = outfitId, .variant = outfitVariant});
-            current_->connect();
+        Wearer &wearer = wearerOf(context->args[0].u);
+        const uint64_t outfit = context->args[2].u;
+        if (outfit == outfitId && context->args[3].u == outfitVariant) {
+            wearer.pieces = current_->draft_;
+            std::erase_if(wearer.pieces, [](const StyledPiece &piece) {
+                return std::ranges::find(current_->dropped_, piece.id) != current_->dropped_.end();
+            });
+        } else if (&wearer != &current_->player_ && outfit == ownOutfitId + context->args[0].u) {
+            wearer.pieces = wearer.own;
+        } else {
+            return;
         }
+        wearer.wearOutfit({.id = outfit, .variant = outfitVariant});
+        current_->connect();
     }
 
     static inline FakeWardrobe *current_ = nullptr;
@@ -435,15 +511,13 @@ class FakeWardrobe {
     std::vector<DescribedEntry> describedEntries_;
     std::vector<Piece> pieces_;
     std::vector<Group> groups_;
-    std::vector<StyledPiece> worn_;
+    Wearer player_;
+    std::map<uint64_t, Wearer> others_; /* by handle */
+    std::vector<uint32_t> dropped_;
     std::vector<StyledPiece> draft_;
-    std::vector<WornGroup> wornGroups_;
     Table table_ = {};
-    WornOutfit wornOutfit_ = {};
-    const WornOutfit *wornOutfitPointer_ = &wornOutfit_;
     std::vector<uint32_t> onlyInOutfit_;
     std::vector<Lender> lenders_;
-    Look look_ = {};
     Draft drafts_[2] = {};
     alignas(8) uint8_t catalog_[0x120] = {};
     const void *catalogPointer_ = catalog_;

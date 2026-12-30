@@ -1,6 +1,7 @@
 #include <iterator>
 
 #include "check.hpp"
+#include "fake_entities.hpp"
 #include "fake_wardrobe.hpp"
 
 /* What people wear, and how it is changed. */
@@ -241,6 +242,76 @@ TEST(leavesOutWhatTheGameRefuses) {
     CHECK(clothes().change(outfit, {}));
     test::frame();
     CHECK(town.wardrobe.worn() == Ids({Beret, Tee, Chinos, Nose}));
+}
+
+TEST(aRefusedPieceLeavesTheOldOneOn) {
+    test::start();
+    Town town;
+    const ClothesPiece outfit[] = {
+        {.id = 12345, .slot = ClothesSlot::TShirts},
+        {.id = Beret, .slot = ClothesSlot::Hats},
+    };
+    CHECK(clothes().change(outfit, {}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Beret, Tee, Chinos, Nose}));
+
+    /* A dress would have taken the place of the top and the trousers. */
+    const ClothesPiece evening[] = {
+        {.id = 12345, .slot = ClothesSlot::Dresses},
+        {.id = Cap, .slot = ClothesSlot::Hats},
+        {.id = Shirt, .slot = ClothesSlot::Shirts},
+    };
+    CHECK(clothes().change(evening, {}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Nose, Shirt}));
+}
+
+TEST(changesNothingThatWouldLeaveSomebodyUndressed) {
+    test::start();
+    Town town;
+    constexpr uint32_t tunic = 90;
+    constexpr uint32_t vest = 91;
+    town.wardrobe.add(tunic, ClothesSlot::Dresses); /* nothing tells whom they are for */
+    town.wardrobe.add(vest, ClothesSlot::TankTops);
+    town.wardrobe.wear({Nose, tunic});
+    CHECK(clothes().madeFor() == MadeFor::Anyone);
+    CHECK(clothes().isDressed());
+    CHECK(!clothes().putOn({.id = vest, .slot = ClothesSlot::TankTops}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Nose, tunic}));
+    CHECK_EQUAL(town.wardrobe.drafts, 0);
+}
+
+TEST(knowsWhoIsDressed) {
+    test::start();
+    Town town;
+    CHECK(clothes().isDressed());
+    town.wardrobe.wear({Nose, Chinos});
+    CHECK(clothes().isDressed()); /* a man on the beach */
+    town.wardrobe.wear({Nose, Tee});
+    CHECK(!clothes().isDressed());
+    town.wardrobe.wear({Nose, Jeans});
+    CHECK(!clothes().isDressed());
+    town.wardrobe.wear({Gown});
+    CHECK(clothes().isDressed());
+}
+
+TEST(theOutfitOfThePlayerStaysLoadedInACrowd) {
+    constexpr int32_t crowd = 70;
+    using Entities = test::FakeEntities<crowd>;
+    test::start();
+    Town town;
+    town.wardrobe.wearOutfit({Cap, Tee, Chinos, Nose}, {});
+    Player::current().wearEdited({.id = 1, .variant = 1});
+    Entities::use(EntityKind::Person);
+    for (int32_t i = 0; i < crowd; i++) {
+        Entities::set(i, 0, uint32_t{1});
+        Person(Entities::handle(i)).wearEdited({.id = 1, .variant = 1});
+    }
+    CHECK_EQUAL(town.wardrobe.loads, 64);
+    test::put(addresses::entityObject, fake::entityObject); /* only the player is left */
+    test::frame();
+    CHECK_EQUAL(town.wardrobe.loads, 1);
 }
 
 TEST(knowsThePiecesOfTheFirstOutfitAfterEveryChange) {
