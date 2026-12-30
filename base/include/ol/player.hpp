@@ -19,6 +19,9 @@ enum class Arrival : uint8_t {
     Ground,  /* on the ground or water there, or else back to the start; quickest with a height within 100 m or so */
     Nearby,  /* the same on foot; a vehicle goes to the nearest place where it has room to stand */
     OnFloor, /* only where there is something to stand on, or else back to the start */
+    /* For a short way: on the floor at that height, or else on the closest one below, and never in the ground. In the
+     * air and in the water the height stays. Needs rayNeeds too. */
+    Level,
 };
 
 class Player : public Person {

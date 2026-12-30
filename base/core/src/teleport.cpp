@@ -18,6 +18,7 @@ constexpr float sky = 1000.0F;       /* above everything, to look for the ground
 constexpr float highAbove = 100.0F;  /* no ground to wait for */
 constexpr float aboveGround = 1.0F;  /* the middle of a person */
 constexpr float floorReach = 3.0F;   /* how far below the position a floor may be */
+constexpr float overFeet = 1.0F;     /* above the position, to find a floor that is a bit higher */
 constexpr uint32_t firstLook = 15;   /* frames, so that results from before do not count */
 constexpr uint32_t mostFrames = 180; /* for the world to load */
 constexpr uint32_t mostFloorFrames = 300;
@@ -26,6 +27,40 @@ constexpr uint32_t mostFloorFrames = 300;
 constexpr float lowestGround = -100.0F;
 constexpr float otherHeights[] = {200.0F, 400.0F, 0.0F};
 constexpr uint32_t framesPerHeight = mostFloorFrames / (count(otherHeights) + 1);
+
+/* A ray does not meet water, which also goes on under the ground. */
+bool meetsWorld(const Vec3 &from, const Vec3 &to, RayEnd &end) {
+    return castRay(from, to, RayKind::World, Player::current(), end) && end.hit;
+}
+
+bool isUnderSolid(const Vec3 &place, RayEnd &top) {
+    return place.z < sky && meetsWorld({.x = place.x, .y = place.y, .z = sky}, place, top);
+}
+
+bool isAboveSolid(const Vec3 &place, RayEnd &ground) {
+    return meetsWorld(place, place - Vec3{.z = sky}, ground);
+}
+
+bool isUnderWater(const Vec3 &place) {
+    float surface = 0.0F;
+    RayEnd top;
+    return surfaceBelow({.x = place.x, .y = place.y, .z = sky}, surface) && surface > place.z &&
+           !isUnderSolid(place, top);
+}
+
+/* For a place in the ground. `top` is the highest thing above it, such as a bridge over a hill. */
+bool lowestFloorAbove(const Vec3 &place, float top, float &height) {
+    constexpr float step = 2.0F; /* less than a storey */
+    Vec3 from = place;
+    while (from.z < top) {
+        from.z += step;
+        if (surfaceBelow(from, height) && height > place.z) {
+            from.z = height + overFeet; /* the floor of a house may be just above the ground */
+            return surfaceBelow(from, height);
+        }
+    }
+    return false;
+}
 
 /* Holds the player still while the world loads, and lets go at the target. */
 class Teleport {
@@ -44,6 +79,9 @@ class Teleport {
         arrival_ = arrival;
         started_ = pacedFrames();
         isRunning_ = true;
+        if (arrival == Arrival::Level) {
+            lookAtStart();
+        }
         fallGuard_.stop();
         rig_.start(vehicle);
         isLettingGo_ = rig_.isLettingGo();
@@ -74,6 +112,8 @@ class Teleport {
             waitForStreet(waited);
         } else if (arrival_ == Arrival::OnFloor) {
             waitForFloor(waited);
+        } else if (arrival_ == Arrival::Level) {
+            waitForLevel(waited);
         } else {
             waitForGround(waited);
         }
@@ -116,7 +156,7 @@ class Teleport {
         if (arrival_ == Arrival::Ground && target_.z < lowestGround) {
             target_.z = 0.0F;
         }
-        load();
+        load(target_.z);
         if (arrival_ == Arrival::OnFloor) {
             place();
         }
@@ -192,6 +232,65 @@ class Teleport {
         }
     }
 
+    void lookAtStart() {
+        const Vec3 above = origin_ + Vec3{.z = overFeet};
+        float surface = 0.0F;
+        RayEnd ground;
+        const bool hasSurface = surfaceBelow(above, surface);
+        clearance_ = origin_.z - surface;
+        isOnFloor_ = hasSurface && clearance_ < floorReach && !isUnderWater(above);
+        wasAboveSolid_ = isAboveSolid(above, ground);
+    }
+
+    void waitForLevel(uint32_t waited) {
+        constexpr uint32_t framesForFloor = 10; /* what is above it may load later */
+        constexpr uint32_t framesForRest = 30;  /* a floor at this height may still load */
+        const Vec3 above = target_ + Vec3{.z = overFeet};
+        RayEnd ground;
+        RayEnd top;
+        const bool hasGround = isAboveSolid(above, ground);
+        if (!hasGround && !isUnderSolid(above, top)) {
+            groundSince_ = waited;
+            waitForSolid(waited);
+            return;
+        }
+        const bool isLevel = hasGround && ground.position.z > target_.z - floorReach;
+        if (waited - groundSince_ < (isLevel ? framesForFloor : framesForRest)) {
+            return;
+        }
+        float floor = ground.position.z;
+        if (!hasGround && !lowestFloorAbove(above, top.position.z, floor)) {
+            lookElsewhere(waited);
+            return;
+        }
+        float surface = floor;
+        if (isOnFloor_) {
+            if (hasGround) {
+                surfaceBelow(above, surface);
+            }
+            target_.z = surface + clearance_;
+        }
+        if (target_.z < floor + aboveGround) {
+            target_.z = floor + aboveGround;
+        }
+        arriveUnlessBlocked();
+    }
+
+    /* There may be none, such as on the sea or high in the air. */
+    void waitForSolid(uint32_t waited) {
+        constexpr uint32_t framesWithoutSolid = 60; /* where the start had none either */
+        const uint32_t longest = wasAboveSolid_ ? mostFrames : framesWithoutSolid;
+        float surface = 0.0F;
+        if (waited <= longest || (isOnFloor_ && !surfaceBelow(target_ + Vec3{.z = overFeet}, surface))) {
+            lookElsewhere(waited);
+            return;
+        }
+        if (isOnFloor_) {
+            target_.z = surface + clearance_;
+        }
+        arrive();
+    }
+
     void waitForGround(uint32_t waited) {
         float height = 0.0F;
         if (surfaceBelow({.x = target_.x, .y = target_.y, .z = sky}, height)) {
@@ -211,14 +310,14 @@ class Teleport {
             goBack();
         } else if (heightsTried_ < count(otherHeights) &&
                    waited >= framesPerHeight * static_cast<uint32_t>(heightsTried_ + 1)) {
-            target_.z = List<const float>(otherHeights)[heightsTried_++];
-            load();
+            load(List<const float>(otherHeights)[heightsTried_++]);
         }
     }
 
-    void load() const {
-        natives::sceneFocus.call(target_, 0, 0);
-        natives::sceneLoad.call(target_, sceneRadius, 1);
+    void load(float height) const {
+        const Vec3 place = {.x = target_.x, .y = target_.y, .z = height};
+        natives::sceneFocus.call(place, 0, 0);
+        natives::sceneLoad.call(place, sceneRadius, 1);
     }
 
     /* The game ties a person who stands still to what is below them, and would move them back onto it. */
@@ -269,6 +368,9 @@ class Teleport {
     uint32_t started_ = 0;
     uint32_t groundSince_ = 0; /* frames after the start */
     int32_t heightsTried_ = 0;
+    float clearance_ = 0.0F; /* at the start: metres above the floor or the water */
+    bool isOnFloor_ = false; /* at the start, or on the water */
+    bool wasAboveSolid_ = false;
     Entity moved_;    /* the player or their vehicle */
     Vehicle vehicle_; /* empty when it needs no room */
     Vec3 forward_;
