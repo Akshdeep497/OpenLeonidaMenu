@@ -1,5 +1,6 @@
 #include "ol/weapon_part.hpp"
 
+#include "core/asset_table.hpp"
 #include "core/item_catalog.hpp"
 #include "core/item_text.hpp"
 #include "core/request.hpp"
@@ -7,6 +8,7 @@
 #include "ol/game_text.hpp"
 #include "ol/inventory.hpp"
 #include "ol/memory.hpp"
+#include "ol/statistics.hpp"
 
 namespace ol {
 
@@ -338,6 +340,14 @@ const char *finishOf(const WeaponPart &part) {
 uint32_t colorOf(const WeaponPart &part) {
     const bool isLook = contains(lookSlots, part.slot);
     return isLook ? swatchOf(part.id) : noColor;
+}
+
+int32_t roundsIn(const WeaponPart &part) {
+    constexpr uintptr_t statisticCount = 0x14;
+    constexpr uintptr_t statisticList = 0x18;
+    const uintptr_t asset = AssetTable(addresses::weaponParts).find(part.id);
+    const uintptr_t data = asset ? memory::readPointer(asset + offsetof(Asset, data)) : 0;
+    return data ? Statistics(data + statisticCount, data + statisticList).get<int32_t>(Statistic::Rounds, 0) : 0;
 }
 
 Gun::operator bool() const {

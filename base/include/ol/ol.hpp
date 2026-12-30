@@ -45,6 +45,7 @@
 #include "ol/script_object.hpp"
 #include "ol/settings.hpp"
 #include "ol/shortcuts.hpp"
+#include "ol/statistics.hpp"
 #include "ol/text.hpp"
 #include "ol/theme.hpp"
 #include "ol/types.hpp"

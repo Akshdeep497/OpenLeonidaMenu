@@ -241,6 +241,7 @@
     "money_change": { "address": "0xa5b95a0", "note": "the class of money that is taken" },
     "item_catalog": { "address": "0xe009f40", "note": "pointer to the descriptions of all items" },
     "weapon_variants": { "address": "0xdb43268", "note": "pointer to the table of all special weapons" },
+    "weapon_parts": { "address": "0xdb43228", "note": "pointer to the table of all parts of guns" },
     "game_free": "0x74d720"
   },
 
