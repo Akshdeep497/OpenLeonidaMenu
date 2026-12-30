@@ -175,6 +175,38 @@ void fillExplanation(View &view, const Navigation::Level &level) {
     view.flash = noticeFlash();
 }
 
+/* What a row is found by in an alphabetical list, or '\0' for one that does not start with a plain letter. */
+char letterOf(const Item &item) {
+    const char first = item.label()[0];
+    if (first >= 'a' && first <= 'z') {
+        return static_cast<char>(first - 'a' + 'A');
+    }
+    return first >= '0' && static_cast<uint8_t>(first) < 0x80 ? first : '\0';
+}
+
+bool isAlphabetical(const RowOrder &order) {
+    char last = '\0';
+    for (int32_t i = 0; i < order.size(); i++) {
+        const char letter = letterOf(order.itemAt(i));
+        if (letter != '\0' && letter < last) {
+            return false;
+        }
+        last = letter != '\0' ? letter : last;
+    }
+    return true;
+}
+
+/* Where the player is in a long list while going through it, as the rows go by too fast to read. */
+void writeLetter(TextWriter &out, const Navigation &navigation, const RowOrder &order) {
+    constexpr float after = 0.5F; /* seconds */
+    if (navigation.secondsHeld() < after || order.size() <= navigation.visibleRows() || !isAlphabetical(order)) {
+        return;
+    }
+    if (const char letter = letterOf(order.itemAt(order.placeOf(navigation.top().cursor))); letter != '\0') {
+        out.append(letter, "   ");
+    }
+}
+
 void fillMenu(View &view, const Navigation &navigation) {
     const Navigation::Level &level = navigation.top();
     const Page &page = *level.page;
@@ -188,8 +220,9 @@ void fillMenu(View &view, const Navigation &navigation) {
         TextWriter(view.before).append(levels[levels.size() - 2].page->title);
     }
     const RowOrder order = level.order();
-    TextWriter(view.position)
-        .append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));
+    TextWriter position(view.position);
+    writeLetter(position, navigation, order);
+    position.append(order.positionOf(order.placeOf(level.cursor)), "/", order.positionOf(order.size() - 1));
 
     view.total = order.size();
     view.rowCount = fillRows(view.rows, level, navigation.visibleRows(), view.theme);

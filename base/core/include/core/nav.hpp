@@ -170,6 +170,11 @@ class Navigation {
     /* Of the page that is shown. */
     [[nodiscard]] int32_t visibleRows() const;
 
+    /* For how many seconds the player has been going up or down without letting go. */
+    [[nodiscard]] float secondsHeld() const {
+        return held_[Up].seconds() > 0.0F ? held_[Up].seconds() : held_[Down].seconds();
+    }
+
     /* Of the first page. */
     [[nodiscard]] int32_t firstPageRows() const { return clamp(levels_[0].order().size(), 1, visibleRows_.usual); }
 
