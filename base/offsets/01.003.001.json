@@ -212,6 +212,7 @@
     "outfit_draft_load": { "address": "0x5f3f720", "note": "loads a filled one" },
     "outfit_pieces":   { "address": "0xe87c1c8", "note": "table of every piece of clothing, by id" },
     "outfit_piece_find": { "address": "0x7c6a30", "note": "looks in that table" },
+    "outfit_clashes":  { "address": "0xe87c2f8", "note": "table of what nobody can wear together" },
     "person_look":     { "address": "0x7218f0", "note": "what a person wears, from the number of the entity" },
     "person_create":   { "address": "0x5689fe0", "note": "makes a person at once" },
     "person_add":      { "address": "0xc999b0", "note": "puts a new person in the world" },

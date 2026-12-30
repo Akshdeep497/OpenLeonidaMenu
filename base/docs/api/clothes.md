@@ -36,6 +36,11 @@ constexpr Item items[] = {
 When the game refuses a piece, what they wore in its place stays on. Whoever is dressed stays dressed: when a change would
 leave them without, they get something simple from the shops too, and when there is nothing for them it does not happen.
 
+Some pieces do not go together, and the game takes one of them off without a word. A motocross protector goes with nothing
+but other motocross clothes, for example. So the new piece stays, what does not go with it is worn in another way or makes
+room, and what is missing then comes from the shops: here a motocross shirt, trousers and boots. A necklace or another
+accessory that does not go with the clothes is refused instead. With `keepDressed` off, all of this is up to the game.
+
 `clothesFor` and `tattoosFor` list what there is. They go through all items of the game, so call them when a page opens
 or the user presses something, and not in every frame. `nameOf(piece)` and `colourOf(piece)` tell pieces apart.
 `piece.id` can be saved in the settings, and `pieceOf(id)` gives the piece again.

@@ -83,6 +83,22 @@ class FakeWardrobe {
         pattern.wayCount = static_cast<uint32_t>(ways.size());
     }
 
+    /* A way to wear a piece that is of a kind of its own, and not of the kind of its slot. */
+    void setKindOfStyle(uint32_t id, uint32_t style, uint32_t kind) {
+        Piece &pattern = pieceWith(pieceWith(id).pattern);
+        std::vector<Way> &ways = ways_[pattern.id];
+        ways.push_back({.style = style, .properties = keep(ownKind, {kind}), .propertyCount = 1});
+        pattern.ways = ways.data();
+        pattern.wayCount = static_cast<uint32_t>(ways.size());
+    }
+
+    /* The game never shows these two kinds together. A kind is a slot, or what a style has instead. */
+    void setClash(uint32_t kind, uint32_t other) {
+        clashingKinds_[kind].push_back(other);
+        clashingKinds_[other].push_back(kind);
+        connect();
+    }
+
     void sell(uint32_t id, ClothesSlot slot, uint32_t tag = 0, uint32_t group = garment, uint32_t kind = 0) {
         const auto place = std::ranges::find_if(items_, [id](const Item &item) { return item.id >= id; });
         items_.insert(place, {.id = id, .group = group, .kind = {kind}, .tag = {tag, 0}});
@@ -276,6 +292,7 @@ class FakeWardrobe {
     Piece &pieceWith(uint32_t id) { return *std::ranges::find(pieces_, id, &Piece::id); }
 
     static constexpr uint32_t allTags = 0x2f77d9;
+    static constexpr uint32_t ownKind = 0xd4a5bd74;
 
     Property propertyOf(uint32_t key, const std::vector<uint32_t> &values) {
         values_.push_back(values);
@@ -305,6 +322,19 @@ class FakeWardrobe {
         const Piece *pieces;
         uint32_t groupCount;
         const Group *groups;
+    };
+
+    struct Clash {
+        uint32_t kind;
+        uint8_t unknown1[0x10];
+        uint32_t otherCount;
+        const uint32_t *others;
+        uint8_t unknown2[0x8];
+    };
+
+    struct ClashTable {
+        const Clash *clashes;
+        uint16_t count;
     };
 
     struct WornEntry {
@@ -379,6 +409,7 @@ class FakeWardrobe {
     static_assert(sizeof(Entry) == 0x68);
     static_assert(sizeof(Draft) == 0x80);
     static_assert(offsetof(Look, groups) == 0x168);
+    static_assert(sizeof(Clash) == 0x28);
     static_assert(offsetof(Table, groups) == 0x20);
 
     static std::vector<StyledPiece> styled(const std::vector<uint32_t> &ids) {
@@ -482,6 +513,13 @@ class FakeWardrobe {
         table_ = {
             .pieces = pieces_.data(), .groupCount = static_cast<uint32_t>(groups_.size()), .groups = groups_.data()};
 
+        clashes_.clear();
+        for (const auto &[kind, others] : clashingKinds_) {
+            clashes_.push_back(
+                {.kind = kind, .otherCount = static_cast<uint32_t>(others.size()), .others = others.data()});
+        }
+        clashTable_ = {.clashes = clashes_.data(), .count = static_cast<uint16_t>(clashes_.size())};
+
         player_.connect();
         for (auto &[handle, wearer] : others_) {
             wearer.connect();
@@ -499,6 +537,7 @@ class FakeWardrobe {
         test::put(addresses::itemCatalog, &catalogPointer_);
         test::put(addresses::outfitPieces, &table_);
         test::put(addresses::outfitPieceFind, find);
+        test::put(addresses::outfitClashes, &clashTable_);
         test::put(addresses::personLook, lookOf);
         test::put(addresses::outfitDrafts, drafts_);
         test::put(addresses::outfitDraftLoad, load);
@@ -564,11 +603,43 @@ class FakeWardrobe {
         return draft == draftNumber && options == 6;
     }
 
+    [[nodiscard]] uint32_t kindOf(const StyledPiece &worn) const {
+        const auto piece = std::ranges::find(pieces_, worn.id, &Piece::id);
+        const auto ways = ways_.find(piece->pattern);
+        if (ways != ways_.end()) {
+            for (const Way &way : ways->second) {
+                if (way.style == worn.style && way.properties->key == ownKind) {
+                    return *way.properties->values;
+                }
+            }
+        }
+        return static_cast<uint32_t>(piece->slot);
+    }
+
+    [[nodiscard]] bool isClash(const StyledPiece &one, const StyledPiece &other) const {
+        const auto others = clashingKinds_.find(kindOf(one));
+        return others != clashingKinds_.end() &&
+               std::ranges::find(others->second, kindOf(other)) != others->second.end();
+    }
+
+    /* The last piece wins, and nobody hears about it. */
+    static void dropClashes(std::vector<StyledPiece> &pieces) {
+        std::vector<StyledPiece> kept;
+        for (auto piece = pieces.rbegin(); piece != pieces.rend(); ++piece) {
+            if (std::ranges::none_of(kept,
+                                     [&](const StyledPiece &other) { return current_->isClash(*piece, other); })) {
+                kept.insert(kept.begin(), *piece);
+            }
+        }
+        pieces = kept;
+    }
+
     static void dress(NativeContext *context) {
         Wearer &wearer = wearerOf(context->args[0].u);
         const uint64_t outfit = context->args[2].u;
         if (outfit == outfitId && context->args[3].u == outfitVariant) {
             wearer.pieces = current_->draft_;
+            dropClashes(wearer.pieces);
             std::erase_if(wearer.pieces, [](const StyledPiece &piece) {
                 return std::ranges::find(current_->dropped_, piece.id) != current_->dropped_.end();
             });
@@ -594,6 +665,9 @@ class FakeWardrobe {
     std::map<uint32_t, std::vector<Property>> propertiesOf_; /* by piece */
     std::map<uint32_t, std::vector<Way>> ways_;              /* by pattern */
     std::deque<std::vector<uint32_t>> values_;               /* of all properties */
+    std::map<uint32_t, std::vector<uint32_t>> clashingKinds_;
+    std::vector<Clash> clashes_; /* sorted by kind */
+    ClashTable clashTable_ = {};
     std::vector<Group> groups_;
     Wearer player_;
     std::map<uint64_t, Wearer> others_; /* by handle */

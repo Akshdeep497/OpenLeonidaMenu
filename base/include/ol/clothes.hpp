@@ -255,8 +255,9 @@ class Clothes {
 
     /* Takes off what is in some slots and puts on some pieces, which also replace what is in their slots. The pieces of
      * one change stay together, such as a shirt and a jacket. With `keepDressed`, whoever is dressed gets some clothes
-     * instead of being left without. This takes some frames. For a piece that the game refuses, the old one stays on.
-     * Returns false when nothing is left, or when the last change is still on its way. */
+     * instead of being left without. What does not go with a new piece then makes room, and gets something in its place
+     * that does. This takes some frames. For a piece that the game refuses, the old one stays on. Returns false when
+     * nothing is left, or when the last change is still on its way. */
     bool change(List<const ClothesPiece> putOn, List<const ClothesSlot> takeOff, bool keepDressed = true) const;
 
     bool putOn(const ClothesPiece &piece, bool keepDressed = true) const {
@@ -274,7 +275,7 @@ class Clothes {
         listOf<natives::outfitDraftCreate, natives::outfitDraftCopy, natives::outfitDraftAdd,
                natives::outfitDraftRemove, natives::outfitDraftFree, natives::outfitLoaded, natives::pedWear,
                addresses::outfitDrafts, addresses::outfitDraftLoad, addresses::outfitPieces, addresses::outfitPieceFind,
-               addresses::personLook, addresses::itemCatalog, addresses::entityObject>;
+               addresses::outfitClashes, addresses::personLook, addresses::itemCatalog, addresses::entityObject>;
 
   private:
     Entity wearer_;

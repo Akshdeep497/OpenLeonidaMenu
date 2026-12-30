@@ -405,6 +405,158 @@ TEST(keepsAWholeOutfitTogether) {
     CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Nose, Shirt, Blazer}));
 }
 
+namespace {
+
+/* A town that also sells what is worn on a motocross track. Its protector goes with nothing else. */
+class RaceTown {
+  public:
+    enum RaceId : uint32_t {
+        Jersey = 100,
+        Leathers = 101,
+        RaceBoots = 102,
+        Vest = 103,
+        Bermudas = 104,
+        Sneakers = 105
+    };
+
+    RaceTown() {
+        FakeWardrobe &wardrobe = town.wardrobe;
+        wardrobe.sell(Protector, ClothesSlot::BodyArmour, FakeWardrobe::men);
+        wardrobe.sell(Vest, ClothesSlot::BodyArmour, FakeWardrobe::men);
+        wardrobe.sell(Bermudas, ClothesSlot::Shorts, FakeWardrobe::men);
+        wardrobe.sell(Sneakers, ClothesSlot::Shoes, FakeWardrobe::men);
+        wardrobe.setStylesOf(Protector, {FakeWardrobe::usualStyle});
+        wardrobe.setKindOfStyle(Protector, FakeWardrobe::usualStyle, race);
+        for (const ClothesSlot slot : {ClothesSlot::TShirts, ClothesSlot::Trousers, ClothesSlot::Shorts,
+                                       ClothesSlot::Shoes, ClothesSlot::Overalls}) {
+            wardrobe.setClash(race, static_cast<uint32_t>(slot));
+        }
+        wardrobe.wear({Nose, Cap, Tee, Bermudas, Sneakers});
+    }
+
+    void sellRaceClothes() {
+        sellForRaces(Jersey, ClothesSlot::TShirts, tucked);
+        sellForRaces(Leathers, ClothesSlot::Trousers, FakeWardrobe::usualStyle);
+        sellForRaces(RaceBoots, ClothesSlot::Boots, FakeWardrobe::usualStyle);
+    }
+
+    static constexpr uint32_t tucked = 6;
+
+    Town town;
+
+  private:
+    static constexpr uint32_t race = 700;
+    static constexpr uint32_t underRace = 701;
+
+    void sellForRaces(uint32_t id, ClothesSlot slot, uint32_t style) {
+        constexpr uint32_t shortSleeves = 0xd0e9dcbf;
+        town.wardrobe.sell(id, slot, FakeWardrobe::men);
+        town.wardrobe.setStylesOf(id, {shortSleeves, style});
+        town.wardrobe.setKindOfStyle(id, style, underRace);
+    }
+};
+
+} // namespace
+
+TEST(dressesSomebodyInWhatGoesWithANewPiece) {
+    test::start();
+    RaceTown shops;
+    shops.sellRaceClothes();
+    CHECK(clothes().putOn(pieceOf(Protector)));
+    test::frame();
+    CHECK(shops.town.wardrobe.worn() ==
+          Ids({Cap, Nose, Protector, RaceTown::Jersey, RaceTown::Leathers, RaceTown::RaceBoots}));
+    CHECK_EQUAL(shops.town.wardrobe.styleOf(RaceTown::Jersey), RaceTown::tucked);
+    CHECK(clothes().isDressed());
+
+    /* And the other way round. */
+    CHECK(clothes().putOn(pieceOf(Tee)));
+    test::frame();
+    CHECK(shops.town.wardrobe.worn() == Ids({Cap, Tee, Nose, RaceTown::Leathers, RaceTown::RaceBoots}));
+}
+
+TEST(keepsTheRestOnUnderAPieceThatGoesWithIt) {
+    test::start();
+    const RaceTown shops;
+    CHECK(clothes().putOn(pieceOf(RaceTown::Vest)));
+    test::frame();
+    CHECK(shops.town.wardrobe.worn() == Ids({Cap, Tee, Nose, RaceTown::Vest, RaceTown::Bermudas, RaceTown::Sneakers}));
+}
+
+TEST(changesNothingWhenNothingGoesWithANewPiece) {
+    test::start();
+    const RaceTown shops;
+    CHECK(!clothes().putOn(pieceOf(Protector)));
+    test::frame();
+    CHECK(shops.town.wardrobe.worn() == Ids({Cap, Tee, Nose, RaceTown::Bermudas, RaceTown::Sneakers}));
+    CHECK_EQUAL(shops.town.wardrobe.drafts, 0);
+}
+
+TEST(wearsTheOldPieceInAnotherWayThatGoesWithTheNewOne) {
+    constexpr uint32_t loose = 5;
+    constexpr uint32_t buttoned = 6;
+    constexpr uint32_t looseKind = 710;
+    test::start();
+    Town town;
+    town.wardrobe.setStylesOf(Shirt, {FakeWardrobe::usualStyle, loose, buttoned});
+    town.wardrobe.setKindOfStyle(Shirt, FakeWardrobe::usualStyle, looseKind);
+    town.wardrobe.setKindOfStyle(Shirt, loose, looseKind);
+    town.wardrobe.setClash(looseKind, static_cast<uint32_t>(ClothesSlot::Trousers));
+    town.wardrobe.sell(RaceTown::Bermudas, ClothesSlot::Shorts, FakeWardrobe::men);
+    town.wardrobe.wear({Nose, Shirt, RaceTown::Bermudas});
+    const ClothesSlot shorts = ClothesSlot::Shorts;
+    const ClothesPiece chinos = pieceOf(Chinos);
+    CHECK(clothes().change({&chinos, 1}, {&shorts, 1}));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Chinos, Nose, Shirt}));
+    CHECK_EQUAL(town.wardrobe.styleOf(Shirt), buttoned);
+
+    /* The new piece is the one that adapts when it can. */
+    town.wardrobe.wear({Nose, Tee, Chinos});
+    CHECK(clothes().putOn(pieceOf(Shirt)));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Tee, Chinos, Nose, Shirt}));
+    CHECK_EQUAL(town.wardrobe.styleOf(Shirt), buttoned);
+}
+
+TEST(refusesAnAccessoryThatWouldTakeClothesOff) {
+    constexpr uint32_t bodyChain = 100;
+    test::start();
+    Town town;
+    town.wardrobe.sell(bodyChain, ClothesSlot::Necklaces, FakeWardrobe::men);
+    CHECK(clothes().putOn(pieceOf(bodyChain)));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Nose, bodyChain}));
+
+    town.wardrobe.wear({Cap, Tee, Chinos, Nose});
+    town.wardrobe.setClash(static_cast<uint32_t>(ClothesSlot::Necklaces), static_cast<uint32_t>(ClothesSlot::Trousers));
+    CHECK(!clothes().putOn(pieceOf(bodyChain)));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Cap, Tee, Chinos, Nose}));
+}
+
+TEST(leavesTheRestToTheGameWhenNobodyHasToStayDressed) {
+    test::start();
+    RaceTown shops;
+    shops.sellRaceClothes();
+    CHECK(clothes().putOn(pieceOf(Protector), false));
+    test::frame();
+    CHECK(shops.town.wardrobe.worn() == Ids({Cap, Nose, Protector}));
+}
+
+TEST(aBaseLayerCoversTheBody) {
+    constexpr uint32_t longSleeves = 100;
+    test::start();
+    Town town;
+    town.wardrobe.sell(longSleeves, ClothesSlot::BaseTops, FakeWardrobe::women);
+    town.wardrobe.setClash(static_cast<uint32_t>(ClothesSlot::BaseTops), static_cast<uint32_t>(ClothesSlot::TShirts));
+    town.wardrobe.wear({Nose, Blouse, Jeans});
+    CHECK(clothes().putOn(pieceOf(longSleeves)));
+    test::frame();
+    CHECK(town.wardrobe.worn() == Ids({Jeans, Nose, longSleeves}));
+    CHECK(clothes().isDressed());
+}
+
 TEST(saysWhenTheGameRefusesClothes) {
     test::start();
     Town town;
