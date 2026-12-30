@@ -8,34 +8,47 @@ namespace ol {
 namespace {
 
 /* Violet evening over the water, with a light selected row. */
+constexpr Palette duskColors = {
+    .titleBar = 0x3A1B3E,
+    .titleText = 0xFFF5EE,
+    .selectionLeft = 0xFFEFE2,
+    .selectionRight = 0xFFEFE2,
+    .selectionMark = 0xF0654A,
+    .selectedText = 0x2A1024,
+    .selectedValues = 0xA5331F,
+    .selectedControls = 0xC2452F,
+    .background = 0x180D1C,
+    .rowText = 0xFFF5EE,
+    .valueText = 0xFFCDB8,
+    .controls = 0xF58A6C,
+    .icons = 0xFFB59E,
+    .headingText = 0xF2B3A4,
+    .headingLines = 0x8A4660,
+    .quietText = 0xB99FB2,
+    .buttonBar = 0x3A1B3E,
+    .buttonText = 0xEBDCE4,
+    .explanationBar = 0x180D1C,
+    .explanationText = 0xFFF5EE,
+    .message = 0xF58A6C,
+    .border = 0xF58A6C,
+};
+
 constexpr Look dusk = {
-    .colors =
-        {
-            .titleBar = 0x3A1B3E,
-            .titleText = 0xFFF5EE,
-            .selectionLeft = 0xFFEFE2,
-            .selectionRight = 0xFFEFE2,
-            .selectionMark = 0xF0654A,
-            .selectedText = 0x2A1024,
-            .selectedValues = 0xA5331F,
-            .selectedControls = 0xC2452F,
-            .background = 0x180D1C,
-            .rowText = 0xFFF5EE,
-            .valueText = 0xFFCDB8,
-            .controls = 0xF58A6C,
-            .icons = 0xFFB59E,
-            .headingText = 0xF2B3A4,
-            .headingLines = 0x8A4660,
-            .quietText = 0xB99FB2,
-            .buttonBar = 0x3A1B3E,
-            .buttonText = 0xEBDCE4,
-            .explanationBar = 0x180D1C,
-            .explanationText = 0xFFF5EE,
-            .message = 0xF58A6C,
-            .border = 0xF58A6C,
-        },
+    .colors = duskColors,
     .backgroundOpacity = 92,
     .radius = 12,
+};
+
+/* With a low header and narrow letters. */
+constexpr Look duskCompact = {
+    .colors = duskColors,
+    .headerHeight = 95,
+    .backgroundOpacity = 94,
+    .radius = 16,
+    .titleFont = TextFont::Condensed,
+    .rowFont = TextFont::Condensed,
+    .controls = ControlShape::Round,
+    .selection = SelectionShape::Rounded,
 };
 
 /* A light menu for a day at the beach. */
@@ -209,6 +222,7 @@ constexpr Look sunset = {
 
 constexpr BuiltInTheme themes[] = {
     {.name = "Dusk", .header = "dusk", .look = dusk},
+    {.name = "Dusk Compact", .header = "dusk-compact", .look = duskCompact},
     {.name = "Daylight", .header = "daylight", .look = daylight},
     {.name = "Flamingo", .header = "flamingo", .look = flamingo},
     {.name = "Everglades", .header = "everglades", .look = everglades},
