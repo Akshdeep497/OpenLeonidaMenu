@@ -53,6 +53,7 @@
 #include "ol/vehicle_list.hpp"
 #include "ol/vehicle_model.hpp"
 #include "ol/vehicle_part.hpp"
+#include "ol/vehicle_room.hpp"
 #include "ol/weapon.hpp"
 #include "ol/weapon_list.hpp"
 #include "ol/weapon_part.hpp"

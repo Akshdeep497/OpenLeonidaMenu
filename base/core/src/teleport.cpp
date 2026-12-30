@@ -1,11 +1,13 @@
 #include "core/teleport.hpp"
 
+#include "core/landing.hpp"
 #include "ol/angle.hpp"
 #include "ol/feedback.hpp"
 #include "ol/game.hpp"
 #include "ol/motion.hpp"
 #include "ol/player.hpp"
 #include "ol/vehicle.hpp"
+#include "ol/vehicle_list.hpp"
 
 namespace ol {
 
@@ -25,6 +27,13 @@ constexpr float lowestGround = -100.0F;
 constexpr float otherHeights[] = {200.0F, 400.0F, 0.0F};
 constexpr uint32_t framesPerHeight = mostFloorFrames / (count(otherHeights) + 1);
 
+/* Boats, trains and trailers stay where they are put. */
+bool standsOnWheels(const Vehicle &vehicle) {
+    const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
+    return !info ||
+           (info->kind != VehicleKind::Boat && info->kind != VehicleKind::Train && info->kind != VehicleKind::Trailer);
+}
+
 /* Holds the player still while the world loads, and lets go at the target. */
 class Teleport {
   public:
@@ -34,14 +43,17 @@ class Teleport {
         if (isRunning_ || !player.handle()) {
             return false;
         }
+        vehicle_ = vehicle.handle() && standsOnWheels(vehicle) ? vehicle : Vehicle();
         moved_ = vehicle.handle() ? Entity(vehicle) : Entity(player);
         origin_ = moved_.position();
-        const Vec3 forward = moved_.forward();
-        heading_ = headingOf(forward.x, forward.y);
+        forward_ = moved_.forward();
         target_ = target;
         arrival_ = arrival;
         started_ = pacedFrames();
+        groundSince_ = 0;
         isRunning_ = true;
+        isLooking_ = false;
+        fallGuard_.stop();
         moved_.setFrozen(true);
         heightsTried_ = 0;
         if (arrival_ == Arrival::Ground && target_.z < lowestGround) {
@@ -58,10 +70,15 @@ class Teleport {
 
     void update() {
         const uint32_t waited = pacedFrames() - started_;
+        fallGuard_.update();
         if (!isRunning_ || waited < firstLook) {
             return;
         }
-        if (arrival_ == Arrival::OnFloor) {
+        if (isLooking_) {
+            lookForRoom();
+        } else if (arrival_ == Arrival::Nearby && vehicle_ && areKnown(needs<rayNeeds>)) {
+            waitForStreet(waited);
+        } else if (arrival_ == Arrival::OnFloor) {
             waitForFloor(waited);
         } else {
             waitForGround(waited);
@@ -71,6 +88,7 @@ class Teleport {
     void reset() {
         isRunning_ = false;
         hasLast_ = false;
+        fallGuard_.stop();
     }
 
     void stop() {
@@ -90,6 +108,53 @@ class Teleport {
     }
 
   private:
+    /* Below the place itself, as a roof above it or the sea may load before the ground. */
+    void waitForStreet(uint32_t waited) {
+        constexpr Vec3 above = {.z = 0.5F};
+        constexpr Vec3 below = {.z = 3.5F};
+        constexpr uint32_t framesForWalls = 10; /* they may load after the ground */
+        RayEnd ground;
+        if (!castRay(target_ + above, target_ - below, RayKind::World, vehicle_, ground) || !ground.hit) {
+            groundSince_ = waited;
+            if (waited > mostFrames) {
+                arrive();
+            }
+        } else if (waited - groundSince_ >= framesForWalls) {
+            startLooking(ground.position);
+        }
+    }
+
+    void startLooking(const Vec3 &ground) {
+        search_.start(vehicle_, ground, forward_);
+        isLooking_ = true;
+        lookForRoom();
+    }
+
+    void lookForRoom() {
+        const LandingSearch::Result result = search_.update();
+        if (result == LandingSearch::Result::Looking) {
+            return;
+        }
+        if (result == LandingSearch::Result::Nothing) {
+            arrive();
+            return;
+        }
+        constexpr Vec3 above = {.z = 0.3F};
+        const VehiclePose &pose = search_.pose();
+        target_ = search_.size().positionIn(pose) + above;
+        forward_ = pose.forward;
+        arrive();
+        putVehicle(vehicle_, search_.size(), pose, true);
+    }
+
+    void arriveUnlessBlocked() {
+        if (Vec3 ground; vehicle_ && isBlocked(vehicle_, target_, forward_, ground)) {
+            startLooking(ground);
+        } else {
+            arrive();
+        }
+    }
+
     void waitForFloor(uint32_t waited) {
         float height = 0.0F;
         if (surfaceBelow(target_, height) && height > target_.z - floorReach) {
@@ -105,11 +170,11 @@ class Teleport {
             if (arrival_ == Arrival::Ground) {
                 target_.z = height + aboveGround;
             }
-            arrive();
+            arriveUnlessBlocked();
         } else if (arrival_ == Arrival::Ground) {
             lookElsewhere(waited);
         } else if (waited > mostFrames || target_.z > origin_.z + highAbove) {
-            arrive();
+            arriveUnlessBlocked();
         }
     }
 
@@ -128,12 +193,15 @@ class Teleport {
         natives::sceneLoad.call(target_, sceneRadius, 1);
     }
 
-    void place() const { natives::entitySetPosition.call(moved_, target_, heading_, 0, 0, 0, 0); }
+    void place() const {
+        natives::entitySetPosition.call(moved_, target_, headingOf(forward_.x, forward_.y), 0, 0, 0, 0);
+    }
 
     void arrive() {
         last_ = origin_;
         hasLast_ = true;
         finish();
+        fallGuard_.start(vehicle_, target_);
     }
 
     void goBack() {
@@ -153,14 +221,19 @@ class Teleport {
 
     bool isRunning_ = false;
     bool hasLast_ = false;
+    bool isLooking_ = false; /* for room */
     Arrival arrival_ = Arrival::Exact;
     uint32_t started_ = 0;
+    uint32_t groundSince_ = 0; /* frames after the start */
     int32_t heightsTried_ = 0;
-    Entity moved_; /* the player or their vehicle */
-    float heading_ = 0.0F;
+    Entity moved_;    /* the player or their vehicle */
+    Vehicle vehicle_; /* empty when it needs no room */
+    Vec3 forward_;
     Vec3 origin_;
     Vec3 target_;
     Vec3 last_; /* where the last one that arrived started */
+    LandingSearch search_;
+    FallGuard fallGuard_;
 };
 
 Teleport teleporter;

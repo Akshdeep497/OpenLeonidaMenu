@@ -1,3 +1,4 @@
+#include "core/landing.hpp"
 #include "core/objects.hpp"
 #include "core/spawn.hpp"
 #include "core/spawn_abi.hpp"
@@ -36,6 +37,7 @@ class VehicleSpawner {
     }
 
     void update() {
+        fallGuard_.update();
         if (step_ == Step::Idle) {
             return;
         }
@@ -53,7 +55,10 @@ class VehicleSpawner {
         }
     }
 
-    void reset() { step_ = Step::Idle; }
+    void reset() {
+        step_ = Step::Idle;
+        fallGuard_.stop();
+    }
 
     [[nodiscard]] bool isBusy() const { return step_ != Step::Idle; }
 
@@ -85,10 +90,11 @@ class VehicleSpawner {
 
     void create();
 
-    void settle(const Vehicle &vehicle) const {
+    void settle(const Vehicle &vehicle) {
         vehicle.keep();
         if (!request_.inTheAir) {
             vehicle.putOnGround();
+            fallGuard_.start(vehicle, request_.position);
         }
     }
 
@@ -114,6 +120,7 @@ class VehicleSpawner {
     uint32_t started_ = 0;
     VehicleRequest request_;
     VehicleReady ready_ = nullptr;
+    FallGuard fallGuard_;
     uint32_t before_[mostSlots] = {}; /* the number of the vehicle in each slot, or 0 */
 };
 

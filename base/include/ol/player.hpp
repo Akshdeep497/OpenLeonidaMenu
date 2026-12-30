@@ -17,6 +17,7 @@ enum class Account : uint8_t { Cash, Bank };
 enum class Arrival : uint8_t {
     Exact,   /* at the position, also in the air */
     Ground,  /* on the ground or water there, or else back to the start; quickest with a height within 100 m or so */
+    Nearby,  /* the same on foot; a vehicle goes to the nearest place where it has room to stand */
     OnFloor, /* only where there is something to stand on, or else back to the start */
 };
 
@@ -30,8 +31,8 @@ class Player : public Person {
     /* The vehicle they are in, or else the one they used last. */
     [[nodiscard]] Vehicle lastVehicle() const;
 
-    /* Loads the world there and goes, with the vehicle they are in. This takes a moment. Returns false while they
-     * are still on the way to another place. */
+    /* Loads the world there and goes, with the vehicle they are in. One that does not fit in there goes to the nearest
+     * place with room for it. This takes a moment. Returns false while they are still on the way to another place. */
     static bool teleport(const Vec3 &position, Arrival arrival = Arrival::Exact);
     [[nodiscard]] static bool isTeleporting();
 
