@@ -20,6 +20,7 @@
     "entity_spinning": { "uid": "0x9749c5ea51f1fb46", "address": "0x6e8d820", "note": "how fast it turns around each axis of the world" },
     "entity_rotate": { "uid": "0x121bbe16337ceb2", "address": "0x6e829d0", "note": "pitch, roll and heading, then 2 for their order; stays where it is" },
     "entity_move": { "uid": "0x53e25c7adc65ccae", "address": "0x6e8b640", "note": "moves it without loading the world there" },
+    "entity_detach": { "uid": "0x4071352c9b321629", "address": "0x6e7cae0", "note": "from what it is attached to: 1, 1" },
     "entity_height": { "uid": "0x5f709c16f2c4a451", "address": "0x6e8e620", "note": "metres above the ground" },
     "surface_height": { "uid": "0xe1cebd1dd4cbae05", "address": "0x708f880", "note": "the ground or water below a place; false when there is none, or it is not loaded" },
     "camera_position": { "uid": "0x13d4be90acad1fda", "address": "0x6e3b860" },

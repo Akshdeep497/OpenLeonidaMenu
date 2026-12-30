@@ -192,7 +192,15 @@ class Teleport {
         natives::sceneLoad.call(target_, sceneRadius, 1);
     }
 
+    /* The game ties a person who stands still to what is below them, and would move them back onto it. */
+    void loosen() const {
+        if (natives::entityDetach.isKnown() && moved_ == Entity(Player::current())) {
+            natives::entityDetach.call(moved_, true, true);
+        }
+    }
+
     void place() const {
+        loosen();
         natives::entitySetPosition.call(moved_, target_, headingOf(forward_.x, forward_.y), 0, 0, 0, 0);
     }
 

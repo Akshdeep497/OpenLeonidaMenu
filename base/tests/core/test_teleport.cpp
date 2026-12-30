@@ -93,6 +93,39 @@ TEST(takesTheVehicleAlong) {
     CHECK_EQUAL(Place::args[0].u, 0x101);
 }
 
+namespace {
+
+bool isTied;
+bool wasTiedWhenPlaced;
+
+void standOnACar() {
+    start();
+    isWorldLoaded = true;
+    isTied = true;
+    wasTiedWhenPlaced = false;
+    test::put(natives::entityDetach, +[](NativeContext *) { isTied = false; });
+    test::put(natives::entitySetPosition, +[](NativeContext *) { wasTiedWhenPlaced = isTied; });
+}
+
+} // namespace
+
+TEST(loosensThePlayerFromWhatTheyStandOn) {
+    standOnACar();
+    CHECK(Player::teleport(target));
+    test::frames(20);
+    CHECK(!isTied);
+    CHECK(!wasTiedWhenPlaced);
+}
+
+TEST(leavesTheVehicleTiedToWhatCarriesIt) {
+    standOnACar();
+    VehicleOf::result = 0x101;
+    CHECK(Player::teleport(target));
+    test::frames(20);
+    CHECK(isTied);
+    CHECK(wasTiedWhenPlaced);
+}
+
 /* A frozen player still falls on firmware 14.42. */
 TEST(doesNotFallWhileTheWorldLoads) {
     using Velocity = test::Recorded<natives::entitySetVelocity>;
