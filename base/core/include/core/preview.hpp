@@ -16,6 +16,9 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
 /* Whether the selected item has a picture, which may still be loading. */
 bool isPreviewVisible();
 
+/* The name of the selected item's picture when it is one of the player, which GFx shows, or 0. */
+uint64_t ownPreview();
+
 /* What stands under the picture. It stays the same while the menu fades out. */
 const PictureFacts &pictureFacts();
 

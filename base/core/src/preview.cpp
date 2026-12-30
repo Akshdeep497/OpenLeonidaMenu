@@ -1,6 +1,7 @@
 #include "core/preview.hpp"
 #include "core/texture_abi.hpp"
 
+#include "core/own_pictures.hpp"
 #include "core/panel.hpp"
 #include "core/texture_names.hpp"
 #include "core/view.hpp"
@@ -176,6 +177,10 @@ bool isPreviewVisible() {
     return wanted.name != 0;
 }
 
+uint64_t ownPreview() {
+    return isOwnPicture(wanted.name) ? wanted.name : 0;
+}
+
 const PictureFacts &pictureFacts() {
     return facts;
 }
@@ -238,6 +243,9 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
                                                                                  : Texture{};
     if (isFadingOut) {
         cache.use(shown.name);
+    } else if (isOwnPicture(wanted.name)) {
+        facts = factsAt(*level.page, level.cursor);
+        shown = {};
     } else if (!cache.use(wanted.name)) {
         wanted = {};
         shown = {};

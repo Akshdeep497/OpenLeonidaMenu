@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 
 #include "ol/text.hpp"
+#include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
 #include "ol_loader/theme_folder.hpp"
 

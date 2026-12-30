@@ -40,7 +40,8 @@ template <typename T> Bytes bytesOfAll(const std::vector<T> &values) {
 } // namespace
 
 MusicPlayer::MusicPlayer(const Process &process, uint64_t box, std::string folder)
-    : process_(process), box_(box), folder_(std::move(folder)) {
+    : process_(process), box_(box), stations_(process, box + offsetof(MusicBox, stations), std::move(folder)) {
+    folder_ = stations_.folderOf(0);
     mkdir(folder_.c_str(), 0777);
 }
 
@@ -53,7 +54,11 @@ void MusicPlayer::poll() {
     if (!wanted) {
         return;
     }
-    if (list_ != wanted->list) {
+    if (stationsRead_ != wanted->stations) {
+        readStations(wanted->stations);
+    }
+    if (list_ != wanted->list && stationsRead_ == wanted->stations) {
+        folder_ = stations_.folderOf(wanted->station);
         readFolder(wanted->list);
     }
     if (answer_.song != wanted->song) {
@@ -61,6 +66,13 @@ void MusicPlayer::poll() {
     }
     if (song_) {
         fill(wanted->framesRead);
+    }
+    stations_.pollPictures();
+}
+
+void MusicPlayer::readStations(uint32_t number) {
+    if (stations_.read()) {
+        stationsRead_ = number;
     }
 }
 

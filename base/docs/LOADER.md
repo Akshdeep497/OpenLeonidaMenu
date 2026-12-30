@@ -151,8 +151,12 @@ one side only.
 - The core takes 256 frames from the ring each time the game makes sound, and says how far it is. When the station is
   not heard, nothing is taken and the song waits.
 - `song.cpp` reads the files. To support another kind, add a `SongDecoder` for it to the list `kinds`.
-- `song_tags.cpp` finds the title and the artist when the folder is read, and `tag_text.cpp` turns them into letters that
+- `song_tags.cpp` finds the title and the artist when the songs are read, and `tag_text.cpp` turns them into letters that
   the game can show. Nothing in the files is trusted, and pictures are stepped over: only a few kilobytes of a file are read.
+- `station_list.cpp` looks for the stations: the folders with songs. Only the songs of the one that the core has chosen
+  are listed. The pictures follow one by one, after the sound of each step, as one of them can take longer than a step.
+  Each has a number made from its path, size and time, as the game may keep an image by its URL.
+- `jpeg_reader.cpp` reads the JPEG files among the pictures. Like the PNG reader it is our own and trusts nothing.
 - `base/third_party/` has the decoders for MP3, FLAC and Ogg Vorbis. They are not our code, are in the public domain,
   and stay as they came.
 

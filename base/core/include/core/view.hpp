@@ -84,7 +84,8 @@ struct View {
     Hints hints;
     bool card = false; /* the picture of the selected row; see preview.hpp */
     PictureFacts facts;
-    bool hasPicture = false;
+    uint64_t ownPicture = 0; /* one of the player on the card, or 0 */
+    bool hasPicture = false; /* one of the game */
     Drawing picture = {};
     ColorPickerView colorPicker;
     Overlay overlay;

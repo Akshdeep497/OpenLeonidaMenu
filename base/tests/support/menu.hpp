@@ -36,6 +36,9 @@ extern void (*onFacts)(PictureFacts &out); /* on that page */
 extern bool (*onStop)();
 extern void (*onLeaveHud)();
 
+/* What the row "No car" on that page has. */
+extern Texture noCarPicture;
+
 /* The last car that was chosen from the catalog. */
 extern uint64_t car;
 

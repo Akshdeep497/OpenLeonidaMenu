@@ -14,9 +14,6 @@
 
 namespace ol::loader {
 
-/* The names of the folders in this one, sorted, without the hidden ones. */
-std::vector<std::string> foldersIn(const std::string &folder);
-
 struct HeaderFile {
     std::vector<uint8_t>
         pixels; /* as the menu shows them, ThemeBox::headerWidth wide. Empty when there is no picture */

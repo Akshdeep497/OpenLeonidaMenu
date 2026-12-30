@@ -187,7 +187,7 @@ TEST(showsTheMenuOnlyWithItsImages) {
     fakeGfx.imageWidth = 0.0;
     FakeMovie hud = makeHud();
     hud.render(settle + 40);
-    CHECK_EQUAL(fakeGfx.loaders, 3 + (4 * mostRows)); /* two headers and the scene, and the icons */
+    CHECK_EQUAL(fakeGfx.loaders, 4 + (4 * mostRows)); /* two headers, the scene, that of the card, and the icons */
     CHECK(fakeGfx.loads >= 3);
     CHECK(!isRenderReady());
     test::frame();

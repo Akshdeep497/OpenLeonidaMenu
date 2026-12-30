@@ -214,6 +214,7 @@ void fillMenu(View &view, const Navigation &navigation) {
     view.isWindow = page.isWindow;
     view.card = isPreviewVisible();
     view.facts = pictureFacts();
+    view.ownPicture = ownPreview();
     TextWriter(view.title).append(page.title);
     /* The first page is not worth the room, and the categories stand beside the menu anyway. A window has the name of
      * what it is about. */

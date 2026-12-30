@@ -147,6 +147,7 @@ void (*onFacts)(PictureFacts &out);
 bool (*onStop)();
 void (*onLeaveHud)();
 bool plainSwitch;
+Texture noCarPicture;
 uint64_t car;
 int32_t slot;
 const char *slotNames[2] = {"", ""};
@@ -215,14 +216,14 @@ constexpr Item innerItems[] = {
 constexpr Page innerPage = {.title = "Inner Page", .items = innerItems};
 
 /* The second one is square. */
-constexpr Texture pictures[] = {{.name = 0xA1}, {.name = 0xB1, .square = true}, {}, {.name = 0xC1, .ownShape = true}};
+constexpr Texture pictures[] = {{.name = 0xA1}, {.name = 0xB1, .square = true}, {.name = 0xC1, .ownShape = true}};
 
 constexpr Item pictureItems[] = {
     Section("Cars"),
     Info("Car A", nullptr).with(&pictures[0]).color(0x1a2b3c),
     Info("Car B", nullptr).with(&pictures[1]),
-    Info("No car", nullptr).with(&pictures[2]),
-    Info("Car C", nullptr).with(&pictures[3]),
+    Info("No car", nullptr).with(&noCarPicture),
+    Info("Car C", nullptr).with(&pictures[2]),
 };
 constexpr Page picturePage = {
     .title = "Cars",

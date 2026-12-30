@@ -13,6 +13,7 @@
 #include <type_traits>
 
 #include "core/host.hpp"
+#include "ol_loader/files.hpp"
 #include "ol_loader/theme_folder.hpp"
 
 using namespace ol;

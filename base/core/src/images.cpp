@@ -2,6 +2,7 @@
 #include "core/image_abi.hpp"
 
 #include "core/host.hpp"
+#include "core/own_pictures.hpp"
 #include "core/themes.hpp"
 #include "ol/log.hpp"
 #include "ol/text.hpp"
@@ -120,7 +121,8 @@ void *createImage(const void *creator, const void *args, const void *url) {
     if (sameText(text, urls::blur)) {
         return blurredScene(creator, args);
     }
-    const Picture picture = headerAt(text);
+    const Picture header = headerAt(text);
+    const Picture picture = isUsable(header) ? header : ownPictureAt(text);
     return isUsable(picture) ? newImage(picture) : nullptr;
 }
 

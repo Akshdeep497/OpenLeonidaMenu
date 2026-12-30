@@ -3,9 +3,6 @@
 #include <algorithm>
 #include <cctype>
 
-#include <dirent.h>
-#include <sys/stat.h>
-
 #include "ol/text.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/picture_fit.hpp"
@@ -18,28 +15,6 @@ namespace {
 constexpr const char *textFile = "theme.toml";
 constexpr const char *headerFile = "header.png";
 
-/* Case does not matter, as it does not on most computers either. */
-bool comesBefore(std::string_view a, std::string_view b) {
-    return std::ranges::lexicographical_compare(a, b, [](char x, char y) {
-        return std::tolower(static_cast<uint8_t>(x)) < std::tolower(static_cast<uint8_t>(y));
-    });
-}
-
-/* Without the hidden ones. */
-std::vector<std::string> namesIn(const std::string &folder) {
-    std::vector<std::string> names;
-    if (DIR *const directory = opendir(folder.c_str())) {
-        while (const dirent *const entry = readdir(directory)) {
-            if (entry->d_name[0] != '.') {
-                names.emplace_back(entry->d_name);
-            }
-        }
-        closedir(directory);
-    }
-    std::ranges::sort(names, comesBefore);
-    return names;
-}
-
 /* The path of a file in a folder, or nothing. */
 std::optional<std::string> findFile(const std::string &folder, std::string_view file) {
     for (const std::string &name : namesIn(folder)) {
@@ -50,31 +25,11 @@ std::optional<std::string> findFile(const std::string &folder, std::string_view 
     return std::nullopt;
 }
 
-/* Nothing for one that is larger, or no file. */
-std::optional<std::string> readSmallFile(const std::string &path, off_t most) {
-    struct stat status = {};
-    if (stat(path.c_str(), &status) != 0 || !S_ISREG(status.st_mode) || status.st_size > most) {
-        return std::nullopt;
-    }
-    return readFile(path.c_str());
-}
-
-bool isFolder(const std::string &path) {
-    struct stat status = {};
-    return stat(path.c_str(), &status) == 0 && S_ISDIR(status.st_mode);
-}
-
 HeaderFile unused(const std::string &problem) {
     return {.problem = std::string(headerFile) + " is not used: " + problem};
 }
 
 } // namespace
-
-std::vector<std::string> foldersIn(const std::string &folder) {
-    std::vector<std::string> names = namesIn(folder);
-    std::erase_if(names, [&](const std::string &name) { return !isFolder(folder + "/" + name); });
-    return names;
-}
 
 bool ThemeFolder::hasUsableName() const {
     const auto isControl = [](char letter) { return std::iscntrl(static_cast<uint8_t>(letter)) != 0; };
@@ -114,7 +69,7 @@ HeaderFile ThemeFolder::readHeader(int32_t height, uint32_t background) const {
     if (!bytes) {
         return unused("it cannot be read or is larger than 8 MB");
     }
-    const PngFile file = readPng({reinterpret_cast<const uint8_t *>(bytes->data()), bytes->size()});
+    const PictureFile file = readPng({reinterpret_cast<const uint8_t *>(bytes->data()), bytes->size()});
     if (file.problem) {
         return unused(file.problem);
     }

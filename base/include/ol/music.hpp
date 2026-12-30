@@ -9,16 +9,33 @@ namespace ol {
  * Plays songs from the folder `files::music` on the console, in the place of a radio station of the game. So it sounds
  * like the radio does, gets quiet when somebody talks, and only plays on while the station is heard:
  *
- *     Music::replaceStation(number);
+ *     Music::replaceStations(numbers);
  *     Music::play(0);
+ *
+ * Each folder in it with songs is a station of its own. The songs are those of the station that is chosen.
  */
 class Music {
   public:
     enum class State : uint8_t { Stopped, Loading, Playing, Ended, Failed };
 
-    /* Looks for new songs, which takes a moment. */
+    static constexpr int32_t mostStations = 8;
+
+    /* Looks for new stations and songs, which takes a moment. There are no songs meanwhile. A station can be at another
+     * place then. */
     static void readFolder();
     [[nodiscard]] static bool isReadingFolder();
+
+    /* The songs that are in no folder come first, with an empty name, and then the folders by their names. */
+    [[nodiscard]] static int32_t stationCount();
+    [[nodiscard]] static const char *stationName(int32_t station);
+    [[nodiscard]] static int32_t songCountOf(int32_t station);
+
+    /* The picture in its folder as the name of a texture, for a page. 0 without one, and until it is read. */
+    [[nodiscard]] static uint64_t stationPicture(int32_t station);
+
+    /* The first one, until another is chosen. Its songs have to be read then: see isReadingFolder(). */
+    [[nodiscard]] static int32_t station();
+    static void chooseStation(int32_t station);
 
     /* Sorted by the names of the files. */
     [[nodiscard]] static int32_t songCount();
@@ -41,7 +58,11 @@ class Music {
     [[nodiscard]] static int32_t time();
     [[nodiscard]] static int32_t length();
 
-    /* The number is the one that the game gives to the sounds of the station. 0 for none. */
+    /* The music is heard on all of these stations of the game, at most mostStations. The numbers are those that the
+     * game gives to their sounds. */
+    static void replaceStations(List<const uint16_t> numbers);
+
+    /* The same for only one, or 0 for none. */
     static void replaceStation(uint16_t number);
 };
 

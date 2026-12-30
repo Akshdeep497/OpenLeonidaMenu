@@ -22,7 +22,9 @@ void tellPosition() {
 `gameText(key)` gives a text of the game in the player's language, or `nullptr` when it has not loaded it. For hundreds
 of texts at once, `TextFile` is much faster. The game can unload its texts, so ask again instead of keeping one.
 
-A `TextReplacement` makes the game show a text of yours for one of its own: `show(key, text)` until `undo()`.
+A `TextReplacement` makes the game show a text of yours for one of its own: `show(key, text)` until `undo()`. An
+`AddedText` is for a key that the game has no text for. It goes into one of the game's files, such as the one with the
+other texts of its kind: `show(TextFile::with(otherKey), key, text)`.
 
 ## Hashes
 

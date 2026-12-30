@@ -5,6 +5,7 @@
 #include "core/explanation.hpp"
 #include "core/hud.hpp"
 #include "core/images.hpp"
+#include "core/own_pictures.hpp"
 #include "core/panel.hpp"
 #include "core/play.hpp"
 #include "core/view.hpp"
@@ -483,7 +484,8 @@ class MenuObjects {
                   float place) const;
     void placePage(const Panel &panel, const Movement &movement) const;
     void updateBrightness(int32_t percent);
-    void updateCard(const Panel &panel, const View &view) const;
+    void updateCard(const Panel &panel, const View &view);
+    void updateCardPicture(const Box &place, uint64_t name);
     void updateCardBars(const Card &card, const Panel &panel, const View &view) const;
     void updateExplanation(const Panel &panel, const View &view);
 
@@ -511,6 +513,7 @@ class MenuObjects {
     RowObjects categories_[mostRows];
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
+    gfx::Image cardPicture_;     /* one of the player; those of the game are drawn over the menu */
     gfx::Text cardTexts_[2];     /* title and caption */
     CardBarTexts cardBars_[PictureFacts::mostBars];
     ColorPickerObjects colorPicker_;
@@ -581,6 +584,7 @@ void MenuObjects::release() {
         bar.value.release();
     }
     colorPicker_.release();
+    cardPicture_.release();
     cardSheet_.releaseShape();
     cardLayer_.releaseLayer();
     explanation_.release();
@@ -689,7 +693,7 @@ bool MenuObjects::buildFront() {
 }
 
 bool MenuObjects::buildCard() {
-    if (!cardLayer_.create(menu_) || !cardSheet_.create(cardLayer_)) {
+    if (!cardLayer_.create(menu_) || !cardSheet_.create(cardLayer_) || !cardPicture_.create(cardLayer_)) {
         return false;
     }
     for (CardBarTexts &bar : cardBars_) { /* in front of the sheet */
@@ -887,7 +891,23 @@ void MenuObjects::updateCardBars(const Card &card, const Panel &panel, const Vie
     }
 }
 
-void MenuObjects::updateCard(const Panel &panel, const View &view) const {
+/* A square in the middle. */
+void MenuObjects::updateCardPicture(const Box &place, uint64_t name) {
+    if (name == 0) {
+        cardPicture_.hide();
+        return;
+    }
+    cardPicture_.show(ownPictureUrl(name).text(), static_cast<uint32_t>(name));
+    cardPicture_.poll();
+    cardPicture_.place({
+        .x = place.x + ((place.width - place.height) * 0.5F),
+        .y = place.y,
+        .width = place.height,
+        .height = place.height,
+    });
+}
+
+void MenuObjects::updateCard(const Panel &panel, const View &view) {
     cardLayer_.setVisible(view.card);
     cardTexts_[0].setVisible(view.card);
     cardTexts_[1].setVisible(view.card);
@@ -907,6 +927,7 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     Box middle = card.picture;
     middle.height += card.bars.height;
     drawFill(cardSheet_, gradient_, middle, 0.0F, look.background);
+    updateCardPicture(card.picture, view.ownPicture);
     updateCardBars(card, panel, view);
 
     const char *selected = "";
