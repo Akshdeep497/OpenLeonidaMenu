@@ -87,7 +87,10 @@ struct VehicleRequest {
     Vec3 position; /* of the wheels */
     Vec3 forward;
     VehicleVariant look;
-    bool inTheAir = false; /* or else it is set on the ground */
+    Vec3 seenFrom; /* where the player is, for one that should not appear behind a wall; or nothing */
+
+    /* Or else it is set on the ground, and goes to a free place close by when something is in its way. */
+    bool inTheAir = false;
 };
 
 enum class VehicleResult : uint8_t {

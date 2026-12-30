@@ -24,7 +24,8 @@ struct VehiclePose {
 class VehicleSize {
   public:
     VehicleSize() = default;
-    explicit VehicleSize(const Vehicle &vehicle);
+    explicit VehicleSize(const Vehicle &vehicle) : VehicleSize(propBounds(vehicle)) {}
+    explicit VehicleSize(VehicleModel model) : VehicleSize(modelBounds(static_cast<uint64_t>(model))) {}
 
     /* False for a model without a size. */
     explicit operator bool() const { return height_ > 0.0F; }
@@ -46,6 +47,8 @@ class VehicleSize {
     [[nodiscard]] Vec3 positionIn(const VehiclePose &pose) const;
 
   private:
+    explicit VehicleSize(const Bounds &bounds);
+
     [[nodiscard]] Vec3 toBottom(const VehiclePose &pose) const;
 
     float halfLength_ = 0.0F;
@@ -70,6 +73,11 @@ bool findRoomInPlaceOf(const Vehicle &old, const VehicleSize &oldSize, const Veh
  * any the pose is the one straight behind, and this returns false. */
 bool findRoomBehind(const Vehicle &vehicle, const VehiclePose &ahead, const VehicleSize &aheadSize,
                     const VehicleSize &size, bool onGround, VehiclePose &pose);
+
+/* The nearest place where a vehicle can stand: the wished one if nothing is in the way there, or one within 25 m or so.
+ * It is not on top of who stands at `from`, and there is no wall in between. Returns false when there is none. */
+bool findRoomNear(const Vec3 &wish, const Vec3 &forward, const Vec3 &from, const VehicleSize &size,
+                  const Entity &ignored, VehiclePose &pose);
 
 /* Makes a vehicle that is close by stand like that. */
 void putVehicle(const Vehicle &vehicle, const VehicleSize &size, const VehiclePose &pose, bool onGround);

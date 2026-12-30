@@ -7,7 +7,6 @@
 #include "ol/motion.hpp"
 #include "ol/player.hpp"
 #include "ol/vehicle.hpp"
-#include "ol/vehicle_list.hpp"
 
 namespace ol {
 
@@ -27,13 +26,6 @@ constexpr float lowestGround = -100.0F;
 constexpr float otherHeights[] = {200.0F, 400.0F, 0.0F};
 constexpr uint32_t framesPerHeight = mostFloorFrames / (count(otherHeights) + 1);
 
-/* Boats, trains and trailers stay where they are put. */
-bool standsOnWheels(const Vehicle &vehicle) {
-    const VehicleInfo *const info = infoOf(static_cast<VehicleModel>(vehicle.model()));
-    return !info ||
-           (info->kind != VehicleKind::Boat && info->kind != VehicleKind::Train && info->kind != VehicleKind::Trailer);
-}
-
 /* Holds the player still while the world loads, and lets go at the target. */
 class Teleport {
   public:
@@ -43,7 +35,7 @@ class Teleport {
         if (isRunning_ || !player.handle()) {
             return false;
         }
-        vehicle_ = vehicle.handle() && standsOnWheels(vehicle) ? vehicle : Vehicle();
+        vehicle_ = vehicle.handle() && standsOnWheels(static_cast<VehicleModel>(vehicle.model())) ? vehicle : Vehicle();
         moved_ = vehicle.handle() ? Entity(vehicle) : Entity(player);
         origin_ = moved_.position();
         forward_ = moved_.forward();
@@ -124,8 +116,15 @@ class Teleport {
         }
     }
 
+    [[nodiscard]] LandingWish wishFor(const Vec3 &place) const {
+        return {.size = VehicleSize(vehicle_), .ignored = vehicle_, .place = place, .forward = forward_, .from = place};
+    }
+
     void startLooking(const Vec3 &ground) {
-        search_.start(vehicle_, ground, forward_);
+        constexpr Vec3 overTheKerb = {.z = 0.7F};
+        LandingWish wish = wishFor(ground);
+        wish.from += overTheKerb;
+        search_.start(wish);
         isLooking_ = true;
         lookForRoom();
     }
@@ -148,8 +147,8 @@ class Teleport {
     }
 
     void arriveUnlessBlocked() {
-        if (Vec3 ground; vehicle_ && isBlocked(vehicle_, target_, forward_, ground)) {
-            startLooking(ground);
+        if (LandingWish wish = wishFor(target_); vehicle_ && isBlocked(wish)) {
+            startLooking(wish.place);
         } else {
             arrive();
         }

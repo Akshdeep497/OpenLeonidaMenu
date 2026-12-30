@@ -106,8 +106,7 @@ VehiclePose VehiclePose::movedBy(const Vec3 &way) const {
     return {.ground = ground + way, .forward = forward, .right = right};
 }
 
-VehicleSize::VehicleSize(const Vehicle &vehicle) {
-    const Bounds bounds = propBounds(vehicle);
+VehicleSize::VehicleSize(const Bounds &bounds) {
     if (!bounds) {
         return;
     }
