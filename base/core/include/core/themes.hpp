@@ -16,6 +16,9 @@ void resetThemes();
  */
 extern const ChoiceText themeText;
 
+/* What a theme of the list says, without the settings of the player. */
+const Look &lookOfTheme(int32_t place);
+
 /* Asks for the picture of the theme when it changed. Call it once per frame. */
 void updateHeader();
 

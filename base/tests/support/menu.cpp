@@ -4,38 +4,90 @@ namespace ol {
 
 namespace {
 
-/* All colors are the same, but for the ones that a test looks at. */
-constexpr Look lookWith(uint32_t main, uint32_t other) {
+constexpr uint32_t white = 0xFFFFFF;
+constexpr uint32_t dark = 0x0A0A0A;
+constexpr uint32_t quiet = 0x8C8C8C;
+
+constexpr Fill plain(uint32_t color, int32_t opacity = 100) {
+    return {.from = color, .to = color, .direction = Direction::Right, .opacity = opacity};
+}
+
+constexpr TextStyle textOf(int32_t size) {
+    return {.font = TextFont::Condensed, .size = size};
+}
+
+constexpr RowLook rowWith(uint32_t controls, uint32_t behind) {
     return {
-        .colors =
+        .text = white,
+        .value = white,
+        .counter = quiet,
+        .arrow = white,
+        .icon = white,
+        .changedDot = controls,
+        .disabled = quiet,
+        .sampleBorder = quiet,
+        .circle = white,
+        .checkmark = white,
+        .switchOn = {.background = plain(controls), .border = controls, .knob = behind},
+        .switchOff = {.background = plain(behind), .border = quiet, .knob = quiet},
+        .slider = {.filled = controls, .empty = quiet, .knob = white},
+    };
+}
+
+/* Most colors are the same, but for the ones that a test looks at. */
+constexpr Look lookWith(uint32_t main, uint32_t other) {
+    const Fill selection = {.from = main, .to = other, .direction = Direction::Right, .opacity = 100};
+    const TextBarLook title = {.background = plain(main), .text = white, .style = textOf(34)};
+    return {
+        .header = {.height = 190, .align = Align::Center},
+        .menu =
             {
-                .titleBar = main,
-                .titleText = 0xFFFFFF,
-                .selectionLeft = main,
-                .selectionRight = other,
-                .selectionMark = other,
-                .selectedText = 0xFFFFFF,
-                .selectedValues = 0xFFFFFF,
-                .selectedControls = 0xFFFFFF,
-                .background = 0x0A0A0A,
-                .rowText = 0xFFFFFF,
-                .valueText = 0xFFFFFF,
-                .controls = main,
-                .icons = 0xFFFFFF,
-                .headingText = 0xFFFFFF,
-                .headingLines = main,
-                .quietText = 0x8C8C8C,
-                .buttonBar = other,
-                .buttonText = 0xFFFFFF,
-                .explanationBar = 0x0A0A0A,
-                .explanationText = 0xFFFFFF,
-                .message = main,
-                .border = main,
+                .background = plain(dark, 90),
+                .gameBrightness = 45,
+                .radius = 15,
+                .border = {.color = main, .width = 0},
+                .lines = {.color = main, .width = 0},
             },
-        .radius = 15,
-        .titleFont = TextFont::Condensed,
-        .rowFont = TextFont::Condensed,
-        .controls = ControlShape::Round,
+        .title = {.bar = title, .counter = white, .previousPage = quiet},
+        .rows = {.height = 56, .style = textOf(34), .switchRadius = 12, .sliderRadius = 12, .sliderKnob = 22},
+        .row = rowWith(main, dark),
+        .selectedRow = rowWith(white, other),
+        .selection =
+            {
+                .background = selection,
+                .radius = 0,
+                .margin = 0,
+                .edge = {.color = other, .width = 8},
+                .flash = white,
+                .flashStrength = 45,
+                .question = white,
+            },
+        .heading = {.text = white, .style = textOf(32), .lines = {.color = main, .width = 3}},
+        .scrollbar = {.bar = main, .background = plain(dark, 75), .radius = 5},
+        .buttonHints = {.background = plain(other), .text = white, .style = textOf(28)},
+        .explanation = {.background = plain(dark, 95), .text = white, .style = textOf(28)},
+        .message = {.background = plain(main, 97), .text = white, .style = textOf(36)},
+        .problem = {.background = plain(0xC8281E, 97), .text = white, .style = textOf(36)},
+        .card = {.background = plain(dark, 85), .title = title},
+        .wheel =
+            {
+                .style = textOf(44),
+                .slice =
+                    {.background = plain(dark, 90), .text = white, .state = white, .disabled = quiet, .icon = white},
+                .selectedSlice =
+                    {
+                        .background = selection,
+                        .text = white,
+                        .state = white,
+                        .disabled = quiet,
+                        .icon = white,
+                    },
+                .switchedOn = main,
+                .page = quiet,
+                .middle = {.background = plain(dark, 94), .text = white, .style = textOf(34)},
+                .title = white,
+                .titleStyle = textOf(56),
+            },
     };
 }
 

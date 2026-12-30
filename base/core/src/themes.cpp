@@ -24,17 +24,6 @@ uint32_t askedPlace; /* of the theme whose picture was asked for last + 1 */
 uint32_t requests;
 uint32_t header; /* the number of the picture */
 
-/* In the order of ColoredPart. */
-constexpr uint32_t Palette::*colorsByPart[] = {
-    &Palette::titleBar,      &Palette::titleText,    &Palette::selectionLeft,  &Palette::selectionRight,
-    &Palette::selectionMark, &Palette::selectedText, &Palette::selectedValues, &Palette::selectedControls,
-    &Palette::background,    &Palette::rowText,      &Palette::valueText,      &Palette::controls,
-    &Palette::icons,         &Palette::headingText,  &Palette::headingLines,   &Palette::quietText,
-    &Palette::buttonBar,     &Palette::buttonText,   &Palette::explanationBar, &Palette::explanationText,
-    &Palette::message,       &Palette::border,
-};
-static_assert(count(colorsByPart) == coloredPartCount, "every part needs its color");
-
 ThemeBox &box() {
     return host()->shared->themes;
 }
@@ -45,17 +34,8 @@ const OwnTheme *ownTheme(int32_t place) {
     return own >= 0 && own < owns ? &box().themes[own] : nullptr;
 }
 
-/* What the theme of a player leaves out is as in the first one. */
 const BuiltInTheme &builtInTheme(int32_t place) {
     return builtInThemes[builtInThemes.contains(place) ? place : 0];
-}
-
-/* A number that the player chose, or that their theme says, or else that of the built-in one. */
-int32_t firstSet(int32_t chosen, const OwnTheme *own, int32_t OwnTheme::*said, int32_t builtIn) {
-    if (chosen >= 0) {
-        return chosen;
-    }
-    return own && own->*said != OwnTheme::notSet ? own->*said : builtIn;
 }
 
 void writeTheme(TextWriter &out, int32_t place) {
@@ -139,63 +119,9 @@ void resetThemes() {
     header = headerOf(builtInTheme(0));
 }
 
-uint32_t colorOf(const Theme &theme, ColoredPart part) {
-    const auto index = static_cast<int32_t>(part);
-    if (theme.colors[index] != noColor) {
-        return theme.colors[index];
-    }
-    const OwnTheme *const own = ownTheme(theme.accent);
-    return own && own->colors[index] != noColor ? own->colors[index]
-                                                : builtInTheme(theme.accent).look.colors.*colorsByPart[index];
-}
-
-int32_t headerHeightOf(const Theme &theme) {
-    const int32_t chosen = theme.header == layout::header.initial ? OwnTheme::notSet : theme.header;
-    return firstSet(chosen, ownTheme(theme.accent), &OwnTheme::headerHeight,
-                    builtInTheme(theme.accent).look.headerHeight);
-}
-
-int32_t radiusOf(const Theme &theme) {
-    return firstSet(theme.radius, ownTheme(theme.accent), &OwnTheme::radius, builtInTheme(theme.accent).look.radius);
-}
-
-int32_t borderOf(const Theme &theme) {
-    return firstSet(theme.border, ownTheme(theme.accent), &OwnTheme::border, builtInTheme(theme.accent).look.border);
-}
-
-int32_t innerLinesOf(const Theme &theme) {
-    return firstSet(theme.innerLines, ownTheme(theme.accent), &OwnTheme::innerLines,
-                    builtInTheme(theme.accent).look.innerLines);
-}
-
-int32_t backgroundOpacityOf(const Theme &theme) {
-    return firstSet(theme.backgroundOpacity, ownTheme(theme.accent), &OwnTheme::backgroundOpacity,
-                    builtInTheme(theme.accent).look.backgroundOpacity);
-}
-
-/* The names of the fonts start with that of the theme. */
-TextFont titleFontOf(const Theme &theme) {
-    const TextFont font = builtInTheme(theme.accent).look.titleFont;
-    return static_cast<TextFont>(
-        firstSet(theme.titleFont - 1, ownTheme(theme.accent), &OwnTheme::titleFont, static_cast<int32_t>(font)));
-}
-
-TextFont rowFontOf(const Theme &theme) {
-    const TextFont font = builtInTheme(theme.accent).look.rowFont;
-    return static_cast<TextFont>(
-        firstSet(theme.rowFont - 1, ownTheme(theme.accent), &OwnTheme::rowFont, static_cast<int32_t>(font)));
-}
-
-ControlShape controlShapeOf(const Theme &theme) {
-    const ControlShape shape = builtInTheme(theme.accent).look.controls;
-    return static_cast<ControlShape>(
-        firstSet(OwnTheme::notSet, ownTheme(theme.accent), &OwnTheme::controls, static_cast<int32_t>(shape)));
-}
-
-SelectionShape selectionShapeOf(const Theme &theme) {
-    const SelectionShape shape = builtInTheme(theme.accent).look.selection;
-    return static_cast<SelectionShape>(
-        firstSet(OwnTheme::notSet, ownTheme(theme.accent), &OwnTheme::selection, static_cast<int32_t>(shape)));
+const Look &lookOfTheme(int32_t place) {
+    const OwnTheme *const own = ownTheme(place);
+    return own ? own->look : builtInTheme(place).look;
 }
 
 /* Until the loader answers, the picture of before stays. */
@@ -208,11 +134,7 @@ void updateHeader() {
     }
     const auto place = static_cast<uint32_t>(own - box().themes) + 1;
     if (place != askedPlace) {
-        constexpr auto background = static_cast<int32_t>(ColoredPart::Background);
-        const Look &look = builtInTheme(config.theme.accent).look;
         askedPlace = place;
-        box().headerHeight = firstSet(OwnTheme::notSet, own, &OwnTheme::headerHeight, look.headerHeight);
-        box().background = own->colors[background] != noColor ? own->colors[background] : look.colors.background;
         requests = (requests % mostRequests) + 1;
         __atomic_store_n(&box().wanted, (requests << ThemeBox::placeBits) | place, __ATOMIC_RELEASE);
     }

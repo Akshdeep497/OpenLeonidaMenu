@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 #include "core/theme_box.hpp"
 #include "ol_loader/process.hpp"
@@ -11,8 +12,9 @@
 
 namespace ol::loader {
 
-/* Fills in the list, sorted by name, and makes the folder for them if there is none. */
-void readThemes(const std::string &folder, ThemeBox &box);
+/* Fills in the list, sorted by name, and makes the folder for them if there is none. What a theme leaves out comes from
+ * the text of the default one. */
+void readThemes(const std::string &folder, std::string_view defaultText, ThemeBox &box);
 
 /* Gives the core the header of the theme that it asks for. */
 class ThemePictures {

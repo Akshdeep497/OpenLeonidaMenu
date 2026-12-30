@@ -125,7 +125,7 @@ therefore looks into the list of the frame that is being drawn, and adds the las
 
 The game keeps a blurred copy of the scene while the counter `blurRequests` is above zero. The menu
 adds one while it is open. That copy is stretched over the whole stage, cut to the rounded panel with a
-mask, darkened to 45 % and covered with a sheet in the background colour of the theme. A border is a slightly
+mask, darkened and covered with a sheet in the background of the theme. A border is a slightly
 larger rounded rectangle behind the panel. There is no shadow around it.
 
 The bars behind the title, the selected row and the button hints are shapes in the same layer as the header, so that the

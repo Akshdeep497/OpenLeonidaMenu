@@ -301,6 +301,7 @@ void publishView(const Navigation &navigation, const Theme &theme, const Movemen
         /* Not `next = {}`, which leaves the gaps between fields as they are. They are compared below. */
         __builtin_memset(&next, 0, sizeof next);
         next.theme = theme;
+        next.look = lookOf(theme);
         next.header = currentHeader();
     }
     next.movement = movement;

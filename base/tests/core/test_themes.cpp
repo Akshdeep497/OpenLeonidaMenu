@@ -93,42 +93,57 @@ TEST(ignoresThemesThatCannotBe) {
     CHECK_EQUAL(colorOf(config.theme, ColoredPart::SelectionLeft), 0xFF0000U);
 }
 
-TEST(anOwnThemeGivesOnlyWhatItSays) {
+TEST(whatThePlayerSetComesBeforeTheTheme) {
     OwnTheme themes[] = {test::ownTheme("Beach")};
-    themes[0].colors[static_cast<int32_t>(ColoredPart::TitleBar)] = 0x112233;
-    themes[0].colors[static_cast<int32_t>(ColoredPart::Icons)] = 0x778899;
-    themes[0].radius = 0;
-    themes[0].border = 3;
-    themes[0].titleFont = static_cast<int32_t>(TextFont::Machine);
-    themes[0].controls = static_cast<int32_t>(ControlShape::Straight);
+    themes[0].look.title.bar.background.from = 0x112233;
+    themes[0].look.menu.radius = 0;
+    themes[0].look.menu.border.width = 3;
+    themes[0].look.rows.height = 60;
+    themes[0].look.title.bar.style.font = TextFont::Machine;
     test::start("theme=themes/Beach\n", themes);
     const Theme &theme = config.theme;
     CHECK_EQUAL(colorOf(theme, ColoredPart::TitleBar), 0x112233U);
-    CHECK_EQUAL(colorOf(theme, ColoredPart::SelectionRight), 0x800000U); /* as in the first theme */
-    CHECK_EQUAL(colorOf(theme, ColoredPart::Icons), 0x778899U);
     CHECK_EQUAL(radiusOf(theme), 0);
-    CHECK_EQUAL(borderOf(theme), 3);
-    CHECK_EQUAL(innerLinesOf(theme), 0);
+    CHECK_EQUAL(rowHeightOf(theme), 60);
     CHECK_EQUAL(headerHeightOf(theme), 190);
-    CHECK_EQUAL(backgroundOpacityOf(theme), 90);
-    CHECK(titleFontOf(theme) == TextFont::Machine);
-    CHECK(rowFontOf(theme) == TextFont::Condensed);
-    CHECK(controlShapeOf(theme) == ControlShape::Straight);
-    CHECK(selectionShapeOf(theme) == SelectionShape::Full);
+    CHECK(__builtin_memcmp(&themes[0].look, &lookOfTheme(theme.accent), sizeof(Look)) == 0);
 
-    /* What the player set comes first, and stays theirs. */
     config.theme.radius = 20;
     config.theme.border = 0;
+    config.theme.innerLines = 4;
+    config.theme.row = 44;
+    config.theme.header = 100;
+    config.theme.backgroundOpacity = 0;
     config.theme.titleFont = static_cast<int32_t>(TextFont::Condensed) + 1;
+    config.theme.rowFont = static_cast<int32_t>(TextFont::Book) + 1;
     config.theme.colors[static_cast<int32_t>(ColoredPart::TitleBar)] = 0xABCDEF;
-    CHECK_EQUAL(radiusOf(theme), 20);
-    CHECK_EQUAL(borderOf(theme), 0);
-    CHECK(titleFontOf(theme) == TextFont::Condensed);
-    config.theme.accent = 1;
+    const Look look = lookOf(theme);
+    CHECK_EQUAL(look.menu.radius, 20);
+    CHECK_EQUAL(look.menu.border.width, 0);
+    CHECK_EQUAL(look.menu.lines.width, 4);
+    CHECK_EQUAL(look.rows.height, 44);
+    CHECK_EQUAL(look.header.height, 100);
+    CHECK_EQUAL(look.menu.background.opacity, 0);
+    CHECK(look.title.bar.style.font == TextFont::Condensed);
+    CHECK(look.wheel.titleStyle.font == TextFont::Condensed);
+    CHECK(look.explanation.style.font == TextFont::Book);
+    CHECK_EQUAL(look.title.bar.background.to, 0xABCDEFU);
+    CHECK_EQUAL(look.card.title.background.from, 0xABCDEFU);
+    config.theme.accent = 1; /* it stays with another theme */
     CHECK_EQUAL(radiusOf(theme), 20);
     CHECK_EQUAL(colorOf(theme, ColoredPart::TitleBar), 0xABCDEFU);
     CHECK_EQUAL(colorOf(theme, ColoredPart::SelectionLeft), 0x00FF00U);
-    CHECK(controlShapeOf(theme) == ControlShape::Round);
+}
+
+TEST(everyPartHasAColorOfItsOwn) {
+    test::start();
+    for (int32_t part = 0; part < coloredPartCount; part++) {
+        config.theme.colors[part] = 0x010000U + static_cast<uint32_t>(part);
+    }
+    for (int32_t part = 0; part < coloredPartCount; part++) {
+        CHECK_EQUAL(colorOf(config.theme, static_cast<ColoredPart>(part)), 0x010000U + static_cast<uint32_t>(part));
+    }
+    CHECK_EQUAL(lookOf(config.theme).message.text, 0xFFFFFFU); /* can be read on a dark message */
 }
 
 TEST(everyThemeHasItsPicture) {
@@ -144,20 +159,6 @@ TEST(everyThemeHasItsPicture) {
     config.theme.accent = 2; /* has that of the first one */
     test::frame();
     CHECK_EQUAL(currentHeader(), first);
-}
-
-TEST(asksForAPictureThatFitsTheTheme) {
-    OwnTheme themes[] = {test::ownTheme("Beach"), test::ownTheme("Night")};
-    themes[1].headerHeight = 95;
-    themes[1].colors[static_cast<int32_t>(ColoredPart::Background)] = 0x112233;
-    test::start("theme=themes/Beach\n", themes);
-    test::frame();
-    CHECK_EQUAL(box().headerHeight, builtInThemes[0].look.headerHeight);
-    CHECK_EQUAL(box().background, builtInThemes[0].look.colors.background);
-    config.theme.accent = firstOwn + 1;
-    test::frame();
-    CHECK_EQUAL(box().headerHeight, 95);
-    CHECK_EQUAL(box().background, 0x112233U);
 }
 
 TEST(showsAnOwnPictureOnceItIsThere) {

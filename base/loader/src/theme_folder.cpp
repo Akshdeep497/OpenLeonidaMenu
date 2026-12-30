@@ -2,8 +2,6 @@
 
 #include <algorithm>
 #include <cctype>
-#include <optional>
-#include <string_view>
 
 #include <dirent.h>
 #include <sys/stat.h>
@@ -88,18 +86,21 @@ bool ThemeFolder::hasFiles() const {
     return findFile(path_, textFile) || findFile(path_, headerFile);
 }
 
-ThemeText ThemeFolder::readText() const {
+std::optional<std::string> ThemeFolder::textBytes() const {
     constexpr off_t mostBytes = 0x10000;
     const std::optional<std::string> path = findFile(path_, textFile);
-    const std::optional<std::string> text = path ? readSmallFile(*path, mostBytes) : std::nullopt;
-    ThemeText out = readThemeText(text.value_or(""));
+    return path ? readSmallFile(*path, mostBytes) : std::nullopt;
+}
+
+ThemeText ThemeFolder::readText(std::string_view defaultText) const {
+    const std::optional<std::string> text = textBytes();
+    ThemeText out = readThemeText(text.value_or(""), defaultText);
     for (std::string &problem : out.problems) {
         problem.insert(0, std::string(textFile) + ", ");
     }
-    if (path && !text) {
+    if (!text && findFile(path_, textFile)) {
         out.problems.push_back(std::string(textFile) + " is not used: it cannot be read or is too large");
     }
-    copyText(out.theme.name, name_.c_str());
     return out;
 }
 

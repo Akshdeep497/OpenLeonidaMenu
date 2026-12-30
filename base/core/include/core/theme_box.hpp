@@ -5,23 +5,12 @@
 
 namespace ol {
 
-/* What a theme of the player says. Everything but the name may be missing: a color is noColor then, and a number is
- * notSet. */
+/* A theme of the player. What its files leave out is as in the default theme of the menu. */
 struct OwnTheme {
     static constexpr int32_t nameSize = 64;
-    static constexpr int32_t notSet = -1;
 
-    char name[nameSize];               /* of its folder */
-    uint32_t colors[coloredPartCount]; /* by ColoredPart */
-    int32_t headerHeight;
-    int32_t backgroundOpacity;
-    int32_t radius;
-    int32_t border;
-    int32_t innerLines;
-    int32_t titleFont; /* the number of a TextFont */
-    int32_t rowFont;
-    int32_t controls;  /* the number of a ControlShape */
-    int32_t selection; /* the number of a SelectionShape */
+    char name[nameSize]; /* of its folder */
+    Look look;
 };
 
 /*
@@ -52,10 +41,7 @@ struct ThemeBox {
     int32_t count;
     OwnTheme themes[most];
 
-    /* What the core asks for. `wanted` comes last, and is the place of a theme + 1, and above it a number that changes,
-     * from placeBits on. */
-    int32_t headerHeight;
-    uint32_t background; /* shows where the picture is transparent */
+    /* What the core asks for: the place of a theme + 1, and above it a number that changes, from placeBits on. */
     uint32_t wanted;
 
     Answer answer;

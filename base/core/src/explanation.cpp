@@ -7,8 +7,6 @@ namespace ol {
 namespace {
 
 /* In stage units at a scale of 100%. */
-constexpr float textSize = 28.0F;
-constexpr float messageSize = 36.0F;
 constexpr float paddingSide = 20.0F;
 constexpr float paddingTop = 6.0F;
 
@@ -85,11 +83,11 @@ void ExplanationText::divide(const char *text) {
     }
 }
 
-float ExplanationText::measure(const char *text, const Panel &panel, const Theme &theme, float size) {
+float ExplanationText::measure(const char *text, const Panel &panel, const TextStyle &style) {
     const Fit fit = {
         .room = panel.frame.width - (2.0F * panel.scale * paddingSide),
-        .size = panel.scale * size,
-        .font = rowFontOf(theme),
+        .size = panel.scale * static_cast<float>(style.size),
+        .font = style.font,
     };
     if (text[0] == '\0') {
         return 0.0F;
@@ -118,29 +116,29 @@ void ExplanationText::place(const Box &strip, const Panel &panel, uint32_t color
     }
 }
 
-Box ExplanationText::show(const char *text, const Panel &panel, const Theme &theme) {
-    const float height = measure(text, panel, theme, textSize);
-    const float highest = stripHeight(panel.scale * textSize, mostLines, panel.scale);
+Box ExplanationText::show(const char *text, const Panel &panel, const Theme &theme, const TextBarLook &look) {
+    const float height = measure(text, panel, look.style);
+    const float highest = stripHeight(panel.scale * static_cast<float>(look.style.size), mostLines, panel.scale);
     const Box strip = height > 0.0F ? panel.strip(theme, height, highest) : Box{};
-    place(strip, panel, colorOf(theme, ColoredPart::ExplanationText));
+    place(strip, panel, look.text);
     return strip;
 }
 
-Box ExplanationText::showMessage(const char *text, const Panel &panel, const Theme &theme, uint32_t color) {
-    const float height = measure(text, panel, theme, messageSize);
+Box ExplanationText::showMessage(const char *text, const Panel &panel, const Theme &theme, const TextBarLook &look) {
+    const float height = measure(text, panel, look.style);
     Box strip = panel.strip(theme, height, height);
     if (strip.height == 0.0F) {
         strip.height = height;
         strip.y = panel.frame.bottom() - height;
     }
-    place(strip, panel, color);
+    place(strip, panel, look.text);
     return strip;
 }
 
-Box ExplanationText::showAlone(const char *text, const Panel &panel, const Theme &theme, uint32_t color) {
+Box ExplanationText::showAlone(const char *text, const Panel &panel, const TextBarLook &look) {
     Box strip = panel.frame;
-    strip.height = measure(text, panel, theme, messageSize);
-    place(strip, panel, color);
+    strip.height = measure(text, panel, look.style);
+    place(strip, panel, look.text);
     return strip;
 }
 

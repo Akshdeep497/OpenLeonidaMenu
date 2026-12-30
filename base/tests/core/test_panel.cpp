@@ -13,6 +13,8 @@ Panel panelWith(int32_t rows) {
     return {config.theme, rows};
 }
 
+constexpr float lastRowGap = 7.0F; /* under it, when no hints follow */
+
 Card card() {
     return {config.theme, panelWith(5)};
 }
@@ -100,8 +102,8 @@ TEST(partsThatAreSwitchedOffTakeNoRoom) {
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
     const Panel panel = panelWith(5);
     CHECK_EQUAL(panel.titleBar.y, panel.frame.y);
-    CHECK_EQUAL(panel.row(4).bottom(), panel.frame.bottom());
-    CHECK_EQUAL(panel.frame.height, whole.frame.height - whole.header.height - whole.hints.height);
+    CHECK_EQUAL(panel.row(4).bottom() + lastRowGap, panel.frame.bottom());
+    CHECK_EQUAL(panel.frame.height, whole.frame.height - whole.header.height - whole.hints.height + lastRowGap);
     CHECK_EQUAL(card().caption.height, 75.0F);
 }
 
@@ -110,7 +112,7 @@ TEST(hintsCanBeAtTheBottomOfTheScreen) {
     config.theme.hints = static_cast<int32_t>(HintPlace::ScreenBottom);
     const Panel panel = panelWith(5);
     CHECK_EQUAL(panel.hints.y, lowest);
-    CHECK_EQUAL(panel.row(4).bottom(), panel.frame.bottom());
+    CHECK_EQUAL(panel.row(4).bottom() + lastRowGap, panel.frame.bottom());
 }
 
 TEST(aNumberOfTheThemeCanBeReplaced) {
@@ -127,7 +129,8 @@ TEST(aNumberOfTheThemeCanBeReplaced) {
 
 TEST(theSelectedRowMayHaveRoundEnds) {
     OwnTheme pill = test::ownTheme("Pill");
-    pill.selection = static_cast<int32_t>(SelectionShape::Pill);
+    pill.look.selection.radius = 40;
+    pill.look.selection.margin = 7;
     test::start("theme=themes/Pill\n", {&pill, 1});
     const Panel panel = panelWith(5);
     const Box bar = panel.selectionAt(2.0F);
@@ -154,7 +157,7 @@ TEST(theCategoriesStandLeftOfThePage) {
     CHECK_EQUAL(page.titleBar.y, page.frame.y);
     CHECK_EQUAL(page.frame.y, categories.frame.y);
     CHECK_EQUAL(categories.frame.y, classic.frame.y);
-    CHECK_EQUAL(categories.row(13).bottom(), categories.frame.bottom());
+    CHECK_EQUAL(categories.row(13).bottom() + lastRowGap, categories.frame.bottom());
     CHECK_EQUAL(card().frame.right(), page.left - 48.0F);
 
     config.theme.anchor = static_cast<int32_t>(Anchor::Left);
@@ -189,5 +192,5 @@ TEST(hintsAreBelowThePageBesideTheCategories) {
     CHECK_EQUAL(panelWith(5).hints.bottom(), panelWith(5).frame.bottom());
 
     config.theme.hints = static_cast<int32_t>(HintPlace::Off);
-    CHECK_EQUAL(panelWith(5).row(4).bottom(), panelWith(5).frame.bottom());
+    CHECK_EQUAL(panelWith(5).row(4).bottom() + lastRowGap, panelWith(5).frame.bottom());
 }

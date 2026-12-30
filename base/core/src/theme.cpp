@@ -64,7 +64,7 @@ constexpr Setting settings[] = {
     {"menu_width", config.theme.width, layout::width},
     {"max_options", config.theme.rows, layout::rows},
     {"height_of_header", config.theme.header, layout::header},
-    {"row_height", config.theme.row, layout::row},
+    {"height_of_rows", config.theme.row, layout::row},
     {"panel_corners", config.theme.radius, layout::radius},
     {"border", config.theme.border, layout::border},
     {"inner_lines", config.theme.innerLines, layout::border},

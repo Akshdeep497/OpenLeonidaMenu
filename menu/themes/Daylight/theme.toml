@@ -1,41 +1,64 @@
-# A light menu for a day at the beach.
+# Daylight: a light menu for a day at the beach.
+# What is not here is as in Dusk Compact, which shows everything that a theme can say.
 
-title_bar = "#FFDDC4"
-title = "#1C2838"
-title_font = "condensed"
-header_height = 190
-
-# The selected row runs from the left colour to the right one
-selected_row_left = "#D2402E"
-selected_row_right = "#B42C5C"
-selected_row_edge = "#D2402E"
-selected_text = "#FFFFFF"
-selected_values = "#FFFFFF"
-selected_controls = "#FFFFFF"
-selected_row_shape = "full"
-
-# The other rows
-background = "#FFFAF2"
-options = "#1C2838"
-values = "#A8301F"
-controls = "#D2402E"
+[colors]
+dark = "#FFFAF2"
+bar = "#FFDDC4"
+bar_text = "#F4F6F8"
+light = "#1C2838"
+soft = "#A8301F"
 icons = "#C23A28"
 headings = "#8C4A2A"
 heading_lines = "#E58A5E"
-disabled = "#7F776D"
-option_font = "condensed"
-control_shape = "round"
+accent = "#D2402E"
+accent_text = "#101010"
+quiet = "#7F776D"
+faint = "#B2ABA2"
+track = "#DBD5CC"
 
-# The lines under them, and messages
-button_bar = "#1C2838"
-button_text = "#F4F6F8"
-explanation = "#1C2838"
-explanation_text = "#F4F6F8"
-messages = "#FFC94D"
+highlight = "#B42C5C"
+highlight_text = "#FFFFFF"
+highlight_soft = "#FFFFFF"
+highlight_accent = "#FFFFFF"
+highlight_quiet = "#E4B5C5"
+highlight_faint = "#D07E9B"
+highlight_track = "#C15279"
 
-# The panel
-background_opacity = 96
+[fonts]
+titles = "condensed"
+texts = "condensed"
+
+[menu]
+opacity = 96
 corner_radius = 14
-border = "#E58A5E"
-border_width = 0
-inner_line_width = 0
+
+[menu.border]
+color = "heading_lines"
+
+[menu.lines]
+color = "heading_lines"
+
+[header]
+height = 190
+
+[row.selected]
+background = ["#D2402E", "highlight"]
+corner_radius = 0
+margin = 0
+
+[row.selected.edge]
+show = true
+color = "accent"
+
+[button_hints]
+background = "light"
+
+[explanation]
+background = "light"
+text = "bar_text"
+
+[message]
+background = "#FFC94D"
+
+[wheel.selected]
+background = ["#D2402E", "highlight"]

@@ -85,8 +85,8 @@ GEN_THEMES     := $(BUILD)/tools/gen_themes
 THEMES_SRC     := $(GENERATED)/themes.cpp
 THEME_PICTURES := $(GENERATED)/headers
 THEME_SUMS     := $(GENERATED)/themes.sums
-THEME_READER   := $(addprefix base/loader/src/,theme_folder.cpp theme_text.cpp files.cpp png_reader.cpp inflate.cpp \
-                  picture_fit.cpp picture.cpp block_decoder.cpp) base/core/src/text.cpp
+THEME_READER   := $(addprefix base/loader/src/,theme_folder.cpp theme_text.cpp toml.cpp files.cpp png_reader.cpp \
+                  inflate.cpp picture_fit.cpp picture.cpp block_decoder.cpp) base/core/src/text.cpp
 
 $(GEN_THEMES): base/tools/gen_themes.cpp $(THEME_READER) $(HEADERS) | $(GENERATED_HDR)
 	@mkdir -p $(dir $@)
@@ -100,7 +100,8 @@ $(THEME_SUMS): FORCE
 
 $(THEMES_SRC): $(THEME_SUMS) $(GEN_THEMES) menu/config.mk
 	$(call say,GEN   themes)
-	$(Q)$(GEN_THEMES) menu/themes '$(DEFAULT_THEME)' $@ $(THEME_PICTURES)
+	$(Q)$(GEN_THEMES) menu/themes '$(DEFAULT_THEME)' $@ $(THEME_PICTURES) \
+	    $(GENERATED)/default_theme.hpp
 
 # --- The part that runs inside the game ----------------------------------------------------------
 
@@ -208,8 +209,10 @@ $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cp
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp socket.cpp http_server.cpp menu_api.cpp external_input.cpp \
     block_decoder.cpp picture.cpp loader_lock.cpp files.cpp inflate.cpp png_reader.cpp picture_fit.cpp \
-    theme_text.cpp theme_folder.cpp themes.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
+    toml.cpp theme_text.cpp theme_folder.cpp themes.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
+$(BUILD)/tests/objects/loader/base/tests/loader/test_themes.o: $(THEMES_SRC)
+
 # With the real offsets, into a game that mostly hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
     frame_source.cpp hooks.cpp code_hooks.cpp loader_lock.cpp handover.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\

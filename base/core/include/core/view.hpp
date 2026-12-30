@@ -86,6 +86,7 @@ struct View {
     Drawing picture = {};
     Overlay overlay;
     Theme theme = {};
+    Look look = {};      /* of the theme, with what the player chose */
     uint32_t header = 0; /* the number of its picture */
 };
 

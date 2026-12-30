@@ -7,18 +7,8 @@ namespace ol {
 
 struct ViewRow;
 
-/* The colors of what is on a row. The selected one has others, as its bar may be bright. */
-struct RowColors {
-    uint32_t surface; /* what is behind it */
-    uint32_t label;
-    uint32_t value; /* and the arrows */
-    uint32_t controls;
-    uint32_t icon;
-    uint32_t quiet; /* what matters less */
-
-    static RowColors of(const Theme &theme);
-    static RowColors ofSelected(const Theme &theme);
-};
+/* The gradient belongs to nothing yet, and is only used for a fill that has one. */
+void drawFill(const gfx::Shape &shape, const gfx::Gradient &gradient, const Box &box, float radius, const Fill &fill);
 
 /* Draws the shapes on the rows: switches, sliders, arrows and the lines beside headings. */
 class RowPainter {
@@ -28,15 +18,15 @@ class RowPainter {
     static constexpr float sliderTextMiddle = 56.7F;
     static constexpr float sampleWidth = 27.0F;
 
-    RowPainter(const Panel &panel, const gfx::Shape &shape, const gfx::Gradient &gradient, const Theme &theme)
-        : panel_(panel), shape_(shape), gradient_(gradient), colors_(RowColors::of(theme)),
-          isRound_(controlShapeOf(theme) == ControlShape::Round) {}
+    RowPainter(const Panel &panel, const gfx::Shape &shape, const gfx::Gradient &gradient, const Look &look)
+        : panel_(panel), shape_(shape), gradient_(gradient), look_(look), colors_(&look.row) {}
 
     [[nodiscard]] const Panel &panel() const { return panel_; }
-    [[nodiscard]] const RowColors &colors() const { return colors_; }
+    [[nodiscard]] const Look &look() const { return look_; }
+    [[nodiscard]] const RowLook &colors() const { return *colors_; }
 
     /* For what is drawn from now on. */
-    void use(const RowColors &colors) { colors_ = colors; }
+    void useSelected(bool isSelected) { colors_ = isSelected ? &look_.selectedRow : &look_.row; }
 
     /* What is drawn from now on is pushed to the side. */
     void push(float distance) { shift_ = panel_.scale * distance; }
@@ -63,7 +53,7 @@ class RowPainter {
 
     /* The slider becomes shorter when the label, which ends at labelEnd, needs its place. */
     void drawSlider(int32_t row, float labelEnd, float fill) const;
-    void drawHeadingLines(int32_t row, float textWidth, uint32_t color) const;
+    void drawHeadingLines(int32_t row, float textWidth) const;
 
     /* Beside the panel, on pages with more rows than it shows. */
     void drawScrollbar(float scroll, int32_t total) const;
@@ -78,13 +68,18 @@ class RowPainter {
         return box.y + (box.height * 0.5F);
     }
 
+    /* A radius of the theme, for a part that is only so high. */
+    [[nodiscard]] float radiusFor(int32_t radius, float height) const {
+        return clamp(panel_.scale * static_cast<float>(radius), 0.0F, height * 0.5F);
+    }
+
     void drawArrow(int32_t row, float distance, float width, float height, float thickness) const;
 
     const Panel &panel_;
     const gfx::Shape &shape_;
-    const gfx::Gradient &gradient_; /* of the lines beside headings */
-    RowColors colors_;
-    bool isRound_;
+    const gfx::Gradient &gradient_;
+    const Look &look_;
+    const RowLook *colors_;
     float shift_ = 0.0F;
 };
 

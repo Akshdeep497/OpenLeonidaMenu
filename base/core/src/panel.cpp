@@ -1,5 +1,7 @@
 #include "core/panel.hpp"
 
+#include "core/themes.hpp"
+
 namespace ol {
 
 namespace {
@@ -16,6 +18,7 @@ constexpr int32_t anchorRight = 3609;
 constexpr int32_t anchorTop = 367;
 
 constexpr int32_t hintsHeight = 60;
+constexpr int32_t lastRowGap = 6;       /* under it, when no button hints follow */
 constexpr int32_t captionHeight = 65;   /* of the card */
 constexpr float stripGap = 8.0F;        /* between the panel and what stands above or under it */
 constexpr int32_t categoriesShare = 60; /* percent of the width of the page */
@@ -38,6 +41,12 @@ int32_t hintsOf(const Theme &theme) {
     return theme.hints == static_cast<int32_t>(HintPlace::InMenu) ? scaled(theme, hintsHeight) : 0;
 }
 
+/* What follows the last row of the page. */
+int32_t pageEndOf(const Theme &theme) {
+    const int32_t hints = hintsOf(theme);
+    return hints > 0 ? hints : scaled(theme, lastRowGap);
+}
+
 bool hasCategories(const Theme &theme) {
     return theme.style == static_cast<int32_t>(MenuStyle::Categories);
 }
@@ -49,15 +58,15 @@ int32_t pageHeaderOf(const Theme &theme) {
 
 /* Of the title, the rows and what else there is. */
 int32_t heightOf(const Theme &theme, int32_t rowCount, int32_t others) {
-    return ((rowCount + 1) * scaled(theme, theme.row)) + others;
+    return ((rowCount + 1) * scaled(theme, rowHeightOf(theme))) + others;
 }
 
 int32_t pageHeight(const Theme &theme, int32_t rowCount) {
-    return heightOf(theme, rowCount, pageHeaderOf(theme) + hintsOf(theme));
+    return heightOf(theme, rowCount, pageHeaderOf(theme) + pageEndOf(theme));
 }
 
 int32_t categoriesHeight(const Theme &theme, int32_t rowCount) {
-    return heightOf(theme, rowCount, headerOf(theme));
+    return heightOf(theme, rowCount, headerOf(theme) + scaled(theme, lastRowGap));
 }
 
 /* Of the higher one of the two panels. */
@@ -104,12 +113,12 @@ int32_t Panel::fittingRows(const Theme &theme) {
     const int32_t wanted = anchorTop + theme.offsetY;
     const int32_t top = wanted < safeTop ? safeTop : wanted;
     const int32_t space = safeBottom - top - menuHeight(theme, 0);
-    return clamp(space / scaled(theme, theme.row), 1, theme.rows);
+    return clamp(space / scaled(theme, rowHeightOf(theme)), 1, theme.rows);
 }
 
 int32_t Panel::rowsBeside(const Theme &theme, int32_t categoryRows) {
     const int32_t space = categoriesHeight(theme, categoryRows) - pageHeight(theme, 0);
-    return clamp(space / scaled(theme, theme.row), 1, mostRows);
+    return clamp(space / scaled(theme, rowHeightOf(theme)), 1, mostRows);
 }
 
 /* It is put where at least one row fits. fittingRows() keeps the others on the screen. */
@@ -135,16 +144,12 @@ Panel::Panel(const Theme &theme, int32_t rowCount)
     } else {
         hints = {.x = frame.x, .y = frame.bottom() - hintsSize, .width = frame.width, .height = hintsSize};
     }
-    if (theme.row < fullRow) {
-        content *= static_cast<float>(theme.row) / static_cast<float>(fullRow);
+    if (const int32_t row = rowHeightOf(theme); row < fullRow) {
+        content *= static_cast<float>(row) / static_cast<float>(fullRow);
     }
-    const SelectionShape shape = selectionShapeOf(theme);
-    if (shape != SelectionShape::Full) {
-        constexpr float inset = 7.0F;
-        constexpr float slightlyRound = 8.0F;
-        selectionInset = scale * inset;
-        selectionRadius = shape == SelectionShape::Pill ? selectionAt(0.0F).height * 0.5F : scale * slightlyRound;
-    }
+    const SelectionLook &selection = lookOfTheme(theme.accent).selection;
+    selectionInset = scale * static_cast<float>(selection.margin);
+    selectionRadius = clamp(scale * static_cast<float>(selection.radius), 0.0F, selectionAt(0.0F).height * 0.5F);
 }
 
 Panel Panel::ofCategories(const Theme &theme, const Panel &page, int32_t rowCount) {
@@ -186,7 +191,7 @@ Box Panel::strip(const Theme &theme, float height, float highest) const {
 
 /* Puts the parts into the frame. */
 void Panel::divide(const Theme &theme, int32_t headerHeight) {
-    const auto rowHeight = static_cast<float>(scaled(theme, theme.row));
+    const auto rowHeight = static_cast<float>(scaled(theme, rowHeightOf(theme)));
     header = frame;
     header.height = static_cast<float>(headerHeight);
     titleBar = below(header, rowHeight);

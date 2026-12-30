@@ -1,7 +1,9 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "core/theme_box.hpp"
@@ -32,8 +34,11 @@ class ThemeFolder {
     /* Either file may be missing, but not both. */
     [[nodiscard]] bool hasFiles() const;
 
-    /* The theme has its name, and the problems tell the file. */
-    [[nodiscard]] ThemeText readText() const;
+    /* The problems tell the file. What it leaves out is as in the default theme. */
+    [[nodiscard]] ThemeText readText(std::string_view defaultText) const;
+
+    /* The bytes of the theme.toml, or nothing. */
+    [[nodiscard]] std::optional<std::string> textBytes() const;
 
     /* The picture for a header of this height. The background (0xRRGGBB) shows where it is transparent. */
     [[nodiscard]] HeaderFile readHeader(int32_t height, uint32_t background) const;

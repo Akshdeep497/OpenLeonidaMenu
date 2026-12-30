@@ -1,41 +1,51 @@
-# Violet evening over the water, with a light selected row.
+# Dusk: violet evening over the water, with a light selected row.
+# What is not here is as in Dusk Compact, which shows everything that a theme can say.
 
-title_bar = "#3A1B3E"
-title = "#FFF5EE"
-title_font = "sans"
-header_height = 190
-
-# The selected row runs from the left colour to the right one
-selected_row_left = "#FFEFE2"
-selected_row_right = "#FFEFE2"
-selected_row_edge = "#F0654A"
-selected_text = "#2A1024"
-selected_values = "#A5331F"
-selected_controls = "#C2452F"
-selected_row_shape = "full"
-
-# The other rows
-background = "#180D1C"
-options = "#FFF5EE"
-values = "#FFCDB8"
-controls = "#F58A6C"
+[colors]
+dark = "#180D1C"
+bar = "#3A1B3E"
+bar_text = "#EBDCE4"
+light = "#FFF5EE"
+soft = "#FFCDB8"
 icons = "#FFB59E"
 headings = "#F2B3A4"
 heading_lines = "#8A4660"
-disabled = "#B99FB2"
-option_font = "sans"
-control_shape = "straight"
+accent = "#F58A6C"
+accent_text = "#101010"
+quiet = "#B99FB2"
+faint = "#786476"
+track = "#453546"
 
-# The lines under them, and messages
-button_bar = "#3A1B3E"
-button_text = "#EBDCE4"
-explanation = "#180D1C"
-explanation_text = "#FFF5EE"
-messages = "#F58A6C"
+highlight = "#FFEFE2"
+highlight_text = "#2A1024"
+highlight_soft = "#A5331F"
+highlight_accent = "#C2452F"
+highlight_quiet = "#745E66"
+highlight_faint = "#AB9897"
+highlight_track = "#D8C6BF"
 
-# The panel
-background_opacity = 92
+[fonts]
+titles = "sans"
+texts = "sans"
+
+[menu]
+opacity = 92
 corner_radius = 12
-border = "#F58A6C"
-border_width = 0
-inner_line_width = 0
+
+[header]
+height = 190
+
+[row.selected]
+corner_radius = 0
+margin = 0
+
+[row.selected.edge]
+show = true
+color = "#F0654A"
+
+[switch]
+corner_radius = 3
+
+[slider]
+corner_radius = 2
+knob_width = 8

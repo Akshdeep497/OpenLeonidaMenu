@@ -93,19 +93,8 @@ void putRest(const OffsetId *needs) {
 }
 
 OwnTheme ownTheme(const char *name) {
-    OwnTheme theme = {
-        .headerHeight = OwnTheme::notSet,
-        .backgroundOpacity = OwnTheme::notSet,
-        .radius = OwnTheme::notSet,
-        .border = OwnTheme::notSet,
-        .innerLines = OwnTheme::notSet,
-        .titleFont = OwnTheme::notSet,
-        .rowFont = OwnTheme::notSet,
-        .controls = OwnTheme::notSet,
-        .selection = OwnTheme::notSet,
-    };
+    OwnTheme theme = {.name = {}, .look = builtInThemes[0].look};
     copyText(theme.name, name);
-    std::ranges::fill(theme.colors, noColor);
     return theme;
 }
 

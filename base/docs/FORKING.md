@@ -21,8 +21,8 @@ make for example `menu/common/`.
 1. Set the name and id in `menu/config.mk`, and the version in `menu/VERSION`.
 2. Make your own [themes](THEMES.md) in `menu/themes/`. They are the same folders that players put on the console, so you
    can try one there first and then copy it here. `DEFAULT_THEME` in `menu/config.mk` names the one that the menu has at
-   first. That one needs a picture and every line, and the others have what they leave out from it. A mistake in a theme
-   stops the build and tells you the line.
+   first. That one needs a picture and has to say everything, and all others have what they leave out from it, also those
+   of players. A mistake in a theme stops the build and tells you the line.
    Your players can add their own when the choice of a theme uses `themeNames`.
 3. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
    mention it. If it has tests in `menu/tests/`, delete those too.

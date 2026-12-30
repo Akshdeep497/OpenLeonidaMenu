@@ -7,6 +7,7 @@
 
 #include "core/host.hpp"
 #include "core_image.hpp"
+#include "default_theme.hpp"
 #include "ol_loader/code_hooks.hpp"
 #include "ol_loader/files.hpp"
 #include "ol_loader/log.hpp"
@@ -133,7 +134,7 @@ void putHost(const Game &game, const std::string &settings, const SharedMemory &
     }
     const auto shared = std::make_unique<SharedBlock>();
     shared->magic = SharedBlock::expectedMagic;
-    readThemes(files::themes, shared->themes);
+    readThemes(files::themes, defaultThemeText, shared->themes);
 
     log("map: core at ", Hex{region + at.core}, ", settings ", settings.size(), " bytes");
     put(memory, at.version, bytesOfText(game.build->version));

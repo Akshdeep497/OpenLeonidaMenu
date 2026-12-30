@@ -162,8 +162,12 @@ files is trusted, and the core only gets what was checked.
 
 - `readThemes` reads the text of up to 16 themes from `/data/<id>/themes/` before the core starts. So the list is there
   when the settings are loaded, which keep the chosen theme by its name.
+- `toml.cpp` reads the lines, and `readLook` in `theme_text.cpp` lists all that a theme can say. A theme is read together
+  with the default one, whose text the build puts into the loader: a name such as `accent` in the default theme takes the
+  colour that the theme of the player gives it. So the core gets a whole `Look` (`base/include/ol/look.hpp`) of each.
+- Something new needs a field in `Look`, a line in `readLook` and one in the default theme, or the build stops.
 - The core asks for the pictures of one theme at a time. The loader reads them, brings them to the size of the panel, and
-  answers. The answer says which of the two there are.
+  answers. The answer says whether there is one.
 - `png_reader.cpp` and `inflate.cpp` read the PNG files. They are our own, and only know what such a picture needs.
 
 ## Memory

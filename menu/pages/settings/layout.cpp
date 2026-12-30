@@ -11,7 +11,7 @@ constexpr Item items[] = {
     Number("Menu width", config.theme.width, layout::width),
     Number("Max visible options", config.theme.rows, layout::rows),
     Number("Header height", config.theme.header, layout::header).shows(orOfTheme),
-    Number("Row height", config.theme.row, layout::row),
+    Number("Row height", config.theme.row, layout::row).shows(orOfTheme),
     Number("Corner radius", config.theme.radius, layout::radius).shows(orOfTheme),
     Number("Border", config.theme.border, layout::border).shows(orOfTheme).about("The edge around the menu"),
     Number("Inner lines", config.theme.innerLines, layout::border)

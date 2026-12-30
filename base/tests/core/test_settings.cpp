@@ -208,9 +208,9 @@ TEST(aPartHasItsOwnColorOrTheOneOfTheTheme) {
 
     resetLayout(); /* leaves the colors alone */
     CHECK_EQUAL(config.theme.accent, 1);
-    CHECK_EQUAL(backgroundOpacityOf(config.theme), 80);
+    CHECK_EQUAL(lookOf(config.theme).menu.background.opacity, 80);
     CHECK_EQUAL(colorOf(config.theme, ColoredPart::SelectionLeft), 0U);
     resetColorsAndFonts();
     CHECK_EQUAL(colorOf(config.theme, ColoredPart::SelectionLeft), 0x00FF00U);
-    CHECK_EQUAL(backgroundOpacityOf(config.theme), 90);
+    CHECK_EQUAL(lookOf(config.theme).menu.background.opacity, 90);
 }
