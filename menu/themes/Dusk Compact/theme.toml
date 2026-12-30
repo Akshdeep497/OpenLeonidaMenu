@@ -230,6 +230,16 @@ font = "titles"
 bold = false
 text_size = 34                  # 20 to 44
 
+[card.bars]                     # how fast a vehicle is and the like, below the picture
+text = "light"
+value = "soft"
+font = "texts"
+bold = false
+text_size = 28                  # 20 to 44
+filled = "accent"
+empty = "track"
+corner_radius = 4               # 0 = square, 4 = round
+
 [wheel]                         # the quick wheel
 background = "dark"
 opacity = 90

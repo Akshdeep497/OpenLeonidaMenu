@@ -353,6 +353,7 @@ void readLook(LookReader &reader, Look &look) {
     constexpr IntRange rowRange = {.min = 44, .max = layout::row.max};
     constexpr IntRange controlRange = {.min = 0, .max = 12};
     constexpr IntRange scrollbarRange = {.min = 0, .max = 5};
+    constexpr IntRange barRange = {.min = 0, .max = 4};
     constexpr IntRange knobRange = {.min = 4, .max = 30};
     constexpr IntRange marginRange = {.min = 0, .max = 20};
     constexpr IntRange edgeRange = {.min = 1, .max = 20};
@@ -430,6 +431,14 @@ void readLook(LookReader &reader, Look &look) {
     reader.section("card");
     reader.seeThroughBackground(look.card.background);
     reader.bar("card.title", look.card.title);
+    CardBarsLook &bars = look.card.bars;
+    reader.section("card.bars");
+    reader.color("text", bars.text);
+    reader.color("value", bars.value);
+    reader.style(bars.style);
+    reader.color("filled", bars.filled);
+    reader.color("empty", bars.empty);
+    reader.number("corner_radius", bars.radius, barRange);
 
     WheelLook &wheel = look.wheel;
     readSlice(reader, "wheel", wheel.slice);

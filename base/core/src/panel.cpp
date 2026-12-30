@@ -200,26 +200,50 @@ void Panel::divide(const Theme &theme, int32_t headerHeight) {
     firstRow = below(titleBar, rowHeight);
 }
 
-Card::Card(const Theme &theme, const Panel &panel) {
+/* It is right of a menu without enough room at its left, and narrower where there is not enough at both sides. */
+Card::Card(const Theme &theme, const Panel &panel, int32_t barCount)
+    : barThickness(panel.content * 8.0F), barMargin(panel.content * 13.7F) {
+    constexpr float barSpace = 8.0F; /* between two of them, besides the texts */
+    const auto textSize = static_cast<float>(lookOfTheme(theme.accent).card.bars.style.size);
+    barHeight = (panel.content * ((textSize * textLineHeight) + barSpace)) + barThickness;
+
     const auto gap = static_cast<float>(scaled(theme, cardGap));
-    const auto width = static_cast<float>(scaled(theme, cardWidth));
+    const auto widest = static_cast<float>(scaled(theme, cardWidth));
+    const float roomLeft = panel.left - gap - static_cast<float>(safeLeft);
+    const float roomRight = static_cast<float>(safeRight) - panel.frame.right() - gap;
+    const bool isLeft = roomLeft >= widest || (roomRight < widest && roomLeft > roomRight);
+    const float room = isLeft ? roomLeft : roomRight;
+    const float width = room < widest ? room : widest;
+
     const float pictureHeight = width * 0.5F;
+    const float barsHeight = barCount > 0 ? (static_cast<float>(barCount) * barHeight) + barMargin : 0.0F;
     const auto captionSize = static_cast<float>(scaled(theme, captionHeight));
-    const float height = panel.titleBar.height + pictureHeight + captionSize;
+    const float height = panel.titleBar.height + pictureHeight + barsHeight + captionSize;
     const float lowest = static_cast<float>(safeBottom) - height;
     frame = {
-        .x = panel.left - gap - width,
+        .x = isLeft ? panel.left - gap - width : panel.frame.right() + gap,
         .y = panel.frame.y < lowest ? panel.frame.y : lowest,
         .width = width,
         .height = height,
     };
-    if (frame.x < static_cast<float>(safeLeft)) {
-        frame.x = panel.frame.right() + gap;
-    }
     title = frame;
     title.height = panel.titleBar.height;
     picture = below(title, pictureHeight);
-    caption = below(picture, captionSize);
+    bars = below(picture, barsHeight);
+    caption = below(bars, captionSize);
+}
+
+Box Card::barText(int32_t index) const {
+    return {
+        .x = bars.x + barMargin,
+        .y = bars.y + (static_cast<float>(index) * barHeight),
+        .width = bars.width - (2.0F * barMargin),
+        .height = barHeight - barThickness,
+    };
+}
+
+Box Card::bar(int32_t index) const {
+    return below(barText(index), barThickness);
 }
 
 Theme windowTheme(const Theme &theme, int32_t rowCount) {

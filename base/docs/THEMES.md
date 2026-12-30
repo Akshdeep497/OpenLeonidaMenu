@@ -99,7 +99,7 @@ default theme, with a note at each line. Copy from there. The other themes of th
 | `[slider]`, `[scrollbar]` | sliders, and the bar beside long pages |
 | `[button_hints]`, `[explanation]` | what the buttons do, and the box that explains the row |
 | `[message]`, `[message.problem]` | what the menu tells you |
-| `[card]`, `[card.title]` | the picture beside the menu |
+| `[card]`, `[card.title]`, `[card.bars]` | the picture beside the menu, its name, and the bars below it, such as how fast a car is |
 | `[wheel]`, `[wheel.selected]`, `[wheel.middle]`, `[wheel.title]` | the quick wheel |
 
 What you change yourself in *Settings > Colours & fonts* and *Settings > Layout* comes before the theme. To see all of a

@@ -163,6 +163,24 @@ void start() {
 
 } // namespace
 
+TEST(knowsAModelThatIsNotLoaded) {
+    const uint32_t info = 1;
+    uintptr_t infos[modelPlace + 1] = {};
+    infos[modelPlace] = reinterpret_cast<uintptr_t>(&info);
+    struct {
+        const uintptr_t *start;
+        uint32_t stride = sizeof(uintptr_t);
+        uint32_t room = modelPlace + 1;
+    } list = {.start = infos};
+    start();
+    CHECK_EQUAL(modelInfo(model), 0U); /* this game version is unknown */
+    test::put(addresses::modelList, &list);
+    CHECK_EQUAL(modelInfo(model), reinterpret_cast<uintptr_t>(&info));
+    CHECK_EQUAL(modelInfo(model + 1), 0U);
+    list.room = modelPlace;
+    CHECK_EQUAL(modelInfo(model), 0U);
+}
+
 TEST(makesAPersonOnceEverythingIsLoaded) {
     const PersonRequest request = {.model = model, .position = {1.0F, 2.0F, 3.0F}, .forward = {0.0F, 1.0F, 0.0F}};
     start();

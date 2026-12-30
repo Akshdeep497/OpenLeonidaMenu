@@ -114,7 +114,11 @@ bold = true
 [message]
 text_size = 20
 [message.problem]
-background = "mine")");
+background = "mine"
+[card.bars]
+filled = "mine"
+font = "special"
+corner_radius = 0)");
     CHECK(problems.empty());
     CHECK(missing.empty());
     CHECK_EQUAL(look.menu.background.from, 1U);
@@ -132,6 +136,9 @@ background = "mine")");
     CHECK_EQUAL(look.message.style.size, 20);
     CHECK_EQUAL(look.problem.style.size, 20);
     CHECK(look.problem.background.isPlain());
+    CHECK_EQUAL(look.card.bars.filled, 1U);
+    CHECK(look.card.bars.style.font == TextFont::Machine);
+    CHECK_EQUAL(look.card.bars.radius, 0);
 }
 
 TEST(readsTheExamplesOfTheDocs) {

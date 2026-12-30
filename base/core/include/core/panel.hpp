@@ -7,6 +7,8 @@
 
 namespace ol {
 
+inline constexpr float textLineHeight = 1.45F; /* of a text, for its font size */
+
 struct Panel {
     Box frame;
     Box header;
@@ -48,14 +50,22 @@ struct Panel {
     void divide(const Theme &theme, int32_t headerHeight);
 };
 
-/* The card beside the menu: a title, a picture twice as wide as high, and a caption. */
+/* The card beside the menu: a title, a picture twice as wide as high, some bars, and a caption. */
 struct Card {
     Box frame;
     Box title;
     Box picture;
+    Box bars; /* all of them, with nothing in it when there are none */
     Box caption;
+    float barHeight; /* with its text */
+    float barThickness;
+    float barMargin; /* around all of them */
 
-    Card(const Theme &theme, const Panel &panel);
+    Card(const Theme &theme, const Panel &panel, int32_t barCount);
+
+    /* The name of a bar, with its value at the other end, and below that the bar itself. */
+    [[nodiscard]] Box barText(int32_t index) const;
+    [[nodiscard]] Box bar(int32_t index) const;
 };
 
 /* The same look for a window with so many rows: alone in the middle of the screen, without the picture of the menu. */

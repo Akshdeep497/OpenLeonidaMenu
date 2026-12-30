@@ -43,12 +43,13 @@ template <typename AnyLook, typename Visit> void visitColors(AnyLook &look, Colo
                      wheel.slice.background.from, wheel.slice.background.to, wheel.middle.background.from,
                      wheel.middle.background.to);
     case ColoredPart::RowText:
-        return visit(row.text, row.slider.knob, wheel.slice.text);
+        return visit(row.text, row.slider.knob, wheel.slice.text, look.card.bars.text);
     case ColoredPart::ValueText:
-        return visit(row.value, row.arrow, row.circle, row.checkmark, wheel.slice.state, wheel.middle.text);
+        return visit(row.value, row.arrow, row.circle, row.checkmark, wheel.slice.state, wheel.middle.text,
+                     look.card.bars.value);
     case ColoredPart::Controls:
         return visit(row.switchOn.background.from, row.switchOn.background.to, row.switchOn.border, row.slider.filled,
-                     row.changedDot, look.scrollbar.bar, wheel.switchedOn);
+                     row.changedDot, look.scrollbar.bar, wheel.switchedOn, look.card.bars.filled);
     case ColoredPart::Icons:
         return visit(row.icon, wheel.slice.icon);
     case ColoredPart::HeadingText:
@@ -103,7 +104,7 @@ Look lookOf(const Theme &theme) {
     useColors(look, theme.colors);
     useFont(theme.titleFont, look.title.bar.style, look.card.title.style, look.wheel.titleStyle);
     useFont(theme.rowFont, look.rows.style, look.heading.style, look.buttonHints.style, look.explanation.style,
-            look.message.style, look.problem.style, look.wheel.style, look.wheel.middle.style);
+            look.message.style, look.problem.style, look.wheel.style, look.wheel.middle.style, look.card.bars.style);
     look.header.height = headerHeightOf(theme);
     look.rows.height = rowHeightOf(theme);
     look.menu.background.opacity = chosenOr(theme.backgroundOpacity, look.menu.background.opacity);

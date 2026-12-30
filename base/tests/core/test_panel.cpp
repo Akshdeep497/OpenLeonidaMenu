@@ -2,6 +2,7 @@
 #include "game.hpp"
 
 #include "core/panel.hpp"
+#include "ol/menu.hpp"
 
 using namespace ol;
 
@@ -15,8 +16,12 @@ Panel panelWith(int32_t rows) {
 
 constexpr float lastRowGap = 7.0F; /* under it, when no hints follow */
 
-Card card() {
-    return {config.theme, panelWith(5)};
+Card card(int32_t bars = 0) {
+    return {config.theme, panelWith(5), bars};
+}
+
+bool isInSafeArea(const Box &box) {
+    return box.x >= 192.0F && box.right() <= 3648.0F && box.y >= 108.0F && box.bottom() <= lowest;
 }
 
 } // namespace
@@ -59,6 +64,49 @@ TEST(cardStandsBesideTheMenu) {
     config.theme.offsetY = 1200;
     config.theme.scale = 150;
     CHECK(card().frame.bottom() <= lowest);
+}
+
+TEST(theBarsOfACardStandBetweenItsPictureAndItsCaption) {
+    test::startWithoutHud();
+    const Card plain = card();
+    const Card withBars = card(4);
+    CHECK_EQUAL(plain.bars.height, 0.0F);
+    CHECK_EQUAL(withBars.picture.y, plain.picture.y);
+    CHECK_EQUAL(withBars.bars.y, withBars.picture.bottom());
+    CHECK_EQUAL(withBars.caption.y, withBars.bars.bottom());
+    CHECK_EQUAL(withBars.caption.bottom(), withBars.frame.bottom());
+    for (int32_t i = 0; i < 4; i++) {
+        CHECK_EQUAL(withBars.bar(i).y, withBars.barText(i).bottom());
+        CHECK(withBars.bar(i).x > withBars.frame.x && withBars.bar(i).right() < withBars.frame.right());
+        CHECK(withBars.bar(i).bottom() < (i < 3 ? withBars.barText(i + 1).y + 0.01F : withBars.caption.y));
+    }
+}
+
+TEST(aCardNeverLeavesTheScreen) {
+    test::startWithoutHud();
+    Theme &theme = config.theme;
+    for (const MenuStyle style : {MenuStyle::Classic, MenuStyle::Categories}) {
+        for (const Anchor anchor : {Anchor::Left, Anchor::Centre, Anchor::Right}) {
+            for (const int32_t width : {layout::width.min, layout::width.initial, layout::width.max}) {
+                for (const int32_t scale : {layout::scale.min, layout::scale.initial, layout::scale.max}) {
+                    for (const int32_t offset : {-1500, 0, 1500}) {
+                        theme.style = static_cast<int32_t>(style);
+                        theme.anchor = static_cast<int32_t>(anchor);
+                        theme.width = width;
+                        theme.scale = scale;
+                        theme.offsetX = offset;
+                        theme.offsetY = offset;
+                        fitOffsets(theme);
+                        const Panel panel = panelWith(5);
+                        const Box frame = card(PictureFacts::mostBars).frame;
+                        CHECK(isInSafeArea(frame));
+                        CHECK(frame.right() < panel.left || frame.x > panel.frame.right());
+                        CHECK(frame.width >= 400.0F || scale < 100);
+                    }
+                }
+            }
+        }
+    }
 }
 
 TEST(rowsFitTheScreen) {

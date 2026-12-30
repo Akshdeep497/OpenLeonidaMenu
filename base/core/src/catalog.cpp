@@ -20,6 +20,12 @@ Texture pictureOf(const Item &item) {
     return item.context<CatalogEntry>().picture;
 }
 
+void writeFacts(PictureFacts &out, const Item &item) {
+    if (current->factsOf) {
+        current->factsOf(out, item.context<CatalogEntry>());
+    }
+}
+
 void choose(const Item &item) {
     current->choose(item.context<CatalogEntry>());
 }
@@ -85,6 +91,7 @@ void Catalog::openGroup(Page &page, int32_t group) const {
     current = this;
     page.items = itemsOf(groups[group]);
     page.picture = pictureOf;
+    page.facts = writeFacts;
     writeEntries(groups[group]);
 }
 
@@ -97,7 +104,12 @@ void Catalog::open(Page &page) const {
         used = LastUsed::rowCount;
         page.picture = [](const Item &item) {
             const bool isLastUsed = &item >= groupItems && &item < groupItems + LastUsed::rowCount;
-            return isLastUsed && item.kind() == ItemKind::Action ? LastUsed::pictureOf(item) : Texture{};
+            return isLastUsed && item.kind() == ItemKind::Action ? LastUsed::entryOf(item).picture : Texture{};
+        };
+        page.facts = [](PictureFacts &out, const Item &item) { /* only for a row with a picture */
+                                                               if (current->factsOf) {
+                                                                   current->factsOf(out, LastUsed::entryOf(item));
+                                                               }
         };
     }
     if (above) {
@@ -115,6 +127,7 @@ void Catalog::open(Page &page) const {
             .items = itemsOf(group),
             .opened = openGroupPage,
             .picture = pictureOf,
+            .facts = writeFacts,
             .keepsRows = true,
         };
         groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);

@@ -119,10 +119,21 @@ struct ScrollbarLook {
     int32_t radius;
 };
 
+/* The bars under a picture, each below its name and value. */
+struct CardBarsLook {
+    uint32_t text;
+    uint32_t value;
+    TextStyle style;
+    uint32_t filled;
+    uint32_t empty;
+    int32_t radius;
+};
+
 /* The picture beside the menu. */
 struct CardLook {
     Fill background;
     TextBarLook title;
+    CardBarsLook bars;
 };
 
 struct SliceLook {

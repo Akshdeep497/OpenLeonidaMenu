@@ -187,6 +187,27 @@ that the game does not have.
 `pictureOf(part)` and `pictureOf(piece)` give the picture of a [vehicle part](vehicle.md#parts) or of
 [clothes](clothes.md).
 
+With `facts`, up to four bars and a last line stand under the picture. The menu asks for them in every frame, so they can
+follow something that changes:
+
+```cpp
+Texture sedanPicture(const Item & /*item*/) {
+    return infoOf(VehicleModel::Emperor85)->picture;
+}
+
+void writeSpeed(PictureFacts &out, const Item & /*item*/) {
+    constexpr float fast = 100.0F; /* metres per second */
+    const float speed = Player::current().lastVehicle().speed();
+    char text[16];
+    TextWriter(text).append(static_cast<int32_t>(speed), " m/s");
+    out.addBar("Speed", text, speed / fast);               /* full at 1 */
+    TextWriter(out.caption).append("The last one I used"); /* or else it is the title of the page */
+}
+
+constexpr Item sedanItems[] = {Info("Sedan", nullptr)};
+const Page sedanPage = {.title = "Sedans", .items = sedanItems, .picture = sedanPicture, .facts = writeSpeed};
+```
+
 `.note` writes a short text beside the name of a page in the first list, when the user has chosen the *Categories* style:
 
 ```cpp
@@ -228,6 +249,8 @@ void openTools(const Page & /*page*/) {
 
 Page toolsPage = {.title = "Tools", .opened = openTools};
 ```
+
+`factsOf` writes what stands under the picture of an entry, like the `facts` of a page.
 
 With `gameNameOf` it shows the game's own names in the player's language.
 

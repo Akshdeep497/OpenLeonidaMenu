@@ -56,5 +56,7 @@ void removeAll() {
 
 ## Models
 
+`modelInfo` finds what the game knows about a model, which also works for one that is not loaded.
+
 `requestModel`, `isModelLoaded` and `releaseModel` are for when you call a native that needs a model itself. The three
 functions above do this for you.

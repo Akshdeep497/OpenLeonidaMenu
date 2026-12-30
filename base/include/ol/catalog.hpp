@@ -47,6 +47,9 @@ struct Catalog {
      * the end of that name, such as "(old)", stays behind the game's name. */
     const char *(*gameNameOf)(const CatalogEntry &entry) = nullptr;
 
+    /* What stands under the picture of an entry: see Page::facts. */
+    void (*factsOf)(PictureFacts &out, const CatalogEntry &entry) = nullptr;
+
     /* Fills the page with the groups. Call it from the page's `opened`. */
     void open(Page &page) const;
 
@@ -107,7 +110,7 @@ class LastUsed {
     };
 
     friend struct Catalog;
-    static Texture pictureOf(const Item &item) { return item.context<Row>().chosen().picture; }
+    static const CatalogEntry &entryOf(const Item &item) { return item.context<Row>().chosen(); }
     static void writeWay(TextWriter &out, const Item &item);
 
     uint32_t numbers_[most * 2] = {};

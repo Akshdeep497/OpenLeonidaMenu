@@ -459,6 +459,24 @@ struct Texture {
     bool ownShape = false; /* the one that the game's texture has, instead of these two */
 };
 
+/* What stands under the picture of an item. */
+struct PictureFacts {
+    static constexpr int32_t mostBars = 4;
+
+    struct Bar {
+        char label[24];
+        char value[16];
+        float fill; /* 0 to 1 */
+    };
+
+    int32_t barCount = 0;
+    Bar bars[mostBars] = {};
+    char caption[64] = {}; /* the last line, or empty for the title of the page */
+
+    /* Leaves it out when there is no more room. */
+    void addBar(const char *label, const char *value, float fill);
+};
+
 /* For a list that changes while the game runs, make the page and its items non-const and update them
  * in `opened`; the cursor stays within the new count. */
 struct Page {
@@ -471,6 +489,9 @@ struct Page {
     /* The picture to show beside the menu while an item is selected. nullptr for a page without
      * pictures. */
     Texture (*picture)(const Item &item) = nullptr;
+
+    /* Writes what stands under that picture, in every frame, or nullptr. */
+    void (*facts)(PictureFacts &out, const Item &item) = nullptr;
 
     /* For a page that `opened` fills with the same rows each time, such as those of a catalog. A search on a page above
      * it then finds them too, and calls `opened` again before one of them is used. */

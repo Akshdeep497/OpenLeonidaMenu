@@ -104,12 +104,21 @@ Texture shown;    /* the last one that was ready */
 float shownRatio; /* how much wider than high it is */
 Drawing lastDrawing;
 bool drawn;
+PictureFacts facts; /* of the selected item */
 
 Texture pictureAt(const Page &page, int32_t index) {
     if (!page.picture || !page.items.contains(index) || page.items[index].kind() == ItemKind::Section) {
         return {};
     }
     return page.picture(page.items[index]);
+}
+
+PictureFacts factsAt(const Page &page, int32_t index) {
+    PictureFacts out;
+    if (page.facts) {
+        page.facts(out, page.items[index]);
+    }
+    return out;
 }
 
 /* The largest box of this shape in the middle of a place. */
@@ -160,10 +169,25 @@ void resetPreview() {
     wanted = {};
     shown = {};
     drawn = false;
+    facts = {};
 }
 
 bool isPreviewVisible() {
     return wanted.name != 0;
+}
+
+const PictureFacts &pictureFacts() {
+    return facts;
+}
+
+void PictureFacts::addBar(const char *label, const char *value, float fill) {
+    if (barCount == mostBars) {
+        return;
+    }
+    Bar &bar = bars[barCount++];
+    TextWriter(bar.label).append(label);
+    TextWriter(bar.value).append(value);
+    bar.fill = clamp(fill, 0.0F, 1.0F);
 }
 
 PictureState loadPicture(uint64_t name) {
@@ -217,6 +241,7 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
         wanted = {};
         shown = {};
     } else {
+        facts = factsAt(*level.page, level.cursor);
         cache.use(pictureAt(*level.page, level.cursor + 1).name);
         cache.use(pictureAt(*level.page, level.cursor - 1).name);
         if (shown.name != wanted.name && cache.isLoaded(wanted.name)) {
@@ -229,7 +254,7 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
     drawn = drawn && shown.name != 0;
     if (shown.name != 0) {
         const auto alpha = static_cast<int32_t>(255.0F * opacity);
-        const Box place = Card(theme, Panel(theme, navigation.visibleRows())).picture;
+        const Box place = Card(theme, Panel(theme, navigation.visibleRows()), facts.barCount).picture;
         if (const Drawing *const drawing = draw(shown.name, fitted(place, shownRatio), alpha)) {
             lastDrawing = *drawing;
             drawn = true;

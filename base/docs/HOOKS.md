@@ -79,6 +79,13 @@ is 0 while the file is not loaded. Only the player's language is in memory.
   a pointer to its forms at `+0x10`, 32 bytes each, which start with a pointer to the characters.
 - To find `text_files`, look in memory for the key of a known text, and follow the pointers back from its file.
 
+## Models: `model_table`, `model_list`
+
+`model_table` is a hash table from the hash of a model to its place in `model_list`, which is
+`{pointer, u32 stride, u32 room}`. An entry there points to what the game knows about the model, loaded or not. To find
+the list, follow a native that takes a model, such as the one that asks whether it is a train: it first looks into the
+table, and then into the list.
+
 ## Parts of vehicles: `vehicle_parts`, `vehicle_variants`
 
 Both are pointers to a table of assets: the count at `+0x14`, and at `+0x18` a pointer to where each asset is, counted

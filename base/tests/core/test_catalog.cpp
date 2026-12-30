@@ -131,6 +131,25 @@ TEST(whatWasUsedLastStandsOnTopOfACatalog) {
     CHECK_EQUAL(chosen, 0x33);
 }
 
+TEST(aCatalogSaysWhatStandsUnderItsPictures) {
+    LastUsed last;
+    last.add(boats[0]);
+    const Catalog all = {
+        .groups = groups,
+        .choose = choose,
+        .lastUsed = &last,
+        .factsOf = [](PictureFacts &out, const CatalogEntry &entry) { out.addBar(entry.name, "", 1.0F); },
+    };
+    Page page = {.title = "All"};
+    all.open(page);
+    PictureFacts facts;
+    page.facts(facts, page.items[1]);
+    all.openGroup(page, 0);
+    page.facts(facts, page.items[0]);
+    CHECK_EQUAL(std::string(facts.bars[0].label), "Boat");
+    CHECK_EQUAL(std::string(facts.bars[1].label), "Fast car");
+}
+
 TEST(whatWasUsedLastMayBeInOneOfSeveralCatalogs) {
     LastUsed last;
     const Page opened = {.title = "Boats"};

@@ -68,7 +68,20 @@ constexpr Look lookWith(uint32_t main, uint32_t other) {
         .explanation = {.background = plain(dark, 95), .text = white, .style = textOf(28)},
         .message = {.background = plain(main, 97), .text = white, .style = textOf(36)},
         .problem = {.background = plain(0xC8281E, 97), .text = white, .style = textOf(36)},
-        .card = {.background = plain(dark, 85), .title = title},
+        .card =
+            {
+                .background = plain(dark, 85),
+                .title = title,
+                .bars =
+                    {
+                        .text = white,
+                        .value = white,
+                        .style = textOf(28),
+                        .filled = main,
+                        .empty = quiet,
+                        .radius = 4,
+                    },
+            },
         .wheel =
             {
                 .style = textOf(44),
@@ -118,6 +131,7 @@ void (*onFrame)();
 void (*onRender)();
 void (*onHudGone)();
 void (*onPictures)();
+void (*onFacts)(PictureFacts &out);
 bool (*onStop)();
 void (*onLeaveHud)();
 bool plainSwitch;
@@ -205,6 +219,12 @@ constexpr Page picturePage = {
             }
         },
     .picture = [](const Item &item) { return item.context<Texture>(); },
+    .facts =
+        [](PictureFacts &out, const Item & /*item*/) {
+            if (onFacts) {
+                onFacts(out);
+            }
+        },
     .hasFixedRows = true,
 };
 

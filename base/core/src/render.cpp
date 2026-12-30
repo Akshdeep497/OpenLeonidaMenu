@@ -48,16 +48,14 @@ TextSpan spanOf(const TextBarLook &look, const char *text, int32_t size) {
     return {.text = text, .size = size, .color = look.text, .font = look.style.font};
 }
 
-constexpr float lineHeight = 1.45F; /* of the font size */
-
 /* A line of text goes in the middle of a box. */
 Box textLine(const Box &box, int32_t size) {
-    return box.moved(0.0F, (box.height - (static_cast<float>(size) * lineHeight)) * 0.5F);
+    return box.moved(0.0F, (box.height - (static_cast<float>(size) * textLineHeight)) * 0.5F);
 }
 
 /* The place of a line with a smaller text, which stays in the middle. */
 Box smallerLine(const Box &line, int32_t size, int32_t smaller) {
-    return line.moved(0.0F, static_cast<float>(size - smaller) * lineHeight * 0.5F);
+    return line.moved(0.0F, static_cast<float>(size - smaller) * textLineHeight * 0.5F);
 }
 
 int32_t fontSize(const Panel &panel, const TextStyle &style, float part = 1.0F) {
@@ -414,6 +412,11 @@ struct HintObjects {
     float width = 0.0F; /* of the text */
 };
 
+struct CardBarTexts {
+    gfx::Text name;
+    gfx::Text value;
+};
+
 /* The picture keeps its shape above a narrower panel, which cuts off what is too wide. */
 void showHeader(const gfx::Image &image, const Box &box, const HeaderLook &look, bool isShown) {
     if (!isShown) {
@@ -480,6 +483,7 @@ class MenuObjects {
     void placePage(const Panel &panel, const Movement &movement) const;
     void updateBrightness(int32_t percent);
     void updateCard(const Panel &panel, const View &view) const;
+    void updateCardBars(const Card &card, const Panel &panel, const View &view) const;
     void updateExplanation(const Panel &panel, const View &view);
 
     gfx::Object root_;
@@ -507,6 +511,7 @@ class MenuObjects {
     gfx::MaskedLayer cardLayer_; /* the bars around the preview picture */
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
     gfx::Text cardTexts_[2];     /* title and caption */
+    CardBarTexts cardBars_[PictureFacts::mostBars];
     gfx::Text overlay_[mostOverlayLines];
     gfx::Object messageLayer_; /* with the two below */
     gfx::Shape messageSheet_;
@@ -568,6 +573,10 @@ void MenuObjects::release() {
     }
     for (gfx::Text &text : cardTexts_) {
         text.release();
+    }
+    for (CardBarTexts &bar : cardBars_) {
+        bar.name.release();
+        bar.value.release();
     }
     cardSheet_.releaseShape();
     cardLayer_.releaseLayer();
@@ -673,8 +682,15 @@ bool MenuObjects::buildFront() {
 }
 
 bool MenuObjects::buildCard() {
-    return cardLayer_.create(menu_) && cardSheet_.create(cardLayer_) && cardTexts_[0].create(menu_) &&
-           cardTexts_[1].create(menu_);
+    if (!cardLayer_.create(menu_) || !cardSheet_.create(cardLayer_)) {
+        return false;
+    }
+    for (CardBarTexts &bar : cardBars_) { /* in front of the sheet */
+        if (!bar.name.create(menu_) || !bar.value.create(menu_)) {
+            return false;
+        }
+    }
+    return cardTexts_[0].create(menu_) && cardTexts_[1].create(menu_);
 }
 
 bool MenuObjects::loadImages(const View &view) {
@@ -856,19 +872,48 @@ void drawInnerLines(const gfx::Shape &shape, const Panel &panel, const Line &loo
     }
 }
 
+void MenuObjects::updateCardBars(const Card &card, const Panel &panel, const View &view) const {
+    const CardBarsLook &look = view.look.card.bars;
+    const int32_t size = fontSize(panel, look.style);
+    for (int32_t i = 0; i < view.facts.barCount; i++) {
+        const auto &[label, value, fill] = view.facts.bars[i];
+        const TextSpan name = {.text = label, .size = size, .color = look.text, .font = look.style.font};
+        const TextSpan number = {.text = value, .size = size, .color = look.value, .font = look.style.font};
+        const Box line = textLine(card.barText(i), size);
+        cardBars_[i].name.place(Html(Align::Left, name).text(), line);
+        cardBars_[i].value.place(Html(Align::Right, number).text(), line);
+
+        Box bar = card.bar(i);
+        const float radius = clamp(panel.content * static_cast<float>(look.radius), 0.0F, bar.height * 0.5F);
+        cardSheet_.drawRound(bar, radius, look.empty);
+        if (fill > 0.0F) {
+            bar.width = clamp(fill * bar.width, bar.height, bar.width);
+            cardSheet_.drawRound(bar, radius, look.filled);
+        }
+    }
+}
+
 void MenuObjects::updateCard(const Panel &panel, const View &view) const {
     cardLayer_.setVisible(view.card);
     cardTexts_[0].setVisible(view.card);
     cardTexts_[1].setVisible(view.card);
+    for (int32_t i = 0; i < PictureFacts::mostBars; i++) {
+        const bool isShown = view.card && i < view.facts.barCount;
+        cardBars_[i].name.setVisible(isShown);
+        cardBars_[i].value.setVisible(isShown);
+    }
     if (!view.card) {
         return;
     }
-    const Card card(view.theme, panel);
+    const Card card(view.theme, panel, view.facts.barCount);
     cardLayer_.mask().clear();
     cardLayer_.mask().drawRound(card.frame, panel.radius, white);
     cardSheet_.clear();
     const CardLook &look = view.look.card;
-    drawFill(cardSheet_, gradient_, card.picture, 0.0F, look.background);
+    Box middle = card.picture;
+    middle.height += card.bars.height;
+    drawFill(cardSheet_, gradient_, middle, 0.0F, look.background);
+    updateCardBars(card, panel, view);
 
     const char *selected = "";
     for (int32_t i = 0; i < view.rowCount; i++) {
@@ -876,7 +921,7 @@ void MenuObjects::updateCard(const Panel &panel, const View &view) const {
             selected = view.rows[i].label;
         }
     }
-    const char *const texts[] = {selected, view.title};
+    const char *const texts[] = {selected, view.facts.caption[0] != '\0' ? view.facts.caption : view.title};
     const Box boxes[] = {card.title, card.caption};
     const int32_t size = fontSize(panel, look.title.style);
     for (int32_t i = 0; i < count(texts); i++) {

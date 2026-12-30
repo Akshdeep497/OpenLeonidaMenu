@@ -112,6 +112,10 @@ The native adds an entry to a list, `drawLists`, that the game empties once per 
 it alone could leave gaps, and the picture would flicker. The render hook therefore looks into the list of the frame that
 is being drawn, and adds the last entry again when it is missing.
 
+The bars under the picture belong to the movie. They have two texts each, which are made once and hidden while the card
+has fewer bars. The tick places the picture and the render the rest, so both make their `Card` with the same number of
+bars. Beside a wide menu the card is narrower, so that it stays on the screen.
+
 - The pictures are textures the game streams from disk. Each is alone in a dictionary, and both have
   the same 64-bit name.
 - `textureRequest` loads one and returns a slot, `textureRelease` gives the slot back. The game counts

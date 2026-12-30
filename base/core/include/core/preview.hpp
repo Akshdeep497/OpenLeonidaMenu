@@ -16,6 +16,9 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
 /* Whether the selected item has a picture, which may still be loading. */
 bool isPreviewVisible();
 
+/* What stands under the picture. It stays the same while the menu fades out. */
+const PictureFacts &pictureFacts();
+
 enum class PictureState : uint8_t { Missing, Loading, Loaded };
 
 /* Loads any picture of the game and keeps it for a few frames. Call it again until it is there. */
