@@ -17,6 +17,9 @@ void tellPosition() {
 `append` takes several texts and whole numbers at once. `appendFixed` is for numbers with decimals. `Hex{address}` and
 `HexColor{color}` write a number in hexadecimal.
 
+`write` is for a text of the menu with parts in it, which is [translated](languages.md) as a whole:
+`out.write("{1} of {2} places taken", taken, places)`.
+
 ## Texts of the game
 
 `gameText(key)` gives a text of the game in the player's language, or `nullptr` when it has not loaded it. For hundreds

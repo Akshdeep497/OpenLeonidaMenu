@@ -22,6 +22,7 @@ const Page dayPage = {.title = "My day", .items = items};
 - [Pages](api/pages.md): rows, switches, choices, lists and pictures
 - [Features and settings](api/features.md): what happens outside the pages, and what is remembered
 - [The screen](api/screen.md): messages, questions, text on the screen, the look of the menu
+- [Texts in other languages](api/languages.md): names, sentences with parts, and the language files
 - [Themes of the players](THEMES.md): their own colours and pictures, from files on the console
 - [The controller and the keyboard](api/input.md)
 - [Rows at hand](api/shortcuts.md): quick access, hotkeys and pinned rows

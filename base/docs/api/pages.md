@@ -287,6 +287,7 @@ Page toolsPage = {.title = "Tools", .opened = openTools};
 
 `factsOf` writes what stands under the picture of an entry, like the `facts` of a page.
 
+With `areNames` the names are the same in [every language](languages.md) of the menu, as for vehicles.
 With `gameNameOf` it shows the game's own names in the player's language.
 
 `groupRow` and `entryRow` add to the rows what a name does not say, such as how many there are to find, or a check mark

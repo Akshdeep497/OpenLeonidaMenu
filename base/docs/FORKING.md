@@ -8,6 +8,7 @@ menu/
   VERSION        the version of your menu
   main.cpp       the first page, and the list of features
   themes/        a folder for each theme, with its theme.toml and header.png
+  languages/     a file for each language, with all texts of your menu
   offsets/       your own game addresses, one file per game version
   pages/         one folder per entry of the first page
   tests/         your tests; may be empty
@@ -26,11 +27,14 @@ make for example `menu/common/`.
    first. That one needs a picture and has to say everything, and all others have what they leave out from it, also those
    of players. A mistake in a theme stops the build and tells you the line.
    Your players can add their own when the choice of a theme uses `themeNames`.
-3. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
+3. Change the words of the menu in `menu/languages/english.toml`, and leave out the languages that you do not want.
+   Players can add [their own](LANGUAGES.md). After you changed texts in the code, run
+   [`make texts`](api/languages.md#the-files-in-menulanguages).
+4. Remove what you do not want: delete its folder in `menu/pages/` and the lines in `menu/main.cpp` that
    mention it. If it has tests in `menu/tests/`, delete those too.
-4. Run `make test`, then `make deploy PS5_HOST=<address>`. Do this again after each change: the new build
+5. Run `make test`, then `make deploy PS5_HOST=<address>`. Do this again after each change: the new build
    [takes the place of the old one](LOADER.md#sending-another-build) while the game runs.
-5. To give your menu to others, commit your changes and run `make release`. The file in `build/release/` has the
+6. To give your menu to others, commit your changes and run `make release`. The file in `build/release/` has the
    version and the commit in its name, and neither debug information nor the names of your folders.
 
 ## Example: a new page

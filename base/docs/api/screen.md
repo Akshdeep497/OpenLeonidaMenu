@@ -44,9 +44,7 @@ void askToDeleteAll() {
         showProblem("There are none.");
         return;
     }
-    char text[96];
-    TextWriter(text).append(savedCars, " cars are gone for good then.");
-    ask("Delete all saved cars?", text, [] { savedCars = 0; });
+    ask("Delete all saved cars?", {"{1} cars are gone for good then.", savedCars}, [] { savedCars = 0; });
 }
 
 constexpr Item carItem = Action("Delete all saved cars", askToDeleteAll);
@@ -56,8 +54,7 @@ The question stands in the middle of the screen, with *Yes* and *No*, and the ga
 at first, and Circle means No too. It works the same from the menu, a hotkey, the quick wheel and a search. After Yes the
 function runs, and the row has its circle and check mark.
 
-- Keep the question to about 30 letters and the text to about 90. The text can be written for the row, as above. Both are
-  copied.
+- Keep the question to about 30 letters and the text to about 90. Both can have parts, as above, and are copied.
 - The function may remember a few things by value, such as `[vehicle]` or `[slot]`. Do not use `[&]`. Check again in it
   what may have changed since the question, as the player can take their time.
 - Nothing happens when the question ends in another way: the pause menu, a scene, a loading screen, the death of the

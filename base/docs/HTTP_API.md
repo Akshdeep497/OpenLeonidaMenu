@@ -293,6 +293,7 @@ a count does not matter.
 | Names in the player's language, such as cars and weapons | The English name, which the menu knows. "Pied-de-biche" is `crowbar` |
 
 - A `path` is the IDs of the rows that lead to a page, with `/` between them. The first page is not part of it.
+- The texts, too, are always the English ones of the code, whatever language the menu is in on the TV.
 - A row that moves to another page gets another path. A program then gets `page_gone` or `row_gone`.
 - A label without any letter or digit that can be used, such as a Japanese one, gets the number of its hash.
 

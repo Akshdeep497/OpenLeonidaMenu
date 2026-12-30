@@ -31,7 +31,7 @@ In the console's list of processes, its name is the first 11 letters and digits 
 | Share memory | `shared_memory.cpp`, `alloc.cpp` | The loader creates it. The game's own thread opens it through a small stub that is removed again, close to the game's code, so a 5-byte jump of a `CodeHook` reaches it. |
 | Copy the core | `map.cpp` | Adjusts its addresses and fills in the `Host`: live offsets, images, settings. |
 | Place the hooks | `hooks.cpp`, `stub.cpp` | Reads every write back. If one fails, all are undone. |
-| Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme, and places the hooks that a menu asks for. |
+| Stay | `main.cpp`, `music_player.cpp`, `themes.cpp`, `languages.cpp`, `code_hooks.cpp` | Copies new log lines and saved settings to `/data/<id>/`, plays songs from `/data/<id>/music/`, reads the pictures of a theme and the texts of a language, and places the hooks that a menu asks for. |
 
 ## Notifications
 
@@ -200,6 +200,17 @@ files is trusted, and the core only gets what was checked.
 - The core asks for the pictures of one theme at a time. The loader reads them, brings them to the size of the panel, and
   answers. The answer says whether there is one.
 - `png_reader.cpp` and `inflate.cpp` read the PNG files. They are our own, and only know what such a picture needs.
+
+## Languages
+
+`LanguageBox` in `base/core/include/core/language_box.hpp` is the part of the shared block for [these](LANGUAGES.md).
+
+- `gen_languages.cpp` turns `menu/languages/` into tables in the loader when it is built. `readLanguages` adds the files in
+  `/data/<id>/languages/` when the menu starts. Both use `language_text.cpp`.
+- The core gets the list, and asks for the texts of one language at a time. A file of the player is read each time. For the
+  English of the code there is nothing to ask for, and no text is looked up.
+- A table has a hash for each English text, in order, and `Translation` finds one with a binary search, each time that a text
+  is written.
 
 ## Memory
 
