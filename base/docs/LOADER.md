@@ -17,6 +17,8 @@ The core runs inside the game, so a native call or a memory read is an ordinary 
 loader reaches the game through the kernel's debug interface only. It never attaches to it as a
 debugger with ptrace, because that breaks the game's pause menu.
 
+In the console's list of processes, its name is the first 11 letters and digits of `MENU_NAME`, then `Menu.elf`.
+
 ## What happens, in order
 
 | Step | File | |

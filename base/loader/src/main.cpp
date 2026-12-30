@@ -4,6 +4,7 @@
 
 #include <dlfcn.h>
 #include <sys/stat.h>
+#include <sys/thr.h>
 #include <unistd.h>
 
 #include <ps5/kernel.h>
@@ -261,6 +262,8 @@ void waitForEnd(const Process &process) {
 
 int main() {
     using Turn = LoaderLock::Turn;
+    constexpr long wholeProcess = -1;
+    const int nameError = thr_set_name(wholeProcess, version::processName);
     mkdir(files::folder, 0777);
     LoaderLock lock(files::lock);
     const Turn turn = lock.waitForTurn();
@@ -277,6 +280,9 @@ int main() {
             notify(explain(turn));
         }
         return 0;
+    }
+    if (nameError != 0) {
+        log("process: could not be named ", version::processName, ", error ", nameError);
     }
     if (turn == Turn::MadeRoom) {
         log("lock: the loader before this one made room");

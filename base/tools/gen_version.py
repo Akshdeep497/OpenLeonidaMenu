@@ -8,6 +8,15 @@ import re
 import sys
 from pathlib import Path
 
+PROCESS_NAME_LENGTH = 19  # the console has no room for more
+
+
+def process_name(menu_name: str) -> str:
+    """Payload managers tell by the .elf at the end that it is a payload."""
+    ending = "Menu.elf"
+    stem = re.sub(r"[^A-Za-z0-9_-]", "", menu_name).removesuffix("Menu")
+    return stem[: PROCESS_NAME_LENGTH - len(ending)] + ending
+
 
 def read_version(path: Path) -> str:
     version = path.read_text().strip()
@@ -38,6 +47,8 @@ def main() -> None:
         f'inline constexpr char base[] = "{read_version(args.base)}";\n'
         f'inline constexpr char menu[] = "{read_version(args.menu)}";\n'
         f'inline constexpr char menuName[] = "{args.name}";\n\n'
+        "/* Of the loader, in the console's list of processes. */\n"
+        f'inline constexpr char processName[] = "{process_name(args.name)}";\n\n'
         "} // namespace ol::version\n\n"
         "namespace ol::files {\n\n"
         "/* On the console. */\n"
