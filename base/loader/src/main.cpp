@@ -251,13 +251,6 @@ End serve(const Game &game, const Injected &menu, LoaderLock &lock) {
     return End::GameClosed;
 }
 
-/* A thread of the game may still be in the core, so its memory stays. This process has a part in it, and stays too. */
-void waitForEnd(const Process &process) {
-    while (!process.isGone()) {
-        sleep(1);
-    }
-}
-
 } // namespace
 
 int main() {
@@ -314,7 +307,6 @@ int main() {
     if (serve(*game, *menu, lock) == End::Replaced) {
         log("handover: done, the memory of this menu stays until the game closes");
         lock.makeRoom(); /* the log is the next loader's from here on */
-        waitForEnd(game->process);
         return 0;
     }
     log("game exited");
