@@ -6,4 +6,4 @@ MENU_NAME := OpenLeonida
 MENU_ID := openleonida
 
 # The folder in menu/themes/ whose look the menu has at first. The other themes have what they leave out from it.
-DEFAULT_THEME := Dusk
+DEFAULT_THEME := Dusk Compact

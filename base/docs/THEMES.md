@@ -58,6 +58,9 @@ background_opacity = 90
 corner_radius = 16
 control_shape = "round"
 
+# How high the picture is
+header_height = 190
+
 # A thin edge around the menu
 border = "#FF7A3C"
 border_width = 2
@@ -95,7 +98,7 @@ option_font = "condensed"
 
 | Name | Value |
 |---|---|
-| `header_height` | 70 to 300; the first theme has 190 |
+| `header_height` | 70 to 300, such as 95 for a low header or 190 for a high one |
 | `background_opacity` | 0 to 100 |
 | `corner_radius` | 0 to 40 |
 | `border_width` | 0 to 8, the edge around the menu |
@@ -109,8 +112,8 @@ theme, use *Reset colours and fonts* and *Reset layout* there.
 
 ## The picture
 
-The best size for `header.png` is 806 × 218 pixels. With another `header_height` it is lower: 806 × 109 for 95, for
-example.
+The best size for `header.png` depends on `header_height`: 806 × 109 pixels for 95, and 806 × 218 for 190. Write the
+height into your theme, or it is that of the first theme.
 
 - Another size works too. The picture is made larger or smaller until it fills its place, and what is too wide or too high
   is cut off on both sides. So keep the important things in the middle.
