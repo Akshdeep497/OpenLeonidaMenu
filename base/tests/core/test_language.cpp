@@ -52,6 +52,14 @@ const test::FakeLanguage chinese = {
     .texts = {{"Inner", "内部"}},
 };
 
+/* Beside the row that leads to the languages. */
+std::string note() {
+    char out[LanguageName::nameSize];
+    TextWriter writer(out);
+    languagePage.note(writer);
+    return out;
+}
+
 std::string shown(const RowText &text) {
     char out[128];
     return ShownWriter(out).append(text).text();
@@ -127,6 +135,7 @@ TEST(anotherLanguageAppliesAtOnceAndIsSaved) {
     CHECK_EQUAL(row.currentIcon().texture, icons::check);
     CHECK_EQUAL(shown("Inner"), "Interior");
     CHECK_EQUAL(chosenLanguage, "spanish");
+    CHECK_EQUAL(note(), "Español");
 
     const Item &back = languagePage.items[0];
     back.action()(back);
@@ -149,6 +158,7 @@ TEST(aLanguageNeedsItsLettersInTheGame) {
     const Item &row = languagePage.items[1];
     CHECK(row.isDisabled());
     CHECK_EQUAL(row.label(), "Chinese"); /* the game would show boxes for its own name */
+    CHECK_EQUAL(note(), "Chinese");
     CHECK_EQUAL(row.disabledReason(), "The game only has these letters while it runs in Chinese");
     CHECK_EQUAL(shown("Inner"), "Inner");
 }

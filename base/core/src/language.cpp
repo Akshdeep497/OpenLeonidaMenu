@@ -127,12 +127,24 @@ void choose(const Item &row) {
     goTo(placeToUse());
 }
 
-Item rowOf(const LanguageName &language, char (&label)[LanguageName::nameSize]) {
-    TextWriter(label).append(language.name);
-    if (!canShow(language)) {
-        TextWriter(label).append(language.file);
-        label[0] = static_cast<char>(label[0] >= 'a' && label[0] <= 'z' ? label[0] - 'a' + 'A' : label[0]);
+/* The name of its file with a capital, such as "Chinese". */
+void writeEnglishName(TextWriter &out, const char *file) {
+    const char first = file[0];
+    out.append(static_cast<char>(first >= 'a' && first <= 'z' ? first - 'a' + 'A' : first), &file[1]);
+}
+
+/* The game would only show boxes for the own name of one whose letters it does not have. */
+void writeNameOf(TextWriter &out, const LanguageName &language) {
+    if (canShow(language)) {
+        out.append(language.name);
+    } else {
+        writeEnglishName(out, language.file);
     }
+}
+
+Item rowOf(const LanguageName &language, char (&label)[LanguageName::nameSize]) {
+    TextWriter out(label);
+    writeNameOf(out, language);
     const Item row = Action(Name{label}, choose).id(language.file).with(&language).checkedWhile([](const Item &item) {
         const int32_t chosen = chosenPlace();
         return chosen != none && &box().languages[chosen] == &item.context<LanguageName>();
@@ -152,10 +164,9 @@ Item rowOf(const LanguageName &language, char (&label)[LanguageName::nameSize]) 
 void writeLanguage(TextWriter &out) {
     const int32_t chosen = chosenPlace();
     if (chosen == none) {
-        out.append(Name{chosenLanguage[0] != '\0' ? chosenLanguage : "English"});
+        writeEnglishName(out, chosenLanguage[0] != '\0' ? chosenLanguage : english);
     } else {
-        const LanguageName &language = box().languages[chosen];
-        out.append(canShow(language) ? language.name : language.file);
+        writeNameOf(out, box().languages[chosen]);
     }
 }
 
