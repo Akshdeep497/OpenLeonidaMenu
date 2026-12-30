@@ -45,7 +45,7 @@ PRIVATE_INC := -Ibase/core/include
 LANGUAGE    := -std=c++20 -fconstexpr-steps=8000000
 WARNINGS    := -Wall -Wextra -Wno-missing-field-initializers -Werror
 
-.PHONY: payload debug release image test test-base test-menu test-docs check format format-check tidy \
+.PHONY: payload debug release image test test-base test-menu test-docs texts texts-check check format format-check tidy \
         lint deploy natives native-shapes pointers clean help
 
 help:
@@ -54,6 +54,8 @@ help:
 	@echo 'make deploy         send it to the console: PS5_HOST=<address>'
 	@echo 'make image          build only the part that runs inside the game'
 	@echo 'make test           run all tests; test-base, test-menu and test-docs run a part'
+	@echo 'make texts          bring menu/languages/english.toml up to date, and tell what the other languages lack'
+	@echo '                    with MISSING=<language>, write what that one lacks, to paste into its file'
 	@echo 'make check          everything that must pass: image, tests, formatting, linters'
 	@echo 'make format         format the C++ and Python sources'
 	@echo 'make natives        find the known natives in a game version: EBOOT=<eboot.bin>'
@@ -266,11 +268,23 @@ test-docs: $(BUILD)/docs/examples.cpp $(GENERATED_HDR)
 
 test: test-base test-menu test-docs
 
+# The texts of the menu, for the language files: what is on the pages, and what only the sources have.
+TEXTS := $(PY) base/tools/texts.py $(BUILD)/tests/texts.txt
+
+$(BUILD)/tests/texts.txt: $(BUILD)/tests/menu
+	$(Q)$< --texts > $@
+
+texts: $(BUILD)/tests/texts.txt
+	$(Q)$(TEXTS) $(if $(MISSING),--missing $(MISSING))
+
+texts-check: $(BUILD)/tests/texts.txt
+	$(Q)$(TEXTS) --check
+
 # --- Checks --------------------------------------------------------------------------------------
 
 CXX_FILES := $(call find,base menu,*.[ch]pp)
 
-check: image test format-check tidy lint
+check: image test texts-check format-check tidy lint
 
 format:
 	$(Q)$(FORMAT) -i $(CXX_FILES)
