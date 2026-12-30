@@ -6,8 +6,9 @@
 #include <variant>
 #include <vector>
 
-/* The part of TOML that a theme needs: [sections] with `name = value` lines, where a value is a text in quotes, a whole
- * number, true or false, or a list of texts on the same line. */
+/* The part of TOML that themes and languages need: [sections] with `name = value` lines, where a value is a text in
+ * quotes, a whole number, true or false, or a list of texts on the same line. A name with spaces or other signs needs
+ * quotes too. */
 
 namespace ol::loader {
 

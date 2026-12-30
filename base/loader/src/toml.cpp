@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cctype>
 #include <optional>
+#include <set>
+#include <utility>
 
 #include "ol/text.hpp"
 
@@ -31,18 +33,43 @@ bool isName(std::string_view text, bool mayHaveDots) {
     });
 }
 
-/* Takes a text in quotes from the start of what is left. */
+/* Takes a text in quotes from the start of what is left. Between double ones, \" and \\ stand for " and \. */
 std::optional<std::string> takeText(std::string_view &rest) {
     if (!rest.starts_with('"') && !rest.starts_with('\'')) {
         return std::nullopt;
     }
-    const size_t end = rest.find(rest.front(), 1);
-    if (end == std::string_view::npos) {
+    const char quote = rest.front();
+    std::string text;
+    for (size_t i = 1; i < rest.size(); i++) {
+        if (rest[i] == quote) {
+            rest = trimmed(rest.substr(i + 1));
+            return text;
+        }
+        if (rest[i] != '\\' || quote == '\'') {
+            text += rest[i];
+        } else if (i++; i < rest.size() && (rest[i] == '"' || rest[i] == '\\')) {
+            text += rest[i];
+        } else {
+            return std::nullopt;
+        }
+    }
+    return std::nullopt;
+}
+
+/* The name before a =, and nothing behind it. */
+std::optional<std::string> takeName(std::string_view &rest) {
+    if (std::optional<std::string> text = takeText(rest)) {
+        const bool hasSign = rest.starts_with('=');
+        rest = hasSign ? trimmed(rest.substr(1)) : rest;
+        return hasSign ? text : std::nullopt;
+    }
+    const size_t sign = rest.find('=');
+    const std::string name(trimmed(rest.substr(0, sign)));
+    if (sign == std::string_view::npos || !isName(name, false)) {
         return std::nullopt;
     }
-    const std::string text(rest.substr(1, end - 1));
-    rest = trimmed(rest.substr(end + 1));
-    return text;
+    rest = trimmed(rest.substr(sign + 1));
+    return name;
 }
 
 /* The same for a list. The last text may have a comma behind it. */
@@ -105,27 +132,28 @@ class TomlReader {
     }
 
     std::string readValue(std::string_view line, int32_t number) {
-        const size_t sign = line.find('=');
-        const std::string_view name = trimmed(line.substr(0, sign));
-        if (sign == std::string_view::npos || !isName(name, false)) {
+        std::string_view text = line;
+        std::optional<std::string> name = takeName(text);
+        if (!name) {
             return excerpt(line) + " is not like name = value";
         }
-        if (file_.find(section_, name)) {
-            return excerpt(name) + " is there already";
+        if (names_.contains({section_, *name})) {
+            return excerpt(*name) + " is there already";
         }
-        const std::string_view text = trimmed(line.substr(sign + 1));
         std::optional<TomlValue> value = valueIn(text);
         if (!value) {
             return excerpt(text) + " cannot be read; colours and words need quotes, such as \"#E8705A\"";
         }
+        names_.emplace(section_, *name);
         file_.lines.push_back(
-            {.section = section_, .name = std::string(name), .value = std::move(*value), .number = number});
+            {.section = section_, .name = std::move(*name), .value = std::move(*value), .number = number});
         return {};
     }
 
     TomlFile file_;
     std::string section_;
     std::vector<std::string> sections_;
+    std::set<std::pair<std::string, std::string>> names_; /* with their sections */
 };
 
 } // namespace
