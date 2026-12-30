@@ -23,8 +23,6 @@ class ThemePictures {
     void poll();
 
   private:
-    [[nodiscard]] bool giveHeader(const OwnTheme &theme, int32_t lines) const;
-
     Process process_;
     uint64_t box_;
     std::string folder_;

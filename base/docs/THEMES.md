@@ -24,7 +24,8 @@ one of the first theme of the menu.
 
 ## theme.toml
 
-This is a text file, with one thing on each line. Copy this example and change what you like:
+This is a text file, with one thing on each line. The themes of the menu itself are such folders too, in
+[`menu/themes/`](../../menu/themes): copy one of them, or this example, and change what you like:
 
 ```toml
 # Sunset beach, my first theme

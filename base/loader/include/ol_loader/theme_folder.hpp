@@ -1,0 +1,46 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "core/theme_box.hpp"
+#include "ol_loader/theme_text.hpp"
+
+/* The folder of a theme, with a theme.toml and a header.png. The themes that come with the menu are read from the same
+ * files as those that the player puts on the console. */
+
+namespace ol::loader {
+
+/* The names of the folders in this one, sorted, without the hidden ones. */
+std::vector<std::string> foldersIn(const std::string &folder);
+
+struct HeaderFile {
+    std::vector<uint8_t>
+        pixels; /* as the menu shows them, ThemeBox::headerWidth wide. Empty when there is no picture */
+    int32_t lines = 0;
+    std::string problem; /* why the file is not used */
+};
+
+class ThemeFolder {
+  public:
+    ThemeFolder(const std::string &folder, std::string name) : path_(folder + "/" + name), name_(std::move(name)) {}
+
+    /* The name has to be the same after it was saved, and fit. */
+    [[nodiscard]] bool hasUsableName() const;
+
+    /* Either file may be missing, but not both. */
+    [[nodiscard]] bool hasFiles() const;
+
+    /* The theme has its name, and the problems tell the file. */
+    [[nodiscard]] ThemeText readText() const;
+
+    /* The theme tells how high it is, and what shows where it is transparent. */
+    [[nodiscard]] HeaderFile readHeader(const OwnTheme &theme) const;
+
+  private:
+    std::string path_;
+    std::string name_;
+};
+
+} // namespace ol::loader

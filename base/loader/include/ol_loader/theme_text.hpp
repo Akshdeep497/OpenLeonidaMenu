@@ -19,4 +19,7 @@ struct ThemeText {
  */
 ThemeText readThemeText(std::string_view text);
 
+/* The names of what a theme leaves out, as they are in the file. */
+std::vector<std::string_view> missingIn(const OwnTheme &theme);
+
 } // namespace ol::loader

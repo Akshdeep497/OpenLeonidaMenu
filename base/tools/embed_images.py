@@ -1,68 +1,18 @@
 #!/usr/bin/env python3
-"""Turn the PNG pictures of the themes into a header for the loader, with 256 colours each to save memory."""
+"""Turn the pictures that gen_themes.cpp writes into a header for the loader, with 256 colours each."""
 
 import argparse
-import struct
-import zlib
 from collections import Counter
 from pathlib import Path
 
 COLORS = 256
 
 
-def read_png(path):
-    d = Path(path).read_bytes()
-    assert d[:8] == b"\x89PNG\r\n\x1a\n"
-    pos = 8
-    idat = bytearray()
-    width = height = depth = color = 0
-    while pos < len(d):
-        length, kind = struct.unpack(">I4s", d[pos : pos + 8])
-        body = d[pos + 8 : pos + 8 + length]
-        pos += 12 + length
-        if kind == b"IHDR":
-            width, height, depth, color = struct.unpack(">IIBB", body[:10])
-        elif kind == b"IDAT":
-            idat += body
-        elif kind == b"IEND":
-            break
-    assert depth == 8 and color in (2, 6), (depth, color)
-    bpp = 3 if color == 2 else 4
-    raw = zlib.decompress(bytes(idat))
-    stride = width * bpp
-    rows = []
-    prev = bytearray(stride)
-    i = 0
-    for _ in range(height):
-        f = raw[i]
-        i += 1
-        row = bytearray(raw[i : i + stride])
-        i += stride
-        for x in range(stride):
-            a = row[x - bpp] if x >= bpp else 0
-            b = prev[x]
-            c = prev[x - bpp] if x >= bpp else 0
-            if f == 1:
-                row[x] = (row[x] + a) & 255
-            elif f == 2:
-                row[x] = (row[x] + b) & 255
-            elif f == 3:
-                row[x] = (row[x] + ((a + b) >> 1)) & 255
-            elif f == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                pr = a if pa <= pb and pa <= pc else (b if pb <= pc else c)
-                row[x] = (row[x] + pr) & 255
-        rows.append(row)
-        prev = row
-    rgb = bytearray()
-    for row in rows:
-        if bpp == 3:
-            rgb += row
-        else:
-            for x in range(0, len(row), 4):
-                rgb += row[x : x + 3]
-    return width, height, bytes(rgb)
+def read_ppm(path):
+    start, pixels = path.read_bytes().split(b"\n", 1)
+    kind, width, height, most = start.split()
+    assert (kind, most) == (b"P6", b"255"), start
+    return int(width), int(height), pixels
 
 
 def boxes_of(colors, most):
@@ -126,7 +76,7 @@ def with_palette(width, height, rgb):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("pictures", nargs="+", type=Path)
+    ap.add_argument("pictures", type=Path, help="the folder with them")
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
     lines = [
@@ -147,8 +97,8 @@ def main():
         "",
     ]
     entries = []
-    for number, path in enumerate(a.pictures):
-        width, height, rgb = read_png(path)
+    for number, path in enumerate(sorted(a.pictures.glob("*.ppm"))):
+        width, height, rgb = read_ppm(path)
         data = with_palette(width, height, rgb)
         lines += [
             f"inline constexpr uint8_t header{number}[] = {{",

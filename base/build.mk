@@ -77,6 +77,31 @@ $(VERSION_HDR): base/VERSION menu/VERSION menu/config.mk base/tools/gen_version.
 $(BUILD_HDR): base/tools/gen_build.py FORCE
 	$(Q)$(PY) base/tools/gen_build.py --commit '$(COMMIT)' --out $@
 
+# --- Themes --------------------------------------------------------------------------------------
+# The folders in menu/themes/ are read by the code that reads those of players, in a tool that runs on the computer.
+# Their names may have spaces, which make cannot handle, so it looks at the checksums of all files.
+
+GEN_THEMES     := $(BUILD)/tools/gen_themes
+THEMES_SRC     := $(GENERATED)/themes.cpp
+THEME_PICTURES := $(GENERATED)/headers
+THEME_SUMS     := $(GENERATED)/themes.sums
+THEME_READER   := $(addprefix base/loader/src/,theme_folder.cpp theme_text.cpp files.cpp png_reader.cpp inflate.cpp \
+                  picture_fit.cpp picture.cpp block_decoder.cpp) base/core/src/text.cpp
+
+$(GEN_THEMES): base/tools/gen_themes.cpp $(THEME_READER) $(HEADERS) | $(GENERATED_HDR)
+	@mkdir -p $(dir $@)
+	$(call say,TOOL  $@)
+	$(Q)$(CXX_TEST) $(LANGUAGE) $(WARNINGS) -O2 $(PUBLIC_INC) $(PRIVATE_INC) -Ibase/loader/include $(filter %.cpp,$^) -o $@
+
+$(THEME_SUMS): FORCE
+	@mkdir -p $(dir $@)
+	@find menu/themes -type f ! -name '.*' | sort | tr '\n' '\0' | xargs -0 cksum > $@.new
+	@cmp -s $@.new $@ && rm $@.new || mv $@.new $@
+
+$(THEMES_SRC): $(THEME_SUMS) $(GEN_THEMES) menu/config.mk
+	$(call say,GEN   themes)
+	$(Q)$(GEN_THEMES) menu/themes '$(DEFAULT_THEME)' $@ $(THEME_PICTURES)
+
 # --- The part that runs inside the game ----------------------------------------------------------
 
 CORE_FLAGS := --target=x86_64-unknown-none-elf -ffreestanding -nostdinc++ -fno-builtin -fno-math-errno \
@@ -94,7 +119,12 @@ endef
 .PHONY: FORCE
 FORCE:
 
-OBJ := $(patsubst %.cpp,$(BUILD)/core/%.o,$(CORE_SRC) $(MENU_SRC))
+OBJ := $(patsubst %.cpp,$(BUILD)/core/%.o,$(CORE_SRC) $(MENU_SRC)) $(BUILD)/core/themes.o
+
+$(BUILD)/core/themes.o: $(THEMES_SRC)
+	@mkdir -p $(dir $@)
+	$(call say,CXX   $<)
+	$(Q)$(CXX_CORE) $(CORE_FLAGS) -MMD -MP -c $< -o $@
 
 $(BUILD)/core/base/%.o: base/%.cpp | $(GENERATED_HDR)
 	@mkdir -p $(dir $@)
@@ -126,11 +156,9 @@ image: $(BUILD)/core.img
 $(GENERATED)/core_image.hpp: $(BUILD)/core.img $(BUILD)/core.sym base/tools/embed_core.py
 	$(Q)$(PY) base/tools/embed_core.py --image $(BUILD)/core.img --symbols $(BUILD)/core.sym --out $@
 
-HEADERS := $(sort $(wildcard menu/assets/headers/*.png))
-
-$(GENERATED)/ui_images.hpp: $(HEADERS) base/tools/embed_images.py
+$(GENERATED)/ui_images.hpp: $(THEMES_SRC) base/tools/embed_images.py
 	$(call say,GEN   images)
-	$(Q)$(PY) base/tools/embed_images.py $(HEADERS) --out $@
+	$(Q)$(PY) base/tools/embed_images.py $(THEME_PICTURES) --out $@
 
 PAYLOAD_PARTS := $(GENERATED_HDR) $(GENERATED)/core_image.hpp $(GENERATED)/ui_images.hpp
 
@@ -174,20 +202,20 @@ endef
 
 $(eval $(call TEST_BINARY,base,$(TEST_CORE) $(SUPPORT) base/tests/support/menu.cpp \
     $(wildcard base/tests/core/*.cpp),))
-$(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) \
+$(eval $(call TEST_BINARY,menu,$(TEST_CORE) $(SUPPORT) $(MENU_SRC) $(THEMES_SRC) \
     $(call find,menu/tests,*.cpp),))
 $(eval $(call TEST_BINARY,loader,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp relocations.cpp song.cpp \
     mp3_decoder.cpp flac_decoder.cpp vorbis_decoder.cpp music_player.cpp code_hooks.cpp page_tables.cpp \
     shared_memory.cpp http_message.cpp socket.cpp http_server.cpp menu_api.cpp external_input.cpp \
     block_decoder.cpp picture.cpp loader_lock.cpp files.cpp inflate.cpp png_reader.cpp picture_fit.cpp \
-    theme_text.cpp themes.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
+    theme_text.cpp theme_folder.cpp themes.cpp) base/core/src/text.cpp base/tests/support/main.cpp \
     $(wildcard base/tests/loader/*.cpp),-Ibase/loader/include -isystem base/third_party))
 # With the real offsets, into a game that mostly hides its code.
 $(eval $(call TEST_BINARY,hidden,$(addprefix base/loader/src/,verify.cpp stub.cpp builds.cpp tables.cpp game.cpp \
     frame_source.cpp hooks.cpp code_hooks.cpp loader_lock.cpp handover.cpp) base/core/src/text.cpp base/tests/support/main.cpp $(wildcard base/tests/hidden/*.cpp),\
     -Ibase/loader/include))
 
-test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden
+test-base: $(BUILD)/tests/base $(BUILD)/tests/loader $(BUILD)/tests/hidden $(GEN_THEMES)
 	$(BUILD)/tests/base
 	$(BUILD)/tests/loader
 	$(BUILD)/tests/hidden

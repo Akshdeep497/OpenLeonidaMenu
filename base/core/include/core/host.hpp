@@ -29,9 +29,9 @@ struct Picture {
     Format format;
 };
 
-/* The picture at the top of the menu, in one of the built-in themes. */
+/* The picture at the top of the menu, in the built-in theme with this name. */
 struct HeaderPicture {
-    char name[24]; /* as in BuiltInTheme */
+    char name[64];
     Picture picture;
 };
 

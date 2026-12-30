@@ -185,11 +185,10 @@ struct Look {
 
 struct BuiltInTheme {
     const char *name = nullptr;
-    const char *header = nullptr; /* the name of its picture in menu/assets/headers, without the ending */
     Look look = {};
 };
 
-/* Provided by menu/theme.cpp: the themes that come with the menu. The first one is the default. */
+/* The themes that come with the menu, from the folders in menu/themes/. The first one is the default. */
 extern const List<const BuiltInTheme> builtInThemes;
 
 /* For the choice of a theme: the built-in ones, and then those that the player put on the console. The list only

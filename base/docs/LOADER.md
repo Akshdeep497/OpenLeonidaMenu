@@ -175,7 +175,8 @@ block are in it. The loader has the same memory, so it reads and writes there di
 
 Code in the game that asks the console for memory still gets it from those 3 to 4 MB. Use an array in the core instead.
 
-The images get 256 colours each, which `base/tools/embed_images.py` chooses.
+The images get 256 colours each, which `base/tools/embed_images.py` chooses. `base/tools/gen_themes.cpp` reads them and the
+colours from `menu/themes/`, with the code that reads the themes of players.
 
 ## When it does not work
 

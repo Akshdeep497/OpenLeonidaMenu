@@ -1,0 +1,41 @@
+# Hotels with neon edges in a violet night.
+
+title_bar = "#2C2360"
+title = "#F5F2FF"
+title_font = "sans"
+header_height = 180
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#DCCBFF"
+selected_row_right = "#B6F1E8"
+selected_row_edge = "#7A4DF0"
+selected_text = "#17123A"
+selected_values = "#3E1F96"
+selected_controls = "#4B2BB0"
+selected_row_shape = "full"
+
+# The other rows
+background = "#14102E"
+options = "#F5F2FF"
+values = "#8CF0E2"
+controls = "#8CF0E2"
+icons = "#C9B6FF"
+headings = "#C9B6FF"
+heading_lines = "#6A55B8"
+disabled = "#9F98C2"
+option_font = "sans"
+control_shape = "straight"
+
+# The lines under them, and messages
+button_bar = "#2C2360"
+button_text = "#DBD5F0"
+explanation = "#14102E"
+explanation_text = "#F5F2FF"
+messages = "#8CF0E2"
+
+# The panel
+background_opacity = 93
+corner_radius = 14
+border = "#8CF0E2"
+border_width = 0
+inner_line_width = 0

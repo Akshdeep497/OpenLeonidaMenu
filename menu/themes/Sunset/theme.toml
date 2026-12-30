@@ -1,0 +1,41 @@
+# A low header, and one calm surface inside a thin border.
+
+title_bar = "#23122B"
+title = "#FFF8F2"
+title_font = "condensed"
+header_height = 95
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#FFB59C"
+selected_row_right = "#FF8F86"
+selected_row_edge = "#FFB59C"
+selected_text = "#2A0F1C"
+selected_values = "#7A1830"
+selected_controls = "#9E2440"
+selected_row_shape = "rounded"
+
+# The other rows
+background = "#23122B"
+options = "#FFF8F2"
+values = "#FFE3D6"
+controls = "#FF8F86"
+icons = "#FF9E8C"
+headings = "#FF8F86"
+heading_lines = "#8E4A5C"
+disabled = "#A894AC"
+option_font = "condensed"
+control_shape = "round"
+
+# The lines under them, and messages
+button_bar = "#23122B"
+button_text = "#F3E6EC"
+explanation = "#23122B"
+explanation_text = "#FFF8F2"
+messages = "#FF9E8C"
+
+# The panel
+background_opacity = 94
+corner_radius = 16
+border = "#E8685F"
+border_width = 2
+inner_line_width = 0

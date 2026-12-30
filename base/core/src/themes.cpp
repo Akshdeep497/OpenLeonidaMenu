@@ -98,12 +98,16 @@ void readTheme(const char *text, size_t length, int32_t &place) {
 constexpr uint32_t firstRequest = Host::mostHeaders + 1;
 
 uint32_t headerOf(const BuiltInTheme &theme) {
+    uint32_t first = 1;
     for (int32_t i = 0; i < Host::mostHeaders; i++) {
-        if (sameText(host()->headers[i].name, theme.header)) {
-            return static_cast<uint32_t>(i) + 1;
+        const char *const name = host()->headers[i].name;
+        const uint32_t number = static_cast<uint32_t>(i) + 1;
+        if (sameText(name, theme.name)) {
+            return number;
         }
+        first = sameText(name, builtInThemes[0].name) ? number : first;
     }
-    return 1;
+    return first;
 }
 
 /* A new one for each request, as the game may keep an image by its URL. */

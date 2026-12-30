@@ -313,8 +313,8 @@ void installFakeGfx(Host &host) {
     test::put(addresses::gfxInvokeMember, invokeMember);
     test::put(addresses::gfxRelease, release);
     putLayout();
-    for (const char *name : {"first", "second"}) {
-        HeaderPicture &header = host.headers[name[0] == 'f' ? 0 : 1];
+    for (const char *name : {"Red", "Green"}) { /* two of the themes of the test menu */
+        HeaderPicture &header = host.headers[name[0] == 'R' ? 0 : 1];
         copyText(header.name, name);
         header.picture = {.data = data, .width = 2, .height = 2};
     }

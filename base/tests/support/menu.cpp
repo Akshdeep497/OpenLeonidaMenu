@@ -40,9 +40,9 @@ constexpr Look lookWith(uint32_t main, uint32_t other) {
 }
 
 constexpr BuiltInTheme themes[] = {
-    {.name = "Red", .header = "first", .look = lookWith(0xFF0000, 0x800000)},
-    {.name = "Green", .header = "second", .look = lookWith(0x00FF00, 0x008000)},
-    {.name = "Blue", .header = "first", .look = lookWith(0x0000FF, 0x000080)},
+    {.name = "Red", .look = lookWith(0xFF0000, 0x800000)},
+    {.name = "Green", .look = lookWith(0x00FF00, 0x008000)},
+    {.name = "Blue", .look = lookWith(0x0000FF, 0x000080)},
 };
 
 } // namespace

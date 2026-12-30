@@ -1,0 +1,41 @@
+# Dusk with a low header and narrow letters.
+
+title_bar = "#3A1B3E"
+title = "#FFF5EE"
+title_font = "condensed"
+header_height = 95
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#FFEFE2"
+selected_row_right = "#FFEFE2"
+selected_row_edge = "#F0654A"
+selected_text = "#2A1024"
+selected_values = "#A5331F"
+selected_controls = "#C2452F"
+selected_row_shape = "rounded"
+
+# The other rows
+background = "#180D1C"
+options = "#FFF5EE"
+values = "#FFCDB8"
+controls = "#F58A6C"
+icons = "#FFB59E"
+headings = "#F2B3A4"
+heading_lines = "#8A4660"
+disabled = "#B99FB2"
+option_font = "condensed"
+control_shape = "round"
+
+# The lines under them, and messages
+button_bar = "#3A1B3E"
+button_text = "#EBDCE4"
+explanation = "#180D1C"
+explanation_text = "#FFF5EE"
+messages = "#F58A6C"
+
+# The panel
+background_opacity = 94
+corner_radius = 16
+border = "#F58A6C"
+border_width = 0
+inner_line_width = 0

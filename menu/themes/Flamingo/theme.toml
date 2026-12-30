@@ -1,0 +1,41 @@
+# Everything is round and pink.
+
+title_bar = "#33222B"
+title = "#FFF4F6"
+title_font = "sans"
+header_height = 170
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#FF9DB4"
+selected_row_right = "#FF9DB4"
+selected_row_edge = "#FF9DB4"
+selected_text = "#2A0D17"
+selected_values = "#7A1235"
+selected_controls = "#A01D48"
+selected_row_shape = "pill"
+
+# The other rows
+background = "#1B1419"
+options = "#FFF4F6"
+values = "#FFB3C4"
+controls = "#FF7F9D"
+icons = "#FFB3C4"
+headings = "#FFB3C4"
+heading_lines = "#8C4A60"
+disabled = "#AB9AA1"
+option_font = "sans"
+control_shape = "round"
+
+# The lines under them, and messages
+button_bar = "#33222B"
+button_text = "#E6DADF"
+explanation = "#1B1419"
+explanation_text = "#FFF4F6"
+messages = "#FF9DB4"
+
+# The panel
+background_opacity = 93
+corner_radius = 22
+border = "#FF7F9D"
+border_width = 0
+inner_line_width = 0

@@ -222,4 +222,19 @@ ThemeText readThemeText(std::string_view text) {
     return out;
 }
 
+std::vector<std::string_view> missingIn(const OwnTheme &theme) {
+    std::vector<std::string_view> names;
+    for (int32_t part = 0; part < coloredPartCount; part++) {
+        if (theme.colors[part] == noColor) {
+            names.push_back(partNames[part]);
+        }
+    }
+    for (const Key &key : keys) {
+        if (theme.*key.number == OwnTheme::notSet) {
+            names.push_back(key.name);
+        }
+    }
+    return names;
+}
+
 } // namespace ol::loader

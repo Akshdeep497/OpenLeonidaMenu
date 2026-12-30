@@ -1,0 +1,41 @@
+# The swamp in the evening.
+
+title_bar = "#1E4B3C"
+title = "#F6F5E6"
+title_font = "sans"
+header_height = 180
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#F7E7A6"
+selected_row_right = "#F7E7A6"
+selected_row_edge = "#E8792F"
+selected_text = "#12281F"
+selected_values = "#7A4A00"
+selected_controls = "#2F6B3A"
+selected_row_shape = "full"
+
+# The other rows
+background = "#0E2019"
+options = "#F6F5E6"
+values = "#F7D774"
+controls = "#A9D86E"
+icons = "#B9D59A"
+headings = "#B9D59A"
+heading_lines = "#4F7C5A"
+disabled = "#98AB93"
+option_font = "sans"
+control_shape = "straight"
+
+# The lines under them, and messages
+button_bar = "#1E4B3C"
+button_text = "#DCE4D2"
+explanation = "#0E2019"
+explanation_text = "#F6F5E6"
+messages = "#A9D86E"
+
+# The panel
+background_opacity = 93
+corner_radius = 12
+border = "#A9D86E"
+border_width = 0
+inner_line_width = 0

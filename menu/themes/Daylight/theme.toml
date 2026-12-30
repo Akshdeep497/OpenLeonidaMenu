@@ -1,0 +1,41 @@
+# A light menu for a day at the beach.
+
+title_bar = "#FFDDC4"
+title = "#1C2838"
+title_font = "condensed"
+header_height = 190
+
+# The selected row runs from the left colour to the right one
+selected_row_left = "#D2402E"
+selected_row_right = "#B42C5C"
+selected_row_edge = "#D2402E"
+selected_text = "#FFFFFF"
+selected_values = "#FFFFFF"
+selected_controls = "#FFFFFF"
+selected_row_shape = "full"
+
+# The other rows
+background = "#FFFAF2"
+options = "#1C2838"
+values = "#A8301F"
+controls = "#D2402E"
+icons = "#C23A28"
+headings = "#8C4A2A"
+heading_lines = "#E58A5E"
+disabled = "#7F776D"
+option_font = "condensed"
+control_shape = "round"
+
+# The lines under them, and messages
+button_bar = "#1C2838"
+button_text = "#F4F6F8"
+explanation = "#1C2838"
+explanation_text = "#F4F6F8"
+messages = "#FFC94D"
+
+# The panel
+background_opacity = 96
+corner_radius = 14
+border = "#E58A5E"
+border_width = 0
+inner_line_width = 0
