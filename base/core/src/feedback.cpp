@@ -182,9 +182,10 @@ UsedRow used;
 
 void explainRefusal(const Item &item) {
     if (!item.isAvailable()) {
-        showNotice("This version of the game cannot do that");
+        showProblemNotice("This version of the game cannot do that");
     } else {
-        showNotice(item.disabledReason() ? item.disabledReason() : "This does nothing with what is switched on now");
+        showProblemNotice(item.disabledReason() ? item.disabledReason()
+                                                : "This does nothing with what is switched on now");
     }
 }
 
@@ -219,7 +220,8 @@ RowAnswer answerOf(const Page &page, int32_t row) {
 
 bool showProblem(const char *text) {
     news.isProblem = true;
-    return showHelp(text);
+    showProblemNotice(text);
+    return currentNotice() != nullptr;
 }
 
 void showWorking() {

@@ -5,6 +5,7 @@
 #include "core/html.hpp"
 #include "core/movement.hpp"
 #include "core/nav.hpp"
+#include "core/notice.hpp"
 #include "core/preview.hpp"
 #include "core/themes.hpp"
 #include "ol/gfx.hpp"
@@ -72,6 +73,8 @@ struct View {
     char before[64]; /* the title of the page that this one was opened from, or empty */
     char position[32];
     char explanation[explanationCapacity]; /* of the selected row, or a message; empty for none */
+    NoticeKind message = NoticeKind::None; /* what the explanation is, when it is a message */
+    float flash = 0.0F;                    /* of the message: see noticeFlash */
     int32_t rowCount = 0;
     int32_t total = 0;
     ViewRow rows[mostRows];

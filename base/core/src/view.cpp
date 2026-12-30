@@ -165,6 +165,8 @@ void fillExplanation(View &view, const Navigation::Level &level) {
     if (notice || text) {
         TextWriter(view.explanation).append(notice ? notice : text);
     }
+    view.message = noticeKind();
+    view.flash = noticeFlash();
 }
 
 void fillMenu(View &view, const Navigation &navigation) {
@@ -277,6 +279,8 @@ void publishView(const Navigation &navigation, const Theme &theme, const Movemen
         fillMenu(next, navigation);
     } else if (const char *const message = currentNotice()) {
         TextWriter(next.explanation).append(message);
+        next.message = noticeKind();
+        next.flash = noticeFlash();
     }
     placeControl(next);
     next.hasPicture = movement.opacity > 0.0F && lastPreviewDrawing(next.picture);

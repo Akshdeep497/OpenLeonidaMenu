@@ -251,6 +251,28 @@ TEST(aMessageGoesByItself) {
     CHECK(!test::shows(">Saved.<"));
 }
 
+TEST(aProblemLooksUnlikeOtherMessages) {
+    test::start();
+    test::openMenu();
+    CHECK(noticeKind() == NoticeKind::None);
+    showHelp("Saved.");
+    CHECK(noticeKind() == NoticeKind::News);
+    showProblem("Get in a car first.");
+    CHECK(noticeKind() == NoticeKind::Problem);
+    showHelp("Saved.");
+    CHECK(noticeKind() == NoticeKind::News);
+}
+
+TEST(aMessageCatchesTheEyeAsItComes) {
+    test::start();
+    test::openMenu();
+    showNotice("Saved.");
+    CHECK_EQUAL(noticeFlash(), 1.0F);
+    test::game.clock += 1'000'000;
+    test::frame();
+    CHECK_EQUAL(noticeFlash(), 0.0F);
+}
+
 TEST(aMessageGoesWithTheMenu) {
     test::start();
     test::openMenu();
@@ -258,6 +280,7 @@ TEST(aMessageGoesWithTheMenu) {
     test::frames(2);
     CHECK_EQUAL(notice(), "Saved.");
     test::game.clock += 500'000;
+    test::frame(); /* the game goes on */
     test::press(test::openCombo);
     CHECK_EQUAL(notice(), "");
 }

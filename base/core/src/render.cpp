@@ -438,6 +438,28 @@ void drawStrip(const gfx::Shape &shape, const Box &box, const Panel &panel, cons
                     stripAlpha);
 }
 
+/* A message has the color of the controls, or red for a problem, and starts bright. */
+struct MessageLook {
+    explicit MessageLook(const View &view)
+        : fill(mixColors(view.message == NoticeKind::Problem ? problemColor
+                                                             : colorOf(view.theme, ColoredPart::ControlsLeft),
+                         white, view.flash * brightest)),
+          text(isBright(fill) ? black : white) {}
+
+    static constexpr uint32_t problemColor = 0xC8281E;
+    static constexpr uint32_t white = 0xFFFFFF;
+    static constexpr uint32_t black = 0x101010;
+    static constexpr float brightest = 0.7F;
+
+    uint32_t fill;
+    uint32_t text;
+};
+
+void drawMessage(const gfx::Shape &shape, const Box &box, const Panel &panel, const MessageLook &look) {
+    constexpr double alpha = 0.97;
+    shape.drawRound(box, clamp(panel.radius, 0.0F, box.height * 0.5F), look.fill, alpha);
+}
+
 /* Everything the menu has in the movie. The game destroys it together with the movie. */
 class MenuObjects {
   public:
@@ -457,7 +479,7 @@ class MenuObjects {
     void updateOverlay(const Overlay &overlay);
 
     /* What the player is told while the menu is closed. */
-    void updateMessage(const char *text, const Theme &theme);
+    void updateMessage(const char *text, const View &view);
     void updateMenu(const View &view);
     void hideMenu() const { menu_.setVisible(false); }
 
@@ -483,6 +505,7 @@ class MenuObjects {
                   float place) const;
     void placePage(const Panel &panel, const Movement &movement) const;
     void updateCard(const Panel &panel, const View &view) const;
+    void updateExplanation(const Panel &panel, const View &view);
 
     gfx::Object root_;
     gfx::Object menu_;
@@ -971,10 +994,7 @@ void MenuObjects::updateMenu(const View &view) {
     }
     title_.placePath(panel, theme, view);
     updateHints(panel, view);
-    const Box explained = explanation_.show(view.explanation, panel, theme);
-    if (explained.height > 0.0F) {
-        drawStrip(sheet_, explained, panel, theme);
-    }
+    updateExplanation(panel, view);
     updateCard(panel, view);
 
     useColors(theme, ColoredPart::ControlsLeft, ColoredPart::ControlsRight, 1.0);
@@ -1002,12 +1022,25 @@ void MenuObjects::updateOverlay(const Overlay &overlay) {
     }
 }
 
-void MenuObjects::updateMessage(const char *text, const Theme &theme) {
-    const Panel panel(theme, 1);
-    const Box strip = message_.showAlone(text, panel, theme);
+void MenuObjects::updateExplanation(const Panel &panel, const View &view) {
+    if (view.message != NoticeKind::None) {
+        const MessageLook look(view);
+        drawMessage(sheet_, explanation_.showMessage(view.explanation, panel, view.theme, look.text), panel, look);
+        return;
+    }
+    const Box strip = explanation_.show(view.explanation, panel, view.theme);
+    if (strip.height > 0.0F) {
+        drawStrip(sheet_, strip, panel, view.theme);
+    }
+}
+
+void MenuObjects::updateMessage(const char *text, const View &view) {
+    const Panel panel(view.theme, 1);
+    const MessageLook look(view);
+    const Box strip = message_.showAlone(text, panel, view.theme, look.text);
     messageSheet_.clear();
     if (strip.height > 0.0F) {
-        drawStrip(messageSheet_, strip, panel, theme);
+        drawMessage(messageSheet_, strip, panel, look);
     }
 }
 
@@ -1098,7 +1131,7 @@ void renderMenu(const void *holder) {
     }
     objects.updateOverlay(view.overlay);
     const bool hasMenu = view.movement.opacity > 0.0F;
-    objects.updateMessage(hasMenu || isGamePaused() ? "" : view.explanation, view.theme);
+    objects.updateMessage(hasMenu || isGamePaused() ? "" : view.explanation, view);
     if (!hasMenu || !loaded || isGamePaused()) {
         objects.hideMenu();
         return;
