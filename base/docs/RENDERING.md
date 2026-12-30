@@ -13,6 +13,7 @@ renderer: without the HUD the menu does not open.
 | `explanation.cpp` | what the selected row does, in one or two lines under the menu |
 | `panel.cpp` | sizes and position of the panel |
 | `wheel_view.cpp` | the quick wheel |
+| `color_picker_view.cpp` | the panel where the player picks a color |
 | `preview.cpp` | the picture on the card beside the menu |
 | `html.cpp` | the text of a text field |
 | `gfx.cpp` | shapes, text, images and effects on top of the engine's calls |
@@ -126,6 +127,16 @@ bars. Beside a wide menu the card is narrower, so that it stays on the screen.
 - A texture says how wide and high it is once it is loaded. A picture with `ownShape` follows that.
 - The pictures of the items above and below are requested too, so that moving slowly shows no delay.
 - A texture is released a few frames after its last use, because the game may still be drawing it.
+
+## The color picker
+
+It is beside the menu like the card, but smaller, so that what gets the color stays visible in the middle of the screen.
+With categories it takes their place (`Panel::beside`).
+
+The field has a color for each point with only three fills: the hue, white that fades out to the right, and black that
+fades in to the bottom. The bar has a gradient for each of its six parts. Both are drawn once and stay in their shapes, so
+only another hue draws the field again. The markers and samples are in a shape of their own above them, which is drawn in
+every render like the rest of the menu.
 
 ## The frosted panel
 

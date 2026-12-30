@@ -175,6 +175,29 @@ Box Panel::selectionAt(float place) const {
     };
 }
 
+Box Panel::beside(const Theme &theme, const IntRange &widths) const {
+    constexpr float middle = stageWidth * 0.5F;
+    constexpr float halfOfCar = 160.0F;
+    const auto least = static_cast<float>(scaled(theme, widths.min));
+    if (hasCategories(theme)) {
+        const auto whole = static_cast<float>(categoriesWidth(theme));
+        const float free = left + whole - (middle + halfOfCar);
+        const float width = left < middle + halfOfCar && free > 0.0F ? clamp(free, least, whole) : whole;
+        return {.x = left + whole - width, .y = frame.y, .width = width};
+    }
+    const auto gap = static_cast<float>(scaled(theme, cardGap));
+    const float leftEnd = left - gap;
+    const float rightStart = frame.right() + gap;
+    const float roomLeft = leftEnd - static_cast<float>(safeLeft);
+    const float roomRight = static_cast<float>(safeRight) - rightStart;
+    const bool isLeft = roomLeft >= roomRight;
+    const float room = isLeft ? roomLeft : roomRight;
+    const float free = isLeft ? leftEnd - (middle + halfOfCar) : (middle - halfOfCar) - rightStart;
+    const float wanted = clamp(free, least, static_cast<float>(scaled(theme, widths.max)));
+    const float width = wanted < room ? wanted : room;
+    return {.x = isLeft ? leftEnd - width : rightStart, .y = frame.y, .width = width};
+}
+
 /* The highest strip decides, so that going to a row with a shorter text does not move it to the other side. */
 Box Panel::strip(const Theme &theme, float height, float highest) const {
     const float gap = scale * stripGap;
@@ -244,6 +267,11 @@ Box Card::barText(int32_t index) const {
 
 Box Card::bar(int32_t index) const {
     return below(barText(index), barThickness);
+}
+
+Box onScreen(const Box &box) {
+    const float lowest = static_cast<float>(safeBottom) - box.height;
+    return box.moved(0.0F, box.y > lowest ? lowest - box.y : 0.0F);
 }
 
 Theme windowTheme(const Theme &theme, int32_t rowCount) {

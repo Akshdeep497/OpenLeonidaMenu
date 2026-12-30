@@ -43,10 +43,10 @@ template <typename AnyLook, typename Visit> void visitColors(AnyLook &look, Colo
                      wheel.slice.background.from, wheel.slice.background.to, wheel.middle.background.from,
                      wheel.middle.background.to);
     case ColoredPart::RowText:
-        return visit(row.text, row.slider.knob, wheel.slice.text, look.card.bars.text);
+        return visit(row.text, row.slider.knob, wheel.slice.text, look.card.bars.text, look.colorPicker.text);
     case ColoredPart::ValueText:
         return visit(row.value, row.arrow, row.circle, row.checkmark, wheel.slice.state, wheel.middle.text,
-                     look.card.bars.value);
+                     look.card.bars.value, look.colorPicker.value);
     case ColoredPart::Controls:
         return visit(row.switchOn.background.from, row.switchOn.background.to, row.switchOn.border, row.slider.filled,
                      row.changedDot, look.scrollbar.bar, wheel.switchedOn, look.card.bars.filled);
@@ -58,7 +58,7 @@ template <typename AnyLook, typename Visit> void visitColors(AnyLook &look, Colo
         return visit(look.heading.lines.color);
     case ColoredPart::QuietText:
         return visit(row.disabled, row.counter, row.sampleBorder, row.switchOff.border, row.switchOff.knob,
-                     look.title.previousPage, wheel.slice.disabled, wheel.page);
+                     look.title.previousPage, wheel.slice.disabled, wheel.page, look.colorPicker.border);
     case ColoredPart::ButtonBar:
         return visit(look.buttonHints.background.from, look.buttonHints.background.to);
     case ColoredPart::ButtonText:
@@ -104,7 +104,8 @@ Look lookOf(const Theme &theme) {
     useColors(look, theme.colors);
     useFont(theme.titleFont, look.title.bar.style, look.card.title.style, look.wheel.titleStyle);
     useFont(theme.rowFont, look.rows.style, look.heading.style, look.buttonHints.style, look.explanation.style,
-            look.message.style, look.problem.style, look.wheel.style, look.wheel.middle.style, look.card.bars.style);
+            look.message.style, look.problem.style, look.wheel.style, look.wheel.middle.style, look.card.bars.style,
+            look.colorPicker.style);
     look.header.height = headerHeightOf(theme);
     look.rows.height = rowHeightOf(theme);
     look.menu.background.opacity = chosenOr(theme.backgroundOpacity, look.menu.background.opacity);

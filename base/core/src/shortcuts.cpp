@@ -1,5 +1,6 @@
 #include "core/shortcuts.hpp"
 
+#include "core/color_picker.hpp"
 #include "core/notice.hpp"
 #include "core/pins.hpp"
 #include "core/question.hpp"
@@ -81,7 +82,7 @@ void RowCopy::update(const RowPath &from) {
 bool isUsedAtOnce(const Item &item) {
     const ItemKind kind = item.kind();
     return kind == ItemKind::Action || kind == ItemKind::Toggle || kind == ItemKind::Choice ||
-           kind == ItemKind::Submenu || item.confirmFunction();
+           kind == ItemKind::Submenu || kind == ItemKind::Color || item.confirmFunction();
 }
 
 bool isKindToAdd(const Item &item) {
@@ -102,6 +103,17 @@ UsedRow resultOf(ItemUse use) {
     return UsedRow::Nothing;
 }
 
+/* The way to the page, and on to the row itself. */
+FoundPage withRow(const OpenedRow &found) {
+    FoundPage way = found.on;
+    const List<const Item> items = way.page->items;
+    if (const auto row = static_cast<int32_t>(found.item - items.begin());
+        items.contains(row) && way.stepCount < FoundPage::mostSteps) {
+        way.steps[way.stepCount++] = row;
+    }
+    return way;
+}
+
 } // namespace
 
 RowUse useRowAt(const RowPath &path) {
@@ -115,6 +127,10 @@ RowUse useRowAt(const RowPath &path) {
     if (found.item->kind() == ItemKind::Submenu && !found.item->confirmFunction()) {
         const FoundPage page = openPage(path.text);
         return {.result = page.page ? UsedRow::Opens : UsedRow::Gone, .page = page};
+    }
+    if (found.item->kind() == ItemKind::Color && !found.item->confirmFunction()) {
+        requestColorPicker(path);
+        return {.result = UsedRow::Opens, .page = withRow(found)};
     }
     const RowPath used = usedPathOf(path, {.page = found.on.page, .item = found.item});
     const UsedRow result = resultOf(useItem(*found.item));

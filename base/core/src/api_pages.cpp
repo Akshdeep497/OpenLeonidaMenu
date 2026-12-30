@@ -123,6 +123,8 @@ const char *kindOf(const Item &item) {
         return item.confirmFunction() ? "action" : "page";
     case ItemKind::Info:
         return item.confirmFunction() ? "action" : "info";
+    case ItemKind::Color:
+        return "color";
     }
     return "info";
 }
@@ -141,6 +143,17 @@ void writeValue(JsonWriter &json, const Item &item) {
     case ItemKind::Choice:
         json.field("value", *item.choice().index);
         break;
+    case ItemKind::Color: {
+        char text[8];
+        TextWriter value(text);
+        if (item.pickedColor() == noColor) {
+            value.append("none");
+        } else {
+            value.append(HexColor{item.pickedColor()});
+        }
+        json.field("value", value.text());
+        break;
+    }
     case ItemKind::Submenu:
         if (!item.shownText()) {
             break;

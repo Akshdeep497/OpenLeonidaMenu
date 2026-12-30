@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/color_picker.hpp"
 #include "core/explanation.hpp"
 #include "core/feedback.hpp"
 #include "core/html.hpp"
@@ -85,6 +86,7 @@ struct View {
     PictureFacts facts;
     bool hasPicture = false;
     Drawing picture = {};
+    ColorPickerView colorPicker;
     Overlay overlay;
     Theme theme = {};
     Look look = {};      /* of the theme, with what the player chose */

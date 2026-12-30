@@ -104,6 +104,11 @@ TEST(passesRequestsOnToTheCore) {
     core.post("/v1/set", R"({"path":"self","row":"health","value":12.5})");
     CHECK(core.last.kind == ApiBox::Value::Number);
     CHECK_EQUAL(core.last.value, 12.5);
+    core.post("/v1/set", R"({"path":"lights","row":"lamp","value":"#1e5BFF"})");
+    CHECK(core.last.kind == ApiBox::Value::Color);
+    CHECK_EQUAL(core.last.value, double{0x1E5BFF});
+    core.post("/v1/set", R"({"path":"lights","row":"lamp","value":"none"})");
+    CHECK_EQUAL(core.last.value, double{noColor});
     core.post("/v1/menu/button", R"({"button":"cross"})");
     CHECK_EQUAL(std::string(core.last.button), "cross");
     core.post("/v1/menu/open", "");
@@ -119,7 +124,7 @@ TEST(passesRequestsOnToTheCore) {
     CHECK_EQUAL(core.last.saysYes, 1U);
     core.post("/v1/press", R"({"row":"clear","yes":false})");
     CHECK_EQUAL(core.last.saysYes, 0U);
-    CHECK_EQUAL(core.calls, 10);
+    CHECK_EQUAL(core.calls, 12);
 }
 
 TEST(passesOnWhatChangesTheShortcuts) {
@@ -158,6 +163,8 @@ TEST(refusesARequestThatIsNotComplete) {
         {"/v1/set", R"({"path":"self","row":"god_mode"})"},
         {"/v1/set", R"({"path":"self","value":1})"},
         {"/v1/set", R"({"path":"self","row":"a","value":"1"})"},
+        {"/v1/set", R"({"path":"self","row":"a","value":"#12345"})"},
+        {"/v1/set", R"({"path":"self","row":"a","value":"1E5BFF"})"},
         {"/v1/set", R"({"path":1,"row":"a","value":1})"},
         {"/v1/set", "path=self"},
         {"/v1/press", "{}"},

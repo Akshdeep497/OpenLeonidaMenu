@@ -1,6 +1,6 @@
 # Pages
 
-`menu.hpp`, `icons.hpp`, `catalog.hpp`
+`menu.hpp`, `icons.hpp`, `catalog.hpp`, `color.hpp`
 
 A page is a title and an array of items. The menu does the rest: moving, scrolling and changing values.
 
@@ -35,6 +35,7 @@ To show it, add `Submenu("Example", examplePage)` to another page, such as the f
 | `Toggle("God mode", godMode)` | a `bool` |
 | `Number("Speed", speed, speedRange, "%")` | an `int32_t` with an `IntRange`, or a `float` with a `FloatRange` |
 | `Choice("Weather", weather, weatherNames)` | one of a list of names that ends with `nullptr` |
+| `ColorPicker("Lamp", lamp)` | any color, in a `uint32_t` as 0xRRGGBB: see [below](#a-color-of-the-players-own) |
 | `Submenu("Vehicle", vehiclePage)` | opens another page |
 | `Info("Position", write)` | text from `void write(TextWriter &out)` |
 
@@ -47,7 +48,7 @@ Add to an item what it needs, in any order:
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
 | `.color(0xE8705A)` | a small sample of that color on the row, or of what a function returns: see below |
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
-| `.shows(write)` | for a submenu: a short text beside its arrow, such as what is chosen on its page. `write` gets a `TextWriter`, and the item when it asks for it. For a number: a text in its place, such as "Off" for 0 |
+| `.shows(write)` | for a submenu: a short text beside its arrow, such as what is chosen on its page. `write` gets a `TextWriter`, and the item when it asks for it. For a number or a color: a text in its place, such as "Off" for 0 |
 | `.onChange(fn)` | after the user changes the value |
 | `.onConfirm(fn)` | when the user presses Cross on a value, which then does not change |
 | `.about("Cars drive over water")` | a sentence that is shown under the menu while the item is selected |
@@ -93,6 +94,38 @@ so it leaves the icon alone. `rgb(red, green, blue)` makes a color from numbers 
 
 The names in `icons` say what they show. The game has many more for its map, which work by their name:
 `icons::named("blip_store_tattoo")`.
+
+## A color of the player's own
+
+Cross on a `ColorPicker` opens a panel beside the menu, with a field for how strong and bright the color is and a bar for
+the hue. The variable has each color on the way there at once, so whatever a feature colors with it in every frame shows
+it already. For what has to be told, `onChange` is called for each:
+
+```cpp
+uint32_t lamp;
+Channels light;
+
+void changeLamp(const Item &item) {
+    light = channelsOf(item.pickedColor());
+}
+
+constexpr Setting lampSettings[] = {{"example_lamp", lamp, 0xFFD080}};
+constexpr Item lampItems[] = {ColorPicker("Lamp", lamp).onChange(changeLamp).about("The light above you")};
+```
+
+Cross keeps the color. Circle puts the old one back, and so does whatever else closes the menu or leaves the page, with a
+last `onChange`. So a feature has nothing to put back itself, and a color that was only looked at is never saved.
+
+- The row shows the color and its number, or "None" for `noColor`. `.shows` can write something else, and `.color` can
+  show another sample, such as the color that is used instead. The picker starts with that one.
+- Square on the row gives it the first color of its [setting](features.md#settings). It is only `noColor` again, also for
+  other programs, when it is that at first.
+- A row on a hotkey, on the wheel or in Quick access opens the menu with the picker.
+- For a list of names with one more for a color of the player's own, put the picker below it with
+  `.partOf([] { return smoke == ownSmoke; })`.
+
+`color.hpp` has what the picker counts with: `channelsOf(color)` for red, green and blue, and `hsvOf(color)` for hue,
+saturation and value, which `rgbOf` turns back into the same color.
 
 `isMenuOpen()` tells whether the menu is open. `selectedItem()` is the row under the cursor, or `nullptr` while it is
 closed. A feature can use it to show in the world what the row stands for. `isPageOpen(page)` tells whether the menu is

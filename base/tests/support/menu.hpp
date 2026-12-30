@@ -12,6 +12,9 @@ extern int32_t color;
 extern float size;
 extern uint32_t numbers[4];
 extern char name[8];
+extern uint32_t lamp;  /* 0xFF8000 at first */
+extern uint32_t paint; /* noColor at first */
+extern int32_t lampChanges;
 
 /* How often its feature's hooks ran. */
 extern int32_t inits;

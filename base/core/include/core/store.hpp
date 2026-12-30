@@ -20,7 +20,7 @@ void loadSettings(const char *text, size_t length);
 /* The setting that keeps a variable, or nullptr. */
 const Setting *settingFor(const void *value);
 
-/* The setting behind a number or a choice, which knows its normal value, or nullptr. */
+/* The setting behind a number, a choice or a color, which knows its normal value, or nullptr. */
 const Setting *settingFor(const Item &item);
 
 /* True once after a setting changed since the last load. */

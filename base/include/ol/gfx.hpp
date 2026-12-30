@@ -118,6 +118,9 @@ class Gradient {
     bool create();
     void setColors(const GradientColors &colors, double alpha = 1.0) const;
 
+    /* One color that becomes more or less transparent on the way. */
+    void setFade(uint32_t color, double left, double right) const;
+
     /* Runs from left to right, turned clockwise by `turn` radians. */
     void place(const Box &box, float turn = 0.0F) const;
 

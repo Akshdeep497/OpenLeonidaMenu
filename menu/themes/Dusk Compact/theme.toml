@@ -239,6 +239,17 @@ filled = "accent"
 empty = "track"
 corner_radius = 4               # 0 = square, 4 = round
 
+[color_picker]                  # where you pick a colour; behind it is the background of [menu]
+marker = "#FFFFFF"              # the ring on the colour that you have now
+marker_edge = "#101010"         # on both sides of it, to see it on any colour
+border = "quiet"                # around the colours
+text = "light"                  # "Before" and "Now"
+value = "soft"                  # "#1E5BFF"
+font = "texts"
+bold = false
+text_size = 28                  # 20 to 44
+corner_radius = 8               # 0 = square, 16 = round
+
 [wheel]                         # the quick wheel
 background = "dark"
 opacity = 90

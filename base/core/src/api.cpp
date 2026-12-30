@@ -10,6 +10,7 @@
 #include "core/question.hpp"
 #include "core/search.hpp"
 #include "core/shared.hpp"
+#include "core/store.hpp"
 #include "core/texture_abi.hpp"
 #include "core/wheel.hpp"
 #include "ol/feature.hpp"
@@ -99,6 +100,9 @@ bool setValue(const Item &item, const Request &request) {
     if (item.kind() != ItemKind::Toggle && isSwitch) {
         return false;
     }
+    if ((item.kind() == ItemKind::Color) != (request.kind == ApiBox::Value::Color)) {
+        return false;
+    }
     switch (item.kind()) {
     case ItemKind::Toggle:
         if (!isSwitch) {
@@ -124,6 +128,15 @@ bool setValue(const Item &item, const Request &request) {
             return false;
         }
         *index = chosen;
+        break;
+    }
+    case ItemKind::Color: {
+        const auto color = static_cast<uint32_t>(request.value);
+        const Setting *const setting = settingFor(item);
+        if (color == noColor && !(setting && setting->canBeNoColor())) {
+            return false;
+        }
+        item.pickedColor() = color;
         break;
     }
     default:

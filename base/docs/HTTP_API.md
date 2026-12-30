@@ -29,7 +29,7 @@ curl -N http://<console>:8114/v1/events
 | Request | What it does |
 |---|---|
 | `GET /v1/page?path=` | The rows of any page. No path is the first page |
-| `POST /v1/set` | Gives a switch, number or choice a value |
+| `POST /v1/set` | Gives a switch, number, choice or color a value |
 | `POST /v1/press` | What Cross does on a row |
 | `POST /v1/teleport` | Takes the player to a place. Without `z` it lands on the ground |
 
@@ -96,8 +96,8 @@ a question with Yes and No, whose text is the `about` of both rows.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `section`, `action`, `toggle`, `number`, `choice`, `page` or `info` |
-| `value` | What it is set to, or the text of an `info`. A `page` only has one when its row shows a text, such as what is chosen there |
+| `kind` | `section`, `action`, `toggle`, `number`, `choice`, `color`, `page` or `info` |
+| `value` | What it is set to, or the text of an `info`. A `color` has `"#1E5BFF"`, or `"none"`. A `page` only has one when its row shows a text, such as what is chosen there |
 | `about` | The explanation under the menu, when there is one |
 | `available` | `false` when this version of the game does not have it. Left out otherwise |
 | `disabled` | `true` while the row is disabled in the menu, because another switch takes its place. Left out otherwise |
@@ -182,6 +182,8 @@ A browser connects again by itself. Other programs have to do that themselves.
 ```
 
 - A number is brought into its range. A choice takes the number of its name, from 0.
+- A color is a text: `{"path": "lights", "row": "lamp", "value": "#1E5BFF"}`. `"none"` is for a row that can be without a
+  color, and is refused for the others. While the player picks a color for that row, the picker goes on from the new one.
 - The answer has the row as it is now, and what the menu told the player:
 
 ```json

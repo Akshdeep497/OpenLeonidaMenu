@@ -234,7 +234,8 @@ void updatePreview(const Navigation &navigation, const Theme &theme, float opaci
     }
     const Navigation::Level &level = navigation.top();
     const bool isFadingOut = !isMenuShown(navigation) && opacity > 0.0F;
-    wanted = isMenuShown(navigation) && theme.showsPictures ? pictureAt(*level.page, level.cursor) : Texture{};
+    wanted = isMenuShown(navigation) && theme.showsPictures && !isPickingColor() ? pictureAt(*level.page, level.cursor)
+                                                                                 : Texture{};
     if (isFadingOut) {
         cache.use(shown.name);
     } else if (!cache.use(wanted.name)) {

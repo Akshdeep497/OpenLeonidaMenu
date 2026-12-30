@@ -1,6 +1,7 @@
 #include "core/render.hpp"
 
 #include "core/atomic.hpp"
+#include "core/color_picker_view.hpp"
 #include "core/explanation.hpp"
 #include "core/hud.hpp"
 #include "core/images.hpp"
@@ -512,6 +513,7 @@ class MenuObjects {
     gfx::Shape cardSheet_;       /* behind the texts, and behind a picture with holes */
     gfx::Text cardTexts_[2];     /* title and caption */
     CardBarTexts cardBars_[PictureFacts::mostBars];
+    ColorPickerObjects colorPicker_;
     gfx::Text overlay_[mostOverlayLines];
     gfx::Object messageLayer_; /* with the two below */
     gfx::Shape messageSheet_;
@@ -578,6 +580,7 @@ void MenuObjects::release() {
         bar.name.release();
         bar.value.release();
     }
+    colorPicker_.release();
     cardSheet_.releaseShape();
     cardLayer_.releaseLayer();
     explanation_.release();
@@ -629,6 +632,10 @@ bool MenuObjects::build() {
     }
     if (!buildCard()) {
         log("[ol] gfx preview card failed");
+        return false;
+    }
+    if (!colorPicker_.create(menu_)) {
+        log("[ol] gfx color picker failed");
         return false;
     }
     hideMenu();
@@ -939,7 +946,7 @@ void updateRows(RowObjects (&objects)[mostRows], RowPainter painter, List<const 
 
 /* The panel with the first page. Its shapes for the rows join those of the menu. */
 void MenuObjects::updateCategories(const Panel &page, const View &view) {
-    const List<const ViewRow> rows = {view.categories, view.categoryCount};
+    const List<const ViewRow> rows = {view.categories, view.colorPicker.isOpen ? 0 : view.categoryCount};
     const Panel panel = Panel::ofCategories(view.theme, page, rows.size());
     const bool isShown = rows.size() > 0;
     categoriesArt_.layer.setVisible(isShown);
@@ -1001,6 +1008,7 @@ void MenuObjects::updateMenu(const View &view) {
     updateHints(panel, view);
     updateExplanation(panel, view);
     updateCard(panel, view);
+    colorPicker_.update(menu_, panel, theme, look, view.colorPicker);
 
     const RowPainter painter(panel, marks_, gradient_, look);
     if (theme.showsScrollbar) {

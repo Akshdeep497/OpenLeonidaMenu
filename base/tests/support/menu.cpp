@@ -81,6 +81,16 @@ constexpr Look lookWith(uint32_t main, uint32_t other) {
                         .radius = 4,
                     },
             },
+        .colorPicker =
+            {
+                .marker = 0xFEFEFE,
+                .markerEdge = 0x010101,
+                .border = quiet,
+                .text = white,
+                .value = main,
+                .style = textOf(28),
+                .radius = 8,
+            },
         .wheel =
             {
                 .style = textOf(44),
@@ -121,6 +131,9 @@ int32_t color;
 float size;
 uint32_t numbers[4];
 char name[8];
+uint32_t lamp;
+uint32_t paint;
+int32_t lampChanges;
 int32_t inits;
 int32_t prepares;
 int32_t frameCalls;
@@ -151,6 +164,7 @@ constexpr Setting settings[] = {
     {"flag", flag, true},      {"speed", speed, speedRange},
     {"size", size, sizeRange}, {"color", color, colorNames, 1},
     {"numbers", numbers},      {"name", name},
+    {"lamp", lamp, 0xFF8000},  {"paint", paint},
 };
 
 LastUsed lastBoats;
@@ -316,6 +330,12 @@ constexpr Item fileItems[] = {
 };
 constexpr Page filesPage = {.title = "Files", .items = fileItems};
 
+constexpr Item colorItems[] = {
+    ColorPicker("Lamp", lamp).onChange([](const Item & /*item*/) { lampChanges++; }),
+    ColorPicker("Paint", paint),
+};
+constexpr Page colorsPage = {.title = "Lamps", .items = colorItems};
+
 constexpr Item mainItems[] = {
     Submenu("Inner", innerPage),
     Number("Scale", config.theme.scale, layout::scale, "%"),
@@ -328,6 +348,7 @@ constexpr Item mainItems[] = {
     Submenu("Nearby", nearbyPage),
     Submenu("Slots", slotsPage),
     Submenu("Files", filesPage),
+    Submenu("Lamps", colorsPage),
 };
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 

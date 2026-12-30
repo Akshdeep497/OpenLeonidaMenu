@@ -63,7 +63,7 @@ struct Icon {
     uint32_t back = 0;    /* another texture to draw behind it, such as a round badge, or 0 */
 };
 
-enum class ItemKind : uint8_t { Section, Action, Toggle, Number, Decimal, Choice, Submenu, Info };
+enum class ItemKind : uint8_t { Section, Action, Toggle, Number, Decimal, Choice, Submenu, Info, Color };
 
 /* Writes a text for an item. A function or a lambda without captures, which may ask for the item. */
 class TextFunction {
@@ -200,8 +200,9 @@ class Item {
         return item;
     }
 
-    /* For a submenu: a short text beside its arrow, such as what is chosen on its page. For a number: a text in place
-     * of it and its unit, such as "Off" for 0. `write` is only called for rows in sight, but in every frame. */
+    /* For a submenu: a short text beside its arrow, such as what is chosen on its page. For a number or a color: a text
+     * in place of it and its unit, such as "Off" for 0. `write` is only called for rows in sight, but in every frame.
+     */
     [[nodiscard]] constexpr Item shows(TextFunction write) const {
         Item item = *this;
         item.shown_ = write;
@@ -356,7 +357,12 @@ class Item {
     }
 
     /* The color of its sample, or noColor. */
-    [[nodiscard]] uint32_t currentColor() const { return readColor_ ? readColor_(*this) : color_; }
+    [[nodiscard]] uint32_t currentColor() const {
+        if (readColor_) {
+            return readColor_(*this);
+        }
+        return kind_ == ItemKind::Color ? *pickedColor_ : color_;
+    }
 
     /* False for one that the running game version has no offsets for. */
     [[nodiscard]] bool isAvailable() const { return areKnown(needs_); }
@@ -390,6 +396,7 @@ class Item {
     [[nodiscard]] constexpr const ChoiceValue &choice() const { return choice_; }
     [[nodiscard]] constexpr const Page &page() const { return *page_; }
     [[nodiscard]] constexpr WriteText text() const { return text_; }
+    [[nodiscard]] constexpr uint32_t &pickedColor() const { return *pickedColor_; }
     [[nodiscard]] constexpr const ItemFunction &changeFunction() const { return onChange_; }
     [[nodiscard]] constexpr const ItemFunction &confirmFunction() const { return onConfirm_; }
 
@@ -402,6 +409,7 @@ class Item {
     constexpr Item(const char *label, ChoiceValue value) : label_(label), kind_(ItemKind::Choice), choice_(value) {}
     constexpr Item(const char *label, const Page *page) : label_(label), kind_(ItemKind::Submenu), page_(page) {}
     constexpr Item(const char *label, WriteText text) : label_(label), kind_(ItemKind::Info), text_(text) {}
+    constexpr Item(const char *label, uint32_t *color) : label_(label), kind_(ItemKind::Color), pickedColor_(color) {}
 
   private:
     const char *label_ = "";
@@ -436,6 +444,7 @@ class Item {
         ChoiceValue choice_;
         const Page *page_;
         WriteText text_;
+        uint32_t *pickedColor_;
     };
 };
 
@@ -476,6 +485,13 @@ struct Submenu : Item {
 /* Shows a text that a function writes: Info("Version", [](TextWriter &out) { out.append(version::menu); }) */
 struct Info : Item {
     constexpr Info(const char *label, WriteText write) : Item(label, write) {}
+};
+
+/* Any color, 0xRRGGBB, which the player picks in a panel beside the menu. The variable has each color on the way there
+ * at once, and `onChange` is called for each. When the player cancels, or the game closes the menu, it gets the old one
+ * back in the same way. */
+struct ColorPicker : Item {
+    constexpr ColorPicker(const char *label, uint32_t &color) : Item(label, &color) {}
 };
 
 /* One of the game's textures. */

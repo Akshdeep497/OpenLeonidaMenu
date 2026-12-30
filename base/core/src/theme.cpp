@@ -1,5 +1,6 @@
 #include "ol/theme.hpp"
 
+#include "core/color_picker.hpp"
 #include "core/controls.hpp"
 #include "core/themes.hpp"
 #include "ol/input.hpp"
@@ -103,6 +104,7 @@ constexpr Setting settings[] = {
     {"show_pictures", config.theme.showsPictures, true},
     {"show_explanations", config.theme.showsExplanations, true},
     {"smooth_movement", config.theme.movesSmoothly, true},
+    {"recent_colors", recentColors},
 };
 
 } // namespace

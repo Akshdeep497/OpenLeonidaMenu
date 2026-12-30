@@ -1,5 +1,6 @@
 #include "core/nav.hpp"
 
+#include "core/color_picker.hpp"
 #include "core/origin.hpp"
 #include "core/pins.hpp"
 #include "core/question.hpp"
@@ -436,6 +437,9 @@ bool Navigation::canReset() const {
 }
 
 uint32_t Navigation::usedButtons() const {
+    if (isPickingColor()) {
+        return colorPickerButtons();
+    }
     return navigationButtons | searchButton_ | addButton_ | (canReset() ? buttons::square : 0) |
            (categories() ? buttons::l1 | buttons::r1 : 0);
 }
@@ -570,11 +574,14 @@ void Navigation::openAt(List<const int32_t> rows) {
     cancelTaps();
     for (const int32_t row : rows) {
         const Page &page = *current().page;
-        if (!page.items.contains(row) || !isCategory(page.items[row]) || depth_ == mostLevels) {
+        if (!page.items.contains(row) || depth_ == mostLevels) {
             break;
         }
         current().cursor = row;
         keepVisible(current(), visibleRows());
+        if (!isCategory(page.items[row])) {
+            break;
+        }
         enter(openOriginOf(page, page.items[row]).item->page());
     }
     finishFrame();
@@ -590,6 +597,10 @@ void Navigation::activate(const Item &item, NavigationEvents &events) {
     }
     if (canType_ && canType(item)) {
         events.typed = &item;
+        return;
+    }
+    if (item.kind() == ItemKind::Color && !item.confirmFunction()) {
+        events.colored = &item;
         return;
     }
     const ItemUse use = useItem(item);
@@ -674,6 +685,11 @@ NavigationEvents Navigation::update(const Input &input, float seconds) {
     if (!isOpen_) {
         return events;
     }
+    if (isPickingColor()) {
+        releaseDirections();
+        cancelTaps();
+        return updateColorPicker(input, seconds);
+    }
     if (changesCategory(input)) {
         releaseDirections();
         cancelTaps();
@@ -728,6 +744,8 @@ uint32_t hashOfValue(const Item &item) {
         return __builtin_bit_cast(uint32_t, *item.decimal().value);
     case ItemKind::Choice:
         return static_cast<uint32_t>(*item.choice().index);
+    case ItemKind::Color:
+        return item.pickedColor();
     default:
         return 0;
     }
@@ -759,6 +777,13 @@ void writeItemValue(const Item &item, TextWriter &out) {
     case ItemKind::Info:
         if (item.text()) {
             item.text()(out);
+        }
+        break;
+    case ItemKind::Color:
+        if (item.pickedColor() == noColor) {
+            out.append("None");
+        } else {
+            out.append(HexColor{item.pickedColor()});
         }
         break;
     default:

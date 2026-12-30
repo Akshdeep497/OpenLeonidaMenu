@@ -51,5 +51,8 @@ corner_radius = 3
 corner_radius = 2
 knob_width = 8
 
+[color_picker]
+corner_radius = 2
+
 [wheel.selected]
 background = ["#DCCBFF", "highlight"]

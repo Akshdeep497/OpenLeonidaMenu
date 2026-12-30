@@ -24,7 +24,7 @@ struct ApiBox {
         Add,
         Remove,
     };
-    enum class Value : uint32_t { None, Switch, Number };
+    enum class Value : uint32_t { None, Switch, Number, Color };
 
     struct Request {
         static constexpr int32_t pathSize = 256;
@@ -37,7 +37,7 @@ struct ApiBox {
         Value kind; /* of the value */
         uint32_t hasHeight;
         uint32_t saysYes; /* to what the row asks */
-        double value;
+        double value;     /* noColor for a color that is none */
         uint64_t picture;
         float x;
         float y;

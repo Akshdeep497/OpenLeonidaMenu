@@ -227,4 +227,23 @@ bool parseFloat(const char *text, size_t length, float &out) {
     return true;
 }
 
+bool parseColor(const char *text, size_t length, uint32_t &out) {
+    constexpr size_t whole = 7;
+    if (length != whole || text[0] != '#') {
+        return false;
+    }
+    uint32_t color = 0;
+    for (size_t i = 1; i < length; i++) {
+        const char digit = text[i];
+        const bool isLetter = (digit >= 'A' && digit <= 'F') || (digit >= 'a' && digit <= 'f');
+        if (!isLetter && !isDigit(digit)) {
+            return false;
+        }
+        const uint32_t value = static_cast<uint8_t>(digit) & 0xFU; /* a letter has 1 to 6 there */
+        color = (color << 4U) | (isLetter ? value + 9 : value);
+    }
+    out = color;
+    return true;
+}
+
 } // namespace ol

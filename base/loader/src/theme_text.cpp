@@ -355,6 +355,7 @@ void readLook(LookReader &reader, Look &look) {
     constexpr IntRange scrollbarRange = {.min = 0, .max = 5};
     constexpr IntRange barRange = {.min = 0, .max = 4};
     constexpr IntRange knobRange = {.min = 4, .max = 30};
+    constexpr IntRange pickerRange = {.min = 0, .max = 16};
     constexpr IntRange marginRange = {.min = 0, .max = 20};
     constexpr IntRange edgeRange = {.min = 1, .max = 20};
     constexpr IntRange wheelTextRange = {.min = 30, .max = 60};
@@ -438,6 +439,16 @@ void readLook(LookReader &reader, Look &look) {
     reader.color("filled", bars.filled);
     reader.color("empty", bars.empty);
     reader.number("corner_radius", bars.radius, barRange);
+
+    ColorPickerLook &picker = look.colorPicker;
+    reader.section("color_picker");
+    reader.color("marker", picker.marker);
+    reader.color("marker_edge", picker.markerEdge);
+    reader.color("border", picker.border);
+    reader.color("text", picker.text);
+    reader.color("value", picker.value);
+    reader.style(picker.style);
+    reader.number("corner_radius", picker.radius, pickerRange);
 
     WheelLook &wheel = look.wheel;
     readSlice(reader, "wheel", wheel.slice);

@@ -51,6 +51,34 @@ enum class ColoredPart : int32_t {
 
 inline constexpr int32_t coloredPartCount = static_cast<int32_t>(ColoredPart::Border) + 1;
 
+/* For a menu, in the same order. */
+inline constexpr const char *const coloredPartNames[] = {
+    "Title bar",
+    "Title",
+    "Selected row, left",
+    "Selected row, right",
+    "Selected row, edge",
+    "Selected row: text",
+    "Selected row: value",
+    "Selected row: controls",
+    "Background",
+    "Options",
+    "Values",
+    "Controls",
+    "Icons",
+    "Headings",
+    "Lines beside headings",
+    "Disabled rows",
+    "Button bar",
+    "Button bar: text",
+    "Explanation",
+    "Explanation: text",
+    "Messages",
+    "Border and lines",
+    nullptr,
+};
+static_assert(count(coloredPartNames) == coloredPartCount + 1, "every part needs a name");
+
 /* Sizes are on a stage of 3840 by 2160, at a scale of 100%. */
 struct Theme {
     int32_t style; /* index into menuStyleNames */
@@ -112,7 +140,6 @@ inline constexpr IntRange backgroundOpacity = {.min = -5, .max = 100, .step = 5,
 extern const char *const menuStyleNames[];
 extern const char *const anchorNames[];
 extern const char *const hintPlaceNames[];
-extern const char *const coloredPartNames[];
 extern const char *const fontNames[];
 extern const char *const openLeftNames[];
 extern const char *const openRightNames[];

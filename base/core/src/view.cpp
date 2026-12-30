@@ -52,6 +52,17 @@ void addHint(Hints &hints, gfx::ButtonPicture picture, const char *button, const
     hints.list[hints.count++] = {.picture = picture, .button = button, .action = action};
 }
 
+void fillColorHints(Hints &hints) {
+    addHint(hints, gfx::ButtonPicture::Cross, "Cross", "Keep");
+    if (canTypeColor()) {
+        addHint(hints, gfx::ButtonPicture::Square, "Square", "Type");
+    }
+    if (hasRecentColors()) {
+        addHint(hints, gfx::ButtonPicture::Triangle, "Triangle", "Used before");
+    }
+    addHint(hints, gfx::ButtonPicture::Circle, "Circle", "Cancel");
+}
+
 /* What Cross does with an item, or nullptr. */
 const char *crossActionOf(const Item &item) {
     if (item.confirmFunction()) {
@@ -59,6 +70,7 @@ const char *crossActionOf(const Item &item) {
     }
     switch (item.kind()) {
     case ItemKind::Action:
+    case ItemKind::Color:
         return "Choose";
     case ItemKind::Submenu:
         return "Open";
@@ -152,7 +164,10 @@ void fillExplanation(View &view, const Navigation::Level &level) {
     const bool isQuestion = level.page == &questionPage; /* its text is there in any case */
     const char *const notice = isQuestion ? nullptr : currentNotice();
     const bool isExplained = (view.theme.showsExplanations || isQuestion) && items.contains(level.cursor);
-    const char *const text = isExplained ? items[level.cursor].explanation() : nullptr;
+    const char *text = isExplained ? items[level.cursor].explanation() : nullptr;
+    if (isExplained && isPickingColor()) {
+        text = "Left stick or D-pad: stronger, paler, brighter, darker. L1 and R1: another hue";
+    }
     if (notice || text) {
         TextWriter(view.explanation).append(notice ? notice : text);
     }
@@ -218,6 +233,7 @@ void fillMenu(View &view, const Navigation &navigation) {
         view.theme = windowTheme(view.theme, view.rowCount);
     }
     fillExplanation(view, level);
+    fillColorPicker(view.colorPicker);
     if (navigation.categories()) {
         fillCategories(view, navigation);
     }
@@ -259,6 +275,10 @@ float controlPosition(const Item &item) {
 }
 
 void fillHints(Hints &hints, const Navigation &navigation) {
+    if (isPickingColor()) {
+        fillColorHints(hints);
+        return;
+    }
     const Navigation::Level &level = navigation.top();
     const List<const Item> items = level.page->items;
     if (items.contains(level.cursor) && items[level.cursor].isUsable()) {

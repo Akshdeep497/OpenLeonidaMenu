@@ -103,8 +103,11 @@ class Fields {
 
     bool value(ApiBox::Request &out) const {
         const auto found = fields_.find("value");
-        if (found == fields_.end() || std::holds_alternative<std::string>(found->second)) {
+        if (found == fields_.end()) {
             return false;
+        }
+        if (const auto *const text = std::get_if<std::string>(&found->second)) {
+            return color(*text, out);
         }
         const bool *const isOn = std::get_if<bool>(&found->second);
         out.kind = isOn ? ApiBox::Value::Switch : ApiBox::Value::Number;
@@ -113,6 +116,17 @@ class Fields {
     }
 
   private:
+    /* Such as "#1E5BFF", or "none". */
+    static bool color(const std::string &text, ApiBox::Request &out) {
+        uint32_t color = noColor;
+        if (text != "none" && !parseColor(text.data(), text.size(), color)) {
+            return false;
+        }
+        out.kind = ApiBox::Value::Color;
+        out.value = color;
+        return true;
+    }
+
     /* Nothing for one that is missing, too small or of another kind. */
     [[nodiscard]] std::optional<double> count(const char *name, double least) const {
         constexpr double most = 1000.0;

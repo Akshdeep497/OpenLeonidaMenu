@@ -49,3 +49,6 @@ corner_radius = 3
 [slider]
 corner_radius = 2
 knob_width = 8
+
+[color_picker]
+corner_radius = 2

@@ -135,6 +135,17 @@ struct CardLook {
     CardBarsLook bars;
 };
 
+/* The panel where the player picks a color. Its background is that of the menu, its title that of the card. */
+struct ColorPickerLook {
+    uint32_t marker;
+    uint32_t markerEdge; /* on both sides of it, so that it is seen on any color */
+    uint32_t border;     /* around the field, the bar and the samples */
+    uint32_t text;
+    uint32_t value;
+    TextStyle style;
+    int32_t radius;
+};
+
 struct SliceLook {
     Fill background;
     uint32_t text;
@@ -169,6 +180,7 @@ struct Look {
     TextBarLook message;
     TextBarLook problem;
     CardLook card;
+    ColorPickerLook colorPicker;
     WheelLook wheel;
 };
 

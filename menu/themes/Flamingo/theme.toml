@@ -41,3 +41,6 @@ corner_radius = 40
 
 [message]
 background = "highlight"
+
+[color_picker]
+corner_radius = 14

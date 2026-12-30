@@ -40,6 +40,11 @@ struct Panel {
      * Without room there either, its height is 0. */
     [[nodiscard]] Box strip(const Theme &theme, float height, float highest) const;
 
+    /* Where another panel goes while the player looks at something in the middle of the screen, such as their car: in
+     * the place of the categories, or else beside the menu and narrower where it would come too near to the middle.
+     * `widths` are at a scale of 100%. It has no height yet. */
+    [[nodiscard]] Box beside(const Theme &theme, const IntRange &widths) const;
+
     /* How many rows fit on the screen, up to the user's limit. */
     static int32_t fittingRows(const Theme &theme);
 
@@ -67,6 +72,9 @@ struct Card {
     [[nodiscard]] Box barText(int32_t index) const;
     [[nodiscard]] Box bar(int32_t index) const;
 };
+
+/* The same box, moved up where it would end below the screen. */
+Box onScreen(const Box &box);
 
 /* The same look for a window with so many rows: alone in the middle of the screen, without the picture of the menu. */
 Theme windowTheme(const Theme &theme, int32_t rowCount);

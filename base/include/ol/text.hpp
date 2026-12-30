@@ -88,4 +88,7 @@ class TextWriter {
 bool parseInteger(const char *text, size_t length, int64_t &out);
 bool parseFloat(const char *text, size_t length, float &out);
 
+/* The same for a color as HexColor writes it. */
+bool parseColor(const char *text, size_t length, uint32_t &out);
+
 } // namespace ol

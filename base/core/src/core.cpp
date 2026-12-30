@@ -1,5 +1,6 @@
 #include "core/api.hpp"
 #include "core/atomic.hpp"
+#include "core/color_picker.hpp"
 #include "core/controls.hpp"
 #include "core/external_pad.hpp"
 #include "core/feedback.hpp"
@@ -74,6 +75,7 @@ struct PadState {
     Atomic<uint32_t> hotkeyHold;   /* what is held together with a hotkey, or 0 */
     Atomic<uint32_t> hotkeys;      /* the buttons that have a row */
     Atomic<bool> wheelStick;       /* whether it has the right stick */
+    Atomic<bool> colorStick;       /* whether the color picker has the left one */
 };
 
 enum class Startup : uint8_t { Waiting, Running, Done, Gone };
@@ -209,7 +211,7 @@ void runFeatures() {
 }
 
 /* `part` is how much of a movement of the right stick the game sees. */
-PadAnswer answerPad(uint32_t hidden, Stick right, float part) {
+PadAnswer answerPad(uint32_t hidden, Stick left, Stick right, float part) {
     constexpr float untouched = 40.0F;
     constexpr float middle = 128.0F;
     const Vec3 way = {.x = static_cast<float>(right.x), .y = static_cast<float>(right.y)};
@@ -217,6 +219,8 @@ PadAnswer answerPad(uint32_t hidden, Stick right, float part) {
     const float shown = length > untouched ? (untouched + ((length - untouched) * part)) / length : 1.0F;
     return {
         .hidden = hidden,
+        .leftX = static_cast<uint8_t>(middle + static_cast<float>(left.x)),
+        .leftY = static_cast<uint8_t>(middle + static_cast<float>(left.y)),
         .rightX = static_cast<uint8_t>(middle + (way.x * shown)),
         .rightY = static_cast<uint8_t>(middle + (way.y * shown)),
     };
@@ -365,10 +369,14 @@ bool updateNavigation(bool canShow) {
         if (events.typed) {
             typeNumber(*events.typed, events.path);
         }
+        if (events.colored) {
+            pickColor(*events.colored, events.path, navigation);
+        }
         if (events.added) {
             showAddTo(navigation);
         }
         followRequests(navigation);
+        followColorRequest(navigation);
         return events.closed;
     }
     const bool closed = navigation.isOpen();
@@ -408,6 +416,7 @@ void leaveWhenAsked(bool canShow) {
         return;
     }
     navigation.close();
+    cancelColorPicker();
     resetMovement();
     endUse();
     menuOpen.store(false);
@@ -452,6 +461,8 @@ void runFrame() {
         updateExternalPad();
     }
     const bool closedByOther = !isLeaving() && updateApi(navigation, canShow);
+    followMenuWithColorPicker(navigation);
+    pad.colorStick.store(isPickingColor());
     if (canShow && !greeted && !navigation.isOpen()) {
         greet();
     }
@@ -587,6 +598,7 @@ void startCore(const Host *host) {
     pad.hotkeyHold.store(0);
     pad.hotkeys.store(0);
     pad.wheelStick.store(false);
+    pad.colorStick.store(false);
     buttonsSeen.store(ButtonsSeen::Nothing);
     menuOpen.store(false);
     menuButtons.store(navigationButtons);
@@ -612,6 +624,7 @@ void startCore(const Host *host) {
     resetQuestion();
     resetMovement();
     resetKeyboard();
+    resetColorPicker();
     resetMusic();
     forgetMade();
     resetPersonSpawning();
@@ -687,10 +700,11 @@ void ol_core_external_pad(GamePad *read, int32_t controllerId) {
 
 PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, int8_t rightY, int32_t controllerId) {
     endStaleSlowMotion();
+    const Stick left = {.x = leftX, .y = leftY};
     const Stick right = {.x = rightX, .y = rightY};
-    const Sticks sticks = {.left = {.x = leftX, .y = leftY}, .right = right};
+    const Sticks sticks = {.left = left, .right = right};
     if (startup.load() == Startup::Gone || !listensTo(controllerId, held, sticks)) {
-        return answerPad(0, right, wholeStick);
+        return answerPad(0, left, right, wholeStick);
     }
     noteButtons(held);
     const uint32_t previous = pad.held.exchange(held);
@@ -700,7 +714,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (isGamePaused()) {
         pad.pressed.store(0); /* they were for the pause menu */
         pad.hidden.store(0);
-        return answerPad(0, right, wholeStick);
+        return answerPad(0, left, right, wholeStick);
     }
 
     uint32_t hidden = pad.hidden.load();
@@ -736,14 +750,15 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     pad.hidden.store(hidden & held);
 
     if (!hasFrames) {
-        return answerPad(hidden, right, wholeStick);
+        return answerPad(hidden, left, right, wholeStick);
     }
     pad.readsSinceTick.store(reads + 1);
+    const Stick shownLeft = pad.colorStick.load() ? Stick{} : left;
     if (const Stick pretended = pad.pretendedStick.load(); pretended.x != 0 || pretended.y != 0) {
-        return answerPad(hidden, pretended, wholeStick);
+        return answerPad(hidden, shownLeft, pretended, wholeStick);
     }
-    return pad.wheelStick.load() ? answerPad(hidden, {}, wholeStick)
-                                 : answerPad(hidden, right, pad.rightStickPart.load());
+    return pad.wheelStick.load() ? answerPad(hidden, shownLeft, {}, wholeStick)
+                                 : answerPad(hidden, shownLeft, right, pad.rightStickPart.load());
 }
 }
 

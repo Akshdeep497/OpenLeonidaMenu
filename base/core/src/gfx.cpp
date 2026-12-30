@@ -143,6 +143,11 @@ void Gradient::setColors(const GradientColors &colors, double alpha) const {
     alphas_.call("splice", 0.0, 2.0, alpha, alpha);
 }
 
+void Gradient::setFade(uint32_t color, double left, double right) const {
+    colors_.call("splice", 0.0, 2.0, color, color);
+    alphas_.call("splice", 0.0, 2.0, left, right);
+}
+
 void Gradient::place(const Box &box, float turn) const {
     matrix_.call("createGradientBox", box.width, box.height, turn, box.x, box.y);
 }

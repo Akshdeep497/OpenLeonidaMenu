@@ -22,6 +22,7 @@ struct NavigationEvents {
     bool searched = false;         /* the user wants to search on the page */
     bool added = false;            /* the user wants the row somewhere else too, such as on the quick wheel */
     const Item *typed = nullptr;   /* the number that the user wants to type */
+    const Item *colored = nullptr; /* the user wants to pick a color for it */
     const Item *refused = nullptr; /* the user wants to use it, but it is disabled */
     int32_t stoppedAt = 0;         /* a value is at its end on the left (-1) or right (1) */
 
@@ -103,9 +104,10 @@ struct VisibleRows {
  * delay, and faster and faster. Then the cursor stops at the end of the page instead of wrapping.
  * A switch only changes when it is pressed.
  *
- * Cross on a number asks for a new one, when the console's keyboard can be used.
+ * Cross on a number asks for a new one, when the console's keyboard can be used. On a color it opens the color picker,
+ * which has the controller until it is closed: see color_picker.hpp.
  *
- * Square gives a number or a choice its normal value, when it is a setting. Others have none that is known.
+ * Square gives a number, a choice or a color its normal value, when it is a setting. Others have none that is known.
  *
  * The search button and the one that adds a row count when they are let go of by themselves, as they may also be
  * one of the open combo.
