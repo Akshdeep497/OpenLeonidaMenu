@@ -392,3 +392,37 @@ TEST(aSearchLeavesPagesAloneThatHaveToBeOpened) {
     CHECK_EQUAL(std::string(found.items[0].label()), "Racers");
     CHECK_EQUAL(openings, 0);
 }
+
+TEST(findsWhatWasUsedLastOnlyOnce) {
+    static LastUsed last;
+    last = {};
+    last.add(bikes[1]);
+    static constexpr CatalogBranch branch = {.groups = groups};
+    Item items[LastUsed::rowCount + 1];
+    last.writeRows(items, catalog, {&branch, 1});
+    items[LastUsed::rowCount] = Info("Old boat", nullptr);
+    const Page page = {.title = "Spawn", .items = items};
+    const Page &found = search(page, "old");
+    CHECK_EQUAL(found.items.size(), 1);
+    CHECK_EQUAL(std::string(found.items[0].label()), "Old boat");
+}
+
+/* So that a list leaves room for the other rows, also when a page before it looks up its values. */
+TEST(aListBelowAPageWithFixedRowsComesLast) {
+    static Page listPage;
+    listPage = {
+        .title = "List",
+        .opened = [](const Page & /*page*/) { catalog.open(listPage); },
+        .keepsRows = true,
+    };
+    static constexpr Item listItems[] = {Submenu("List", listPage)};
+    static constexpr Page fixedPage = {
+        .title = "Fixed", .items = listItems, .opened = [](const Page & /*page*/) {}, .hasFixedRows = true};
+    static constexpr Item items[] = {Submenu("Fixed", fixedPage), Submenu("Racers", loopPage), Section("Racer")};
+    static constexpr Page first = {.title = "First", .items = items};
+    const Page &found = search(first, "racer");
+    CHECK_EQUAL(std::string(found.items[0].label()), "Racers");
+    CHECK_EQUAL(std::string(found.items[found.items.size() - 1].label()), "Racer 500");
+    found.items[found.items.size() - 1].action()(found.items[found.items.size() - 1]);
+    CHECK_EQUAL(std::string(chosen), "Racer 500");
+}

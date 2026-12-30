@@ -1,12 +1,15 @@
 #include "ol/catalog.hpp"
 
+#include "core/row_id.hpp"
+#include "core/row_path.hpp"
+
 namespace ol {
 
 namespace {
 
 /* One catalog is open at a time, so all of them share these. */
 const Catalog *current;
-Item groupItems[Catalog::mostGroups + 1 + Catalog::mostExtra]; /* with the items above them */
+Item groupItems[LastUsed::rowCount + 1 + Catalog::mostExtra + Catalog::mostGroups]; /* with the items above them */
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
 Item entryItems[Catalog::mostEntries];
@@ -35,13 +38,17 @@ const char *noteOf(const char *name) {
 }
 
 /* The name in the list is the same in every language. */
-const char *rowIdOf(const CatalogEntry &entry) {
-    return entry.rowId || !current->gameNameOf ? entry.rowId : entry.name;
+const char *rowIdOf(const Catalog &catalog, const CatalogEntry &entry) {
+    return entry.rowId || !catalog.gameNameOf ? entry.rowId : entry.name;
+}
+
+const char *gameNameOf(const Catalog &catalog, const CatalogEntry &entry) {
+    return catalog.gameNameOf ? catalog.gameNameOf(entry) : nullptr;
 }
 
 /* Copied when it comes from the game, which may move its texts. */
 const char *nameOf(const CatalogEntry &entry) {
-    const char *const name = current->gameNameOf ? current->gameNameOf(entry) : nullptr;
+    const char *const name = gameNameOf(*current, entry);
     constexpr size_t longest = 64;
     if (!name || gameNamesLength + longest > sizeof gameNames) {
         return entry.name;
@@ -59,9 +66,13 @@ void writeEntries(const CatalogGroup &group) {
         entryItems[i] = Action(nameOf(entry), choose)
                             .with(&entry)
                             .needs(current->needs)
-                            .id(rowIdOf(entry))
+                            .id(rowIdOf(*current, entry))
                             .foundBy(current->usesFoundBy ? entry.foundBy : nullptr);
     }
+}
+
+void writeLabel(TextWriter &out, const CatalogGroup &group) {
+    out.append(group.name, " (", group.entries.size(), ")");
 }
 
 void openGroupPage(const Page &page) {
@@ -80,6 +91,15 @@ void Catalog::openGroup(Page &page, int32_t group) const {
 void Catalog::open(Page &page) const {
     current = this;
     int32_t used = 0;
+    if (lastUsed) {
+        const CatalogBranch own = {.groups = groups};
+        lastUsed->writeRows({groupItems, LastUsed::rowCount}, *this, {&own, 1});
+        used = LastUsed::rowCount;
+        page.picture = [](const Item &item) {
+            const bool isLastUsed = &item >= groupItems && &item < groupItems + LastUsed::rowCount;
+            return isLastUsed && item.kind() == ItemKind::Action ? LastUsed::pictureOf(item) : Texture{};
+        };
+    }
     if (above) {
         groupItems[used++] = *above;
     }
@@ -88,7 +108,8 @@ void Catalog::open(Page &page) const {
     }
     for (int32_t i = 0; i < groups.size() && i < mostGroups; i++) {
         const CatalogGroup &group = groups[i];
-        TextWriter(groupLabels[i]).append(group.name, " (", group.entries.size(), ")");
+        TextWriter label(groupLabels[i]);
+        writeLabel(label, group);
         groupPages[i] = {
             .title = group.name,
             .items = itemsOf(group),
@@ -99,6 +120,95 @@ void Catalog::open(Page &page) const {
         groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);
     }
     page.items = {groupItems, used};
+}
+
+/* --- What was used last ---------------------------------------------------------------------- */
+
+uint64_t LastUsed::at(int32_t place) const {
+    const size_t first = static_cast<size_t>(place) * 2;
+    return (static_cast<uint64_t>(numbers_[first]) << 32U) | numbers_[first + 1];
+}
+
+void LastUsed::add(const CatalogEntry &entry) {
+    int32_t place = 0;
+    while (place < most - 1 && at(place) != entry.id) {
+        place++;
+    }
+    for (int32_t i = (place * 2) + 1; i > 1; i--) {
+        numbers_[i] = numbers_[i - 2];
+    }
+    numbers_[0] = static_cast<uint32_t>(entry.id >> 32U);
+    numbers_[1] = static_cast<uint32_t>(entry.id);
+}
+
+bool LastUsed::Row::find(uint64_t id, List<const CatalogBranch> branches) {
+    for (const CatalogBranch &each : branches) {
+        for (int32_t i = 0; i < each.groups.size(); i++) {
+            const List<const CatalogEntry> entries = each.groups[i].entries;
+            for (int32_t k = 0; k < entries.size(); k++) {
+                if (entries[k].id == id) {
+                    branch = each;
+                    group = i;
+                    entry = k;
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+void LastUsed::writeWay(TextWriter &out, const Item &item) {
+    const Row &row = item.context<Row>();
+    if (row.branch.row) {
+        RowIds().write(out, *row.branch.row);
+        out.append(pathDivider);
+    }
+    char skipped[rowIdCapacity];
+    RowIds groupIds;
+    for (int32_t i = 0; i <= row.group; i++) {
+        char label[rowIdCapacity];
+        TextWriter group(label);
+        writeLabel(group, row.branch.groups[i]);
+        TextWriter other(skipped);
+        groupIds.write(i == row.group ? out : other, Info(label, nullptr));
+    }
+    out.append(pathDivider);
+    RowIds entryIds;
+    for (int32_t i = 0; i <= row.entry; i++) {
+        const CatalogEntry &entry = row.branch.groups[row.group].entries[i];
+        TextWriter other(skipped);
+        entryIds.write(i == row.entry ? out : other, Info(entry.name, nullptr).id(entry.rowId));
+    }
+}
+
+void LastUsed::writeRows(List<Item> rows, const Catalog &catalog, List<const CatalogBranch> branches) {
+    int32_t used = 0;
+    for (int32_t place = 0; place < most; place++) {
+        Row &row = rows_[used];
+        if (at(place) == 0 || !row.find(at(place), branches)) {
+            continue;
+        }
+        const CatalogEntry &entry = row.chosen();
+        const char *const gameName = gameNameOf(catalog, entry);
+        TextWriter(row.label).append(gameName ? gameName : entry.name, gameName ? noteOf(entry.name) : "");
+        row.catalog = &catalog;
+        rows[++used] = Action(row.label,
+                              [](const Item &item) {
+                                  const Row &chosen = item.context<Row>();
+                                  chosen.catalog->choose(chosen.chosen());
+                              })
+                           .with(&row)
+                           .icon(row.branch.groups[row.group].icon)
+                           .needs(catalog.needs)
+                           .id(rowIdOf(catalog, entry))
+                           .copyOf(writeWay);
+    }
+    rows[0] = used > 0 ? Section("Last used") : emptyRow;
+    for (int32_t i = used + 1; i <= most; i++) {
+        rows[i] = emptyRow;
+    }
+    rows[most + 1] = used > 0 ? Section("All") : emptyRow;
 }
 
 } // namespace ol

@@ -2,6 +2,8 @@
 
 #include "ol/ol.hpp"
 
+#include <string>
+
 using namespace ol;
 
 namespace {
@@ -25,6 +27,17 @@ void choose(const CatalogEntry &entry) {
 }
 
 constexpr Item lastOne = Action("Last one", [] {});
+
+/* Those that a page shows, with their headings. */
+std::string shownRows(const Page &page) {
+    std::string text;
+    for (const Item &item : page.items) {
+        if (!item.isHidden()) {
+            text += (text.empty() ? "" : ", ") + std::string(item.label());
+        }
+    }
+    return text;
+}
 
 } // namespace
 
@@ -74,4 +87,67 @@ TEST(aCatalogPrefersTheGamesNames) {
     CHECK_EQUAL(page.items[1].label(), "Bateau (old)");
     CHECK_EQUAL(page.items[2].label(), "Raft");
     CHECK_EQUAL(page.items[0].fixedId(), "Boat"); /* the same in every language */
+}
+
+TEST(whatWasUsedLastIsTheFirstOfAList) {
+    LastUsed last;
+    constexpr const char *names[] = {"A", "B", "C", "D", "E", "F"};
+    CatalogEntry entries[count(names)];
+    for (int32_t i = 0; i < count(entries); i++) {
+        entries[i] = {.name = names[i], .id = (uint64_t{1} << 40U) + static_cast<uint64_t>(i)};
+        last.add(entries[i]);
+    }
+    CHECK_EQUAL(last.at(0), entries[5].id);
+    CHECK_EQUAL(last.at(4), entries[1].id); /* the oldest one made room */
+    last.add(entries[3]);
+    CHECK_EQUAL(last.at(0), entries[3].id);
+    CHECK_EQUAL(last.at(1), entries[5].id);
+    CHECK_EQUAL(last.at(2), entries[4].id);
+    CHECK_EQUAL(last.at(3), entries[2].id);
+    CHECK_EQUAL(last.at(4), entries[1].id);
+}
+
+TEST(whatWasUsedLastStandsOnTopOfACatalog) {
+    LastUsed last;
+    const Catalog all = {.groups = groups, .choose = choose, .above = &lastOne, .lastUsed = &last};
+    Page page = {.title = "All"};
+    all.open(page);
+    CHECK_EQUAL(shownRows(page), "Last one, Cars (2), Boats (1)");
+    const int32_t size = page.items.size();
+
+    last.add(cars[0]);
+    last.add({.name = "Of an older menu", .id = 0x99});
+    last.add(boats[0]);
+    all.open(page);
+    CHECK_EQUAL(shownRows(page), "Last used, Boat, Fast car, All, Last one, Cars (2), Boats (1)");
+    CHECK_EQUAL(page.items.size(), size); /* so that each row keeps its place */
+
+    const Item &boat = page.items[1];
+    CHECK_EQUAL(boat.currentIcon().texture, icons::boat);
+    CHECK_EQUAL(page.picture(boat).name, 0xB1);
+    CHECK_EQUAL(page.picture(page.items[0]).name, 0U);
+    CHECK_EQUAL(page.picture(page.items[size - 1]).name, 0U);
+    boat.action()(boat);
+    CHECK_EQUAL(chosen, 0x33);
+}
+
+TEST(whatWasUsedLastMayBeInOneOfSeveralCatalogs) {
+    LastUsed last;
+    const Page opened = {.title = "Boats"};
+    const Item row = Submenu("My boats", opened);
+    const CatalogBranch branches[] = {{.groups = {&groups[0], 1}}, {.row = &row, .groups = {&groups[1], 1}}};
+    const Catalog both = {.choose = choose};
+    Item items[LastUsed::rowCount];
+    last.add(cars[1]);
+    last.add(boats[0]);
+    last.writeRows(items, both, branches);
+    CHECK_EQUAL(items[1].label(), "Boat");
+    CHECK_EQUAL(items[2].label(), "Slow car");
+    char way[64];
+    TextWriter toBoat(way);
+    items[1].addedItem()(toBoat, items[1]);
+    CHECK_EQUAL(way, "my_boats/boats/boat");
+    TextWriter toCar(way);
+    items[2].addedItem()(toCar, items[2]);
+    CHECK_EQUAL(way, "cars/slow_car");
 }

@@ -45,6 +45,10 @@ constexpr Setting settings[] = {
     {"numbers", numbers},      {"name", name},
 };
 
+LastUsed lastBoats;
+constexpr Setting boatSettings[] = {{"last_boats", lastBoats.numbers()}};
+const Feature boatFeature = {.settings = boatSettings};
+
 const Feature feature = {
     .settings = settings,
     .init = [] { inits++; },
@@ -131,10 +135,20 @@ Page partsPage = {
 };
 constexpr Item partsItem = Submenu("Boat parts", partsPage);
 
-constexpr CatalogEntry smallBoats[] = {{.name = "Canoe", .id = 31}};
-constexpr CatalogGroup boatGroups[] = {{.name = "Small", .entries = smallBoats}};
+constexpr CatalogEntry smallBoats[] = {{.name = "Canoe", .id = 31, .picture = {.name = 0xD1}},
+                                       {.name = "Raft", .id = 32}};
+constexpr CatalogEntry bigBoats[] = {{.name = "Ferry", .id = 33}};
+constexpr CatalogGroup boatGroups[] = {{.name = "Small", .entries = smallBoats}, {.name = "Big", .entries = bigBoats}};
 constexpr Catalog harbor = {
-    .groups = boatGroups, .choose = [](const CatalogEntry &entry) { car = 1000 + entry.id; }, .above = &partsItem};
+    .groups = boatGroups,
+    .choose =
+        [](const CatalogEntry &entry) {
+            car = 1000 + entry.id;
+            lastBoats.add(entry);
+        },
+    .above = &partsItem,
+    .lastUsed = &lastBoats,
+};
 Page harborPage = {
     .title = "Harbor",
     .opened = [](const Page & /*page*/) { harbor.open(harborPage); },
@@ -188,7 +202,7 @@ constexpr Item mainItems[] = {
 constexpr Page mainPage = {.title = "Main Page", .items = mainItems};
 
 const Feature *features[] = {
-    &emptyFeature, &feature, &emptyFeature, &emptyFeature, &emptyFeature, &emptyFeature,
+    &emptyFeature, &feature, &emptyFeature, &emptyFeature, &emptyFeature, &emptyFeature, &boatFeature,
 };
 
 } // namespace

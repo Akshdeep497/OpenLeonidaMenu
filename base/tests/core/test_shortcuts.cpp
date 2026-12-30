@@ -175,7 +175,7 @@ TEST(aRowOfTheFirstPageCanBePinned) {
     test::press(buttons::cross); /* the menu starts there */
     test::frame();
     CHECK(test::shows(">Harbor<"));
-    CHECK(test::shows(">Small (1)<"));
+    CHECK(test::shows(">Small (2)<"));
 }
 
 /* --- Quick access ---------------------------------------------------------------------------- */
@@ -765,4 +765,27 @@ TEST(aSearchFromQuickAccessFindsARowOnce) {
     CHECK(test::shows(">1/1<"));
     test::press(buttons::cross);
     CHECK(!test::flag);
+}
+
+TEST(whatWasUsedLastIsAddedFromItsOwnPlace) {
+    const Shortcuts menu;
+    test::openMenu();
+    CHECK(test::choose("Harbor"));
+    CHECK(!test::shows(">Last used<"));
+    CHECK(test::choose("Small (2)"));
+    CHECK(test::choose("Canoe"));
+    CHECK_EQUAL(test::car, 1031U);
+    test::press(buttons::circle);
+    CHECK(test::shows(">Last used<"));
+    CHECK(test::select("Small (2)")); /* the cursor stays on the group */
+    CHECK(test::choose("Canoe"));
+
+    test::press(buttons::triangle);
+    test::frame();
+    CHECK(test::choose("Quick access"));
+    CHECK_EQUAL(quickAccessPaths().at(0), RowPath("harbor/small/canoe"));
+
+    goToFirstPage();
+    test::press(test::openCombo);
+    CHECK(test::game.saved.find("last_boats=00000000000v\n") != std::string::npos);
 }

@@ -55,6 +55,8 @@ Add to an item what it needs, in any order:
 | `.disabledWhile(isRandom, "The models are random")` | disables the item while this `bool` is on, for one that would do nothing then; who presses it is told the reason |
 | `.partOf(isOn)` | for a row that belongs to a switch above it: only shown while this `bool` is on, a step to the right. A function that returns a `bool` works too |
 | `.shownWhile(isWoman)` | the same for a row that belongs to no other one, so it does not stand to the right. Only with a function |
+| `.copyOf(write)` | for a row that does the same as another one in its own place: a search and "Add to" use that one. `write` writes the way there, such as `all_slots/slot_3` |
+| `.thereWhile(isFull)` | leaves the row out while `bool isFull(const Item &item)` says no, such as for an empty slot |
 
 An explanation is for a name that does not say it all: what the item needs, which button works it, what stays when it is
 switched off. It has room for two lines, about 90 characters, and gets smaller when it is longer. It stands above the menu
@@ -62,7 +64,9 @@ when there is no room below, and is left out when there is none at all. The user
 `config.theme.showsExplanations`. An `Item` has the pointer in any case, so only the text itself takes memory. The text
 has to stay in memory, like the label.
 
-A row that is hidden by one of these two keeps its value. A search, a hotkey, a pin and other programs still reach it.
+A row that is hidden by `partOf` or `shownWhile` keeps its value. A search, a hotkey, a pin and other programs still
+reach it. One that `thereWhile` leaves out is not found by a search either. With it a page can have the same rows each
+time, and so be `hasFixedRows`, although it shows only some of them.
 
 Names on a page line up: the icons are shown when at least half of its rows have one, or when one has a color.
 
@@ -91,7 +95,8 @@ The names in `icons` say what they show. The game has many more for its map, whi
 `isMenuOpen()` tells whether the menu is open. `selectedItem()` is the row under the cursor, or `nullptr` while it is
 closed. A feature can use it to show in the world what the row stands for. `isPageOpen(page)` tells whether the menu is
 open on a page, or on one that was opened from it: for what should end when the player leaves the page. A menu that was
-closed opens on the same page again.
+closed opens on the same page again. `closePage()` goes back to the page before, for one on which the player only picks
+something.
 
 ## A window
 
@@ -200,7 +205,11 @@ constexpr CatalogEntry guns[] = {
 };
 constexpr CatalogGroup groups[] = {{.name = "Heavy tools", .entries = guns}};
 
+LastUsed lastTools;
+constexpr Setting toolSettings[] = {{"last_tools", lastTools.numbers()}};
+
 void give(const CatalogEntry &entry) {
+    lastTools.add(entry);
     Player::current().inventory().giveWeapon(static_cast<Weapon>(entry.id));
 }
 
@@ -208,7 +217,12 @@ extern Page toolsPage;
 
 void openTools(const Page & /*page*/) {
     static Catalog catalog;
-    catalog = {.groups = groups, .choose = give, .needs = needs<Inventory::weaponNeeds>};
+    catalog = {
+        .groups = groups,
+        .choose = give,
+        .needs = needs<Inventory::weaponNeeds>,
+        .lastUsed = &lastTools,
+    };
     catalog.open(toolsPage);
 }
 
@@ -216,3 +230,7 @@ Page toolsPage = {.title = "Tools", .opened = openTools};
 ```
 
 With `gameNameOf` it shows the game's own names in the player's language.
+
+A `LastUsed` puts the last entries that the player chose on top of the page with the groups, the newest first. An entry
+that the catalog no longer has is left out. For a page that leads to several catalogs, such as one for each kind of
+place, `LastUsed::writeRows` writes the same rows.
