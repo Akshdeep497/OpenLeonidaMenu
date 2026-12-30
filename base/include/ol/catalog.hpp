@@ -50,6 +50,16 @@ struct Catalog {
     /* What stands under the picture of an entry: see Page::facts. */
     void (*factsOf)(PictureFacts &out, const CatalogEntry &entry) = nullptr;
 
+    /* For more on a row than its name, such as a check mark on what the player already has. They get the row, and
+     * return the one to show. An entry's row has the entry with it: see Item::with. */
+    Item (*groupRow)(const Item &row, const CatalogGroup &group) = nullptr;
+    Item (*entryRow)(const Item &row, const CatalogEntry &entry) = nullptr;
+
+    /* One more item above the entries of each group. For a group without one, return Catalog::noItem. */
+    Item (*aboveEntries)(const CatalogGroup &group) = nullptr;
+
+    static constexpr Item noItem = Info("", nullptr).thereWhile([](const Item & /*item*/) { return false; });
+
     /* Fills the page with the groups. Call it from the page's `opened`. */
     void open(Page &page) const;
 
@@ -82,7 +92,7 @@ class LastUsed {
     static constexpr int32_t rowCount = most + 2; /* with a heading above them, and one above the other rows */
 
     /* For a page whose rows have to be there before it is opened. */
-    static constexpr Item emptyRow = Info("", nullptr).thereWhile([](const Item & /*item*/) { return false; });
+    static constexpr Item emptyRow = Catalog::noItem;
 
     /* One that is there already becomes the newest. */
     void add(const CatalogEntry &entry);

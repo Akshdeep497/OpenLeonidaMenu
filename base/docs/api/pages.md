@@ -43,6 +43,7 @@ Add to an item what it needs, in any order:
 | | |
 |---|---|
 | `.icon(icons::car)` | an icon, then optionally another color than its own, and another icon behind it |
+| `.checkedWhile(isDone)` | a green check mark in the place of the icon, while `bool isDone(const Item &item)` says yes |
 | `.icons(list)` | for a choice whose icon depends on its value: an `Icon` for each name |
 | `.color(0xE8705A)` | a small sample of that color on the row, or of what a function returns: see below |
 | `.withoutPosition()` | for a choice between numbers: no "2 / 5" after the name |
@@ -253,6 +254,24 @@ Page toolsPage = {.title = "Tools", .opened = openTools};
 `factsOf` writes what stands under the picture of an entry, like the `facts` of a page.
 
 With `gameNameOf` it shows the game's own names in the player's language.
+
+`groupRow` and `entryRow` add to the rows what a name does not say, such as how many there are to find, or a check mark
+on those that the player has. `aboveEntries` puts one more row on top of each group:
+
+```cpp
+constexpr CatalogEntry bars[] = {{.name = "Crowbar", .id = static_cast<uint64_t>(Weapon::Crowbar)}};
+constexpr CatalogGroup owned[] = {{.name = "Tools", .entries = bars}};
+
+bool isOwned(const Item &item) {
+    return Player::current().inventory().hasWeapon(static_cast<Weapon>(item.context<CatalogEntry>().id));
+}
+
+constexpr Catalog ownedCatalog = {
+    .groups = owned,
+    .choose = [](const CatalogEntry &entry) { showHelp(entry.name); },
+    .entryRow = [](const Item &row, const CatalogEntry & /*entry*/) -> Item { return row.checkedWhile(isOwned); },
+};
+```
 
 A `LastUsed` puts the last entries that the player chose on top of the page with the groups, the newest first. An entry
 that the catalog no longer has is left out. For a page that leads to several catalogs, such as one for each kind of

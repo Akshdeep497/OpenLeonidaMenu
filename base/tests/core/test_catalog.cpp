@@ -70,6 +70,43 @@ TEST(aCatalogGroupListsItsEntries) {
     CHECK_EQUAL(chosen, 0x33);
 }
 
+TEST(aCatalogSaysMoreOnItsRows) {
+    constexpr Catalog all = {
+        .groups = groups,
+        .choose = choose,
+        .groupRow = [](const Item &row, const CatalogGroup &group) -> Item {
+            return row.with(&group).shows(
+                [](TextWriter &out, const Item &item) { out.append(item.context<CatalogGroup>().name); });
+        },
+        .entryRow = [](const Item &row, const CatalogEntry & /*entry*/) -> Item {
+            return row.checkedWhile([](const Item &item) { return item.context<CatalogEntry>().id == chosen; });
+        },
+        .aboveEntries = [](const CatalogGroup &group) -> Item {
+            return group.icon == icons::car ? lastOne : Catalog::noItem;
+        },
+    };
+    Page page = {.title = "All"};
+    all.open(page);
+    char value[16];
+    TextWriter out(value);
+    page.items[1].shownText()(out, page.items[1]);
+    CHECK_EQUAL(value, "Boats");
+
+    chosen = 0;
+    all.openGroup(page, 0);
+    CHECK_EQUAL(shownRows(page), "Last one, Fast car, Slow car");
+    CHECK_EQUAL(page.picture(page.items[0]).name, 0U);
+    CHECK_EQUAL(page.picture(page.items[1]).name, 0xA1);
+    CHECK_EQUAL(page.items[2].currentIcon().texture, 0U);
+    CHECK(page.items[2].hasIcon()); /* so that the names stay where they are */
+    page.items[2].action()(page.items[2]);
+    CHECK_EQUAL(page.items[2].currentIcon().texture, icons::check);
+    CHECK_EQUAL(page.items[1].currentIcon().texture, 0U);
+
+    all.openGroup(page, 1);
+    CHECK_EQUAL(shownRows(page), "Boat");
+}
+
 TEST(aCatalogPrefersTheGamesNames) {
     static constexpr CatalogEntry boats[] = {
         {.name = "Boat", .id = 1}, {.name = "Boat (old)", .id = 2}, {.name = "Raft"}};

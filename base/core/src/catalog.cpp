@@ -12,12 +12,13 @@ const Catalog *current;
 Item groupItems[LastUsed::rowCount + 1 + Catalog::mostExtra + Catalog::mostGroups]; /* with the items above them */
 char groupLabels[Catalog::mostGroups][64];
 Page groupPages[Catalog::mostGroups];
-Item entryItems[Catalog::mostEntries];
-char gameNames[4096]; /* one after the other */
+Item entryItems[1 + Catalog::mostEntries]; /* with the one above them */
+char gameNames[4096];                      /* one after the other */
 size_t gameNamesLength;
 
 Texture pictureOf(const Item &item) {
-    return item.context<CatalogEntry>().picture;
+    const bool isEntry = !current->aboveEntries || &item != entryItems;
+    return isEntry ? item.context<CatalogEntry>().picture : Texture{};
 }
 
 void writeFacts(PictureFacts &out, const Item &item) {
@@ -30,9 +31,14 @@ void choose(const Item &item) {
     current->choose(item.context<CatalogEntry>());
 }
 
-/* The items of a group, without the entries there is no room for. */
+/* Without those there is no room for. */
+int32_t entryCountOf(const CatalogGroup &group) {
+    return clamp(group.entries.size(), 0, Catalog::mostEntries);
+}
+
+/* The items of a group in the current catalog. */
 List<const Item> itemsOf(const CatalogGroup &group) {
-    return {entryItems, clamp(group.entries.size(), 0, Catalog::mostEntries)};
+    return {entryItems, entryCountOf(group) + (current->aboveEntries ? 1 : 0)};
 }
 
 /* What stands in brackets at the end of a name, with the space before it. */
@@ -67,13 +73,18 @@ const char *nameOf(const CatalogEntry &entry) {
 
 void writeEntries(const CatalogGroup &group) {
     gameNamesLength = 0;
-    for (int32_t i = 0; i < itemsOf(group).size(); i++) {
+    int32_t used = 0;
+    if (current->aboveEntries) {
+        entryItems[used++] = current->aboveEntries(group);
+    }
+    for (int32_t i = 0; i < entryCountOf(group); i++) {
         const CatalogEntry &entry = group.entries[i];
-        entryItems[i] = Action(nameOf(entry), choose)
-                            .with(&entry)
-                            .needs(current->needs)
-                            .id(rowIdOf(*current, entry))
-                            .foundBy(current->usesFoundBy ? entry.foundBy : nullptr);
+        const Item row = Action(nameOf(entry), choose)
+                             .with(&entry)
+                             .needs(current->needs)
+                             .id(rowIdOf(*current, entry))
+                             .foundBy(current->usesFoundBy ? entry.foundBy : nullptr);
+        entryItems[used++] = current->entryRow ? current->entryRow(row, entry) : row;
     }
 }
 
@@ -130,7 +141,8 @@ void Catalog::open(Page &page) const {
             .facts = writeFacts,
             .keepsRows = true,
         };
-        groupItems[used++] = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);
+        const Item row = Submenu(groupLabels[i], groupPages[i]).icon(group.icon);
+        groupItems[used++] = groupRow ? groupRow(row, group) : row;
     }
     page.items = {groupItems, used};
 }

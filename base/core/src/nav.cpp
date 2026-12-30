@@ -6,6 +6,7 @@
 #include "core/shortcuts.hpp"
 #include "core/store.hpp"
 #include "core/used_last.hpp"
+#include "ol/icons.hpp"
 
 namespace ol {
 
@@ -722,6 +723,9 @@ void writeItemValue(const Item &item, TextWriter &out) {
 }
 
 Icon Item::currentIcon() const {
+    if (isChecked_ && isChecked_(*this)) {
+        return {.texture = icons::check, .color = colors::green};
+    }
     if (kind_ == ItemKind::Choice && choice_.icons && choice_.names.contains(*choice_.index)) {
         return choice_.icons[*choice_.index];
     }

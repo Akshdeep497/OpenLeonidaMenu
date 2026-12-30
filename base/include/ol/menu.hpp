@@ -105,6 +105,7 @@ class Item {
     using ReadColor = uint32_t (*)(const Item &item);
     using IsShown = bool (*)();
     using IsThere = bool (*)(const Item &item);
+    using IsChecked = bool (*)(const Item &item);
 
     struct NumberValue {
         int32_t *value;
@@ -139,6 +140,14 @@ class Item {
         if (kind_ == ItemKind::Choice) {
             item.choice_.icons = list;
         }
+        return item;
+    }
+
+    /* Puts a green check mark in the place of its icon while the function says yes, such as for what the player already
+     * has. It is only asked for rows in sight, but in every frame. */
+    [[nodiscard]] constexpr Item checkedWhile(IsChecked function) const {
+        Item item = *this;
+        item.isChecked_ = function;
         return item;
     }
 
@@ -327,11 +336,13 @@ class Item {
     /* The icon for the current value. */
     [[nodiscard]] Icon currentIcon() const;
 
-    /* Whether it has an icon for some value, and whether that has a color of its own. */
+    /* Whether it has an icon for some value or a check mark at times, and whether that has a color of its own. */
     [[nodiscard]] constexpr bool hasIcon() const {
-        return icon_.texture != 0 || (kind_ == ItemKind::Choice && choice_.icons);
+        return icon_.texture != 0 || isChecked_ || (kind_ == ItemKind::Choice && choice_.icons);
     }
-    [[nodiscard]] constexpr bool hasColoredIcon() const { return icon_.texture != 0 && icon_.color != 0; }
+    [[nodiscard]] constexpr bool hasColoredIcon() const {
+        return isChecked_ || (icon_.texture != 0 && icon_.color != 0);
+    }
 
     /* The color of its sample, or noColor. */
     [[nodiscard]] uint32_t currentColor() const { return readColor_ ? readColor_(*this) : color_; }
@@ -402,6 +413,7 @@ class Item {
     const bool *partOf_ = nullptr;
     IsShown isShown_ = nullptr;
     IsThere isThere_ = nullptr;
+    IsChecked isChecked_ = nullptr;
     union {
         ItemFunction action_ = {};
         bool *toggle_;
