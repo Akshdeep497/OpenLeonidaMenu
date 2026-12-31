@@ -65,4 +65,10 @@ void slowRightStick(float part);
  * short movement now and then keeps the game from switching to its own idle camera. */
 void pretendRightStick(Stick stick);
 
+/* The whole controller is yours in this frame, such as to steer a camera while the player stays where they are: the
+ * game sees nobody touch it, except for the Options button and pretendRightStick, and the other features find nothing
+ * in padInput(). This returns what is really held, without the buttons that the open menu uses. Call it in every frame
+ * in which it should be so. */
+const Input &takeController();
+
 } // namespace ol

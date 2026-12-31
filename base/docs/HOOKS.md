@@ -32,6 +32,8 @@ All stubs look alike and their numbers differ between versions, so find the one 
   `+0x4c`. Bit 31 of the buttons belongs to the system and must be kept.
 - The sticks are the four bytes at `+0x04`: left x and y, right x and y, with 128 in the middle. The quick wheel puts the
   right one there while it is open, and the color picker the left one.
+- How far L2 and R2 are pulled is at `+0x08` and `+0x09`. The game goes by that, so a trigger whose button is hidden has to
+  be set to 0 there too.
 - Pattern at `0x8789fac`, just before the call:
   `8b bf b0 05 00 00 85 ff 78 ?? 48 8d b5 60 ff ff ff e8`
 

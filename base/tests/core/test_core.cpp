@@ -5,6 +5,7 @@
 #include "menu.hpp"
 
 #include "core/controls.hpp"
+#include "core/external_pad.hpp"
 #include "core/host.hpp"
 
 #include <algorithm>
@@ -346,6 +347,74 @@ TEST(theGameSeesAPretendedStick) {
     test::frame();
     CHECK_EQUAL(test::game.seenStick.x, 5);
     CHECK_EQUAL(test::game.seenStick.y, 90);
+}
+
+TEST(aFeatureTakesTheWholeController) {
+    static Input taken;
+    static Input left;
+    test::start();
+    test::game.leftStick = {.x = 100, .y = -100};
+    test::game.rightStick = {.x = 90};
+    test::onFrame = [] {
+        left = padInput();
+        taken = takeController();
+        CHECK_EQUAL(padInput().held, 0);
+    };
+    test::frame();
+    const uint32_t hidden = test::frame(buttons::r2 | buttons::cross | buttons::options);
+    CHECK_EQUAL(hidden & (buttons::r2 | buttons::cross | buttons::options), buttons::r2 | buttons::cross);
+    CHECK_EQUAL(test::game.seenLeftStick.x, 0);
+    CHECK_EQUAL(test::game.seenLeftStick.y, 0);
+    CHECK_EQUAL(test::game.seenStick.x, 0);
+    CHECK_EQUAL(taken.leftStick.x, 100);
+    CHECK_EQUAL(taken.rightStick.x, 90);
+    CHECK(taken.isPressed(buttons::cross));
+    CHECK_EQUAL(left.held, 0); /* also before it is taken again */
+    CHECK_EQUAL(left.leftStick.x, 0);
+
+    test::openMenu(); /* which still gets its buttons */
+    CHECK(isMenuOpen());
+    test::frame(buttons::padDown);
+    CHECK(!taken.isHeld(buttons::padDown));
+    test::press(test::openCombo);
+
+    PadAnswer answer = {};
+    for (int32_t i = 0; i < 61; i++) { /* the game loads, without frames */
+        answer = ol_core_pad(0, 100, 0, 90, 0, 0);
+    }
+    CHECK_EQUAL(answer.leftX, 100 + 128);
+    CHECK_EQUAL(answer.rightX, 90 + 128);
+
+    test::onFrame = nullptr;
+    test::frames(2);
+    CHECK_EQUAL(test::game.seenLeftStick.x, 100);
+    CHECK_EQUAL(test::game.seenStick.x, 90);
+    CHECK_EQUAL(padInput().leftStick.x, 100);
+    test::game.leftStick = {};
+    test::game.rightStick = {};
+}
+
+TEST(aHiddenTriggerIsNotPulled) {
+    constexpr int32_t ours = 0;
+    constexpr int32_t other = 7;
+    const auto read = [](int32_t id) {
+        GamePad pad = {.buttons = buttons::l2 | buttons::r2, .l2 = 200, .r2 = 255, .isConnected = true};
+        ol_core_external_pad(&pad, id);
+        return pad;
+    };
+    test::start();
+    test::onFrame = [] { hideButtons(buttons::r2); };
+    test::frame();
+    CHECK_EQUAL(static_cast<int32_t>(read(ours).r2), 0);
+    CHECK_EQUAL(static_cast<int32_t>(read(ours).l2), 200);
+    CHECK_EQUAL(static_cast<int32_t>(read(other).r2), 255);
+
+    test::onFrame = nullptr;
+    test::frame(buttons::r2);
+    test::frame(buttons::r2);
+    CHECK_EQUAL(static_cast<int32_t>(read(ours).r2), 0); /* until it is released */
+    test::frame();
+    CHECK_EQUAL(static_cast<int32_t>(read(ours).r2), 255);
 }
 
 TEST(aTickInsideATickIsIgnored) {

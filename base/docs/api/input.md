@@ -29,6 +29,19 @@ left stick, L1, R1, Square and Triangle while the player [picks a color](pages.m
 the player wants to look at. Small movements stay as they are. `pretendRightStick({.x = 60})` lets the game see the
 stick there in this frame, wherever the player holds it.
 
+`takeController()` gives you the whole controller for this frame, such as for a camera that flies while the player stays
+where they are. The game sees nobody touch it, except for the Options button and `pretendRightStick`, and `padInput()` is
+empty for your other features. It returns what is really held:
+
+```cpp
+void drift() {
+    static Vec3 place = cameraPosition();
+    const Input &input = takeController();
+    place.x += static_cast<float>(input.leftStick.x) * 0.1F * frameSeconds();
+    natives::sceneFocus.call(place, Vec3{});
+}
+```
+
 ## Typing a text
 
 `typeText` opens the console's keyboard, and calls you when the player confirms what they typed:

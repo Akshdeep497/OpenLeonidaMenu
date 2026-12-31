@@ -71,6 +71,7 @@ struct PadState {
     Atomic<uint32_t> featureButtons;          /* that the features keep from the game */
     Atomic<float> rightStickPart{wholeStick}; /* that the game sees */
     Atomic<Stick> pretendedStick;             /* that it sees instead of the right one, if any */
+    Atomic<bool> isTaken;                     /* by a feature, with both sticks */
     Atomic<int32_t> readsSinceTick;
     Atomic<uint32_t> wheelCombo;   /* which opens the quick wheel, or 0 */
     Atomic<uint32_t> wheelButtons; /* that it uses while it is open */
@@ -96,9 +97,10 @@ Atomic<bool> renderSeen;
 enum class ButtonsSeen : uint8_t { Nothing, Controller, Combo };
 Atomic<ButtonsSeen> buttonsSeen;
 
+constexpr uint32_t ofSystem = 0x80000000; /* a button that the game needs to see */
+
 /* Whether somebody holds a button or pushes a stick. Worn sticks are never quite in the middle. */
 bool isInUse(uint32_t held, const Sticks &sticks) {
-    constexpr uint32_t ofSystem = 0x80000000;
     constexpr int32_t pushed = 64;
     const auto isPushed = [](Stick stick) {
         return stick.x > pushed || stick.x < -pushed || stick.y > pushed || stick.y < -pushed;
@@ -133,6 +135,7 @@ int32_t lastFrameCount;
 uint32_t nextHiddenButtons; /* what the features want in this frame */
 float nextStickPart = wholeStick;
 Stick nextPretendedStick;
+bool isControllerTaken; /* by a feature in this frame */
 uint32_t frames;
 uint32_t paced;
 uint64_t pacedAt;   /* on the clock */
@@ -143,6 +146,7 @@ bool openedOnce;
 bool featuresReady;
 Input controller; /* all of it */
 Input input;      /* what the quick wheel leaves for the features and the menu */
+Input takenInput; /* for the feature that takes the controller */
 Navigation navigation;
 
 const Item *typedItem; /* the number that the keyboard is open for */
@@ -209,6 +213,26 @@ void runFeatures() {
         if (feature->frame && isInPlay()) {
             feature->frame();
         }
+    }
+}
+
+/* Without frames, such as while the game loads, nobody would give the buttons and the sticks back. */
+bool hasFramesNow() {
+    constexpr int32_t mostReads = 60;
+    return pad.readsSinceTick.load() < mostReads;
+}
+
+/* The game goes by how far L2 and R2 are pulled, and not by their buttons. */
+void hidePulls(GamePad &read, int32_t controllerId) {
+    if (controllerId != pad.id.load() || isGamePaused()) {
+        return;
+    }
+    const uint32_t hidden = pad.hidden.load() | (hasFramesNow() ? pad.featureButtons.load() : 0);
+    if ((hidden & buttons::l2) != 0) {
+        read.l2 = 0;
+    }
+    if ((hidden & buttons::r2) != 0) {
+        read.r2 = 0;
     }
 }
 
@@ -446,11 +470,17 @@ void runFrame() {
     if (navigation.isOpen()) {
         input = withoutButtons(input, navigation.usedButtons());
     }
+    takenInput = input;
+    if (isControllerTaken) {
+        input = {}; /* also for the features that come before the one that takes it */
+    }
+    isControllerTaken = false;
     runFeatures();
     input = all;
     pad.featureButtons.store(nextHiddenButtons);
     pad.rightStickPart.store(nextStickPart);
     pad.pretendedStick.store(nextPretendedStick);
+    pad.isTaken.store(isControllerTaken);
     pad.readsSinceTick.store(0);
 
     const bool closedByPlayer = updateNavigation(canShow);
@@ -576,6 +606,13 @@ void pretendRightStick(Stick stick) {
     nextPretendedStick = stick;
 }
 
+const Input &takeController() {
+    isControllerTaken = true;
+    hideButtons(~(buttons::options | ofSystem));
+    input = {};
+    return takenInput;
+}
+
 void startCore(const Host *host) {
     activeHost = host;
     lastFrameCount = -1;
@@ -594,6 +631,7 @@ void startCore(const Host *host) {
     pad.featureButtons.store(0);
     pad.rightStickPart.store(wholeStick);
     pad.pretendedStick.store({});
+    pad.isTaken.store(false);
     pad.readsSinceTick.store(0);
     pad.wheelCombo.store(0);
     pad.wheelButtons.store(0);
@@ -607,6 +645,8 @@ void startCore(const Host *host) {
     renderSeen.store(false);
     controller = {};
     input = {};
+    takenInput = {};
+    isControllerTaken = false;
 
     if (menuDefinition.prepare) {
         menuDefinition.prepare();
@@ -698,6 +738,7 @@ void ol_core_external_pad(GamePad *read, int32_t controllerId) {
     /* Without a controller the game stands still, and then no other hook may start the core. */
     if (startup.load() == Startup::Done || (!read->isConnected && ensureStarted())) {
         addExternalPad(*read, controllerId);
+        hidePulls(*read, controllerId);
     }
 }
 
@@ -741,10 +782,7 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (const HideRule rule = pad.hideRule.load(); (held & rule.holder) != 0) {
         hidden |= rule.hidden;
     }
-    /* Without frames, such as while the game loads, nobody would give the buttons and the stick back. */
-    constexpr int32_t mostReads = 60;
-    const int32_t reads = pad.readsSinceTick.load();
-    const bool hasFrames = reads < mostReads;
+    const bool hasFrames = hasFramesNow();
     if (hasFrames) {
         hidden |= pad.featureButtons.load();
     }
@@ -755,13 +793,14 @@ PadAnswer ol_core_pad(uint32_t held, int8_t leftX, int8_t leftY, int8_t rightX, 
     if (!hasFrames) {
         return answerPad(hidden, left, right, wholeStick);
     }
-    pad.readsSinceTick.store(reads + 1);
-    const Stick shownLeft = pad.colorStick.load() ? Stick{} : left;
+    pad.readsSinceTick.store(pad.readsSinceTick.load() + 1);
+    const bool isTaken = pad.isTaken.load();
+    const Stick shownLeft = isTaken || pad.colorStick.load() ? Stick{} : left;
     if (const Stick pretended = pad.pretendedStick.load(); pretended.x != 0 || pretended.y != 0) {
         return answerPad(hidden, shownLeft, pretended, wholeStick);
     }
-    return pad.wheelStick.load() ? answerPad(hidden, shownLeft, {}, wholeStick)
-                                 : answerPad(hidden, shownLeft, right, pad.rightStickPart.load());
+    return isTaken || pad.wheelStick.load() ? answerPad(hidden, shownLeft, {}, wholeStick)
+                                            : answerPad(hidden, shownLeft, right, pad.rightStickPart.load());
 }
 }
 
