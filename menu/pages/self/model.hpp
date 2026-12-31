@@ -17,3 +17,6 @@ bool hasOtherModel();
 /* Whether the game made the player anew since the last change of the model, such as for a save. They mostly have their
  * own body again then, even when hasOtherModel() still says otherwise, but after a death they may not. */
 bool isPlayerNew();
+
+/* Whether a character swap or its delayed clothing restoration is currently in flight. */
+bool isChangingModel();

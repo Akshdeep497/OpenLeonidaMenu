@@ -5,8 +5,10 @@
 #include "common/parts.hpp"
 #include "common/people.hpp"
 #include "common/saved_model.hpp"
+#include "misc/mission_list.hpp"
 #include "self/body_shape.hpp"
 #include "self/body_sliders.hpp"
+#include "self/dresser.hpp"
 #include "self/others_dresser.hpp"
 #include "self/outfits.hpp"
 #include "self/self.hpp"
@@ -27,6 +29,8 @@ bool swapsBody; /* also for people whose model would fit */
 bool keepWeapons;
 bool keepAfterDeath;
 bool keepForGood;
+bool keepClothes = true;
+bool keepOnMissionRestart = true;
 
 /* --- Weapons --------------------------------------------------------------------------------- */
 
@@ -102,7 +106,10 @@ uint32_t changedAt; /* the last change by this page, or 0 */
 
 /* Whether the player's own clothes go on again once their own body is back. */
 bool isReturning;
+bool isAutoWear; /* re-wearing after a mission/script reset: do not overwrite saved clothes */
 Task dressing;
+void requestTargetCapture();
+void resetTargetCapture();
 
 /* The game goes on calling the player by their own model in most other bodies. */
 uint64_t visibleModel() {
@@ -129,10 +136,12 @@ void noticeCharacter() {
     }
 }
 
-/* Knows the own body by its parts, because the model of the player stays the same in most other bodies. */
+/* Knows a body by its parts, because the model of the player stays the same in most other bodies. */
 class OwnBody {
   public:
     void remember() { parts_ = partsOfPlayer(); }
+
+    [[nodiscard]] bool isRemembered() const { return !parts_.isEmpty(); }
 
     /* Another body may share a few parts. */
     [[nodiscard]] bool isWorn() const {
@@ -165,6 +174,7 @@ class OwnBody {
 };
 
 OwnBody ownParts;
+OwnBody targetParts;
 
 /* Not as an animal. */
 bool isPlayingAsPerson() {
@@ -172,7 +182,7 @@ bool isPlayingAsPerson() {
 }
 
 /* Returns false when it cannot start now. */
-bool wear(uint64_t model, uint32_t variant) {
+bool wear(uint64_t model, uint32_t variant, bool isAutoRestore = false) {
     if (isPlayingAsWhole() && Player::current().isAnimal()) {
         showProblem("You are an animal. Choose \"Back to my character\" first.");
         return false;
@@ -184,6 +194,7 @@ bool wear(uint64_t model, uint32_t variant) {
     wanted = {.model = model, .variant = variant};
     wearer = Player::current();
     isReturning = false;
+    isAutoWear = isAutoRestore;
     if (!isPlayingAsWhole()) {
         noticeCharacter();
     }
@@ -202,13 +213,35 @@ void wearOnOwnBody() {
         rememberClothes();
         ownParts.remember();
     }
+    const bool keepSameClothes = keepClothes && wanted.variant == 0 && (isNewBody || isAutoWear);
+    if (isReturning) {
+        if (keepClothes && (!targetParts.isRemembered() || targetParts.isWorn())) {
+            rememberGarments();
+        }
+    } else if (!keepSameClothes) {
+        forgetRememberedGarments();
+    } else if (!isAutoWear || !hasRememberedGarments()) {
+        rememberGarments();
+    }
     wearer.wear(loading);
     worn = isReturning ? Look() : wanted;
     changedAt = frameNumber();
     dressing.cancel();
     if (isReturning) {
+        resetTargetCapture();
         chosen::put(characterOf(ownModel), {});
-        dressing = Scheduler::later({.frames = 31}, wearRememberedClothes);
+        dressing = Scheduler::later({.frames = 31}, [] {
+            if (keepClothes && hasRememberedGarments()) {
+                wearRememberedGarments(true);
+            } else {
+                wearRememberedClothes();
+            }
+        });
+    } else {
+        requestTargetCapture();
+        if (keepSameClothes && hasRememberedGarments()) {
+            dressing = Scheduler::later({.frames = 31}, [] { wearRememberedGarments(false); });
+        }
     }
 }
 
@@ -257,9 +290,10 @@ void becomeWhole(uint64_t model, void (*before)() = nullptr) {
 }
 
 /* The same as wear(), but in the right kind of body. */
-void playAs(uint64_t model, uint32_t variant) {
+void playAs(uint64_t model, uint32_t variant, bool isAutoRestore = false) {
     constexpr uint32_t returnFrames = 31;
     static Look next;
+    static bool nextAuto;
     const bool isAnimal = isPlayingAsWhole() && !isPlayingAsPerson();
     if (!isAnimal && needsWholeBody(model)) {
         becomeWhole(model, [] {
@@ -271,14 +305,15 @@ void playAs(uint64_t model, uint32_t variant) {
     }
     afterReturn.cancel();
     if (!isPlayingAsPerson()) {
-        wear(model, variant);
+        wear(model, variant, isAutoRestore);
     } else if (const char *const reason = reasonToStay()) {
         showProblem(reason);
     } else if (loading || isBodyLoading()) {
         showProblem("Wait for the last one to load.");
     } else if (returnToOwnBody()) {
         next = {.model = model, .variant = variant};
-        afterReturn = Scheduler::later({.frames = returnFrames}, [] { wear(next.model, next.variant); });
+        nextAuto = isAutoRestore;
+        afterReturn = Scheduler::later({.frames = returnFrames}, [] { wear(next.model, next.variant, nextAuto); });
     }
 }
 
@@ -357,19 +392,23 @@ void returnAfterDeath() {
                 restore();
             }
         } else if (player.model() != worn.model) {
-            wear(worn.model, worn.variant);
+            wear(worn.model, worn.variant, true);
         }
     }
 }
 
-/* Puts the chosen model on again when the game makes the player anew, such as for a save or the other character. */
+/* Puts the chosen model on again when the game makes the player anew, such as for a save, the other character, or a
+ * mission restart. */
 class ModelKeeper {
   public:
     void update() {
+        constexpr uint32_t missionPollFrames = 30;
         const Player player = Player::current();
         noticeBody(player);
-        if (!keepForGood) {
+        if (!isKeeping()) {
             chosen::clear();
+            restartLook_ = {};
+            restartOwnModel_ = 0;
             isWaiting_ = false;
             return;
         }
@@ -378,17 +417,61 @@ class ModelKeeper {
                 chosen::put(characterOf(characterModel()), {.model = player.model()});
             }
         } else if (worn.model != 0 && !isNew_) {
-            chosen::put(characterOf(ownModel), worn.model == ownModel ? Look() : worn);
+            const Look keep = worn.model == ownModel ? Look() : worn;
+            if (keepForGood) {
+                chosen::put(characterOf(ownModel), keep);
+            }
+            if (worn.model != ownModel) {
+                restartLook_ = worn;
+                restartOwnModel_ = ownModel;
+            } else {
+                restartLook_ = {};
+                restartOwnModel_ = 0;
+            }
+        }
+        if (!isNew_ && !isInAnotherBody() && isWearingAnother() && keepOnMissionRestart &&
+            frameNumber() % missionPollFrames == 0 && areKnown(missionNeeds)) {
+            wasMissionRunning_ = isAnyMissionRunning();
         }
         if (!isWaiting_) {
             return;
         }
-        if (loading || isBodyLoading() || !player || !player.isAlive() || player.vehicle()) {
+        const Look next = nextLook(player);
+        const bool needsFoot = needsWholeBody(next.model);
+        const uint32_t settle = wasMissionRunning_ ? missionSettleFrames : settleFrames;
+        if (loading || isBodyLoading() || !player || !player.isAlive() || (needsFoot && player.vehicle())) {
             waitStart_ = frameNumber();
-        } else if (frameNumber() - waitStart_ > settleFrames) {
+        } else if (frameNumber() - waitStart_ > settle) {
             isWaiting_ = false;
             wearChosen();
         }
+    }
+
+    void onPlayEnded() {
+        wasLoading_ = true;
+        changedAt = 0;
+        if (areKnown(missionNeeds) && isWearingAnother() && keepOnMissionRestart) {
+            wasMissionRunning_ = wasMissionRunning_ || isAnyMissionRunning();
+        }
+    }
+
+    void onPlayStarted() {
+        if (!wasLoading_) {
+            return;
+        }
+        wasLoading_ = false;
+        const Player player = Player::current();
+        if (!isNew_ && !isWaiting_ && !isInAnotherBody() && nextLook(player).model != 0 && isKeeping()) {
+            isNew_ = true;
+            isWaiting_ = true;
+            waitStart_ = frameNumber();
+        }
+    }
+
+    void clearRestart() {
+        restartLook_ = {};
+        restartOwnModel_ = 0;
+        wasMissionRunning_ = false;
     }
 
     void reset() { *this = {}; }
@@ -397,6 +480,7 @@ class ModelKeeper {
 
   private:
     static constexpr uint32_t settleFrames = 300;
+    static constexpr uint32_t missionSettleFrames = 45;
 
     struct Body {
         Handle handle;
@@ -404,6 +488,20 @@ class ModelKeeper {
 
         friend bool operator==(const Body &a, const Body &b) = default;
     };
+
+    [[nodiscard]] bool isKeeping() const {
+        return keepForGood || (keepOnMissionRestart && wasMissionRunning_ && restartLook_.model != 0);
+    }
+
+    [[nodiscard]] Look nextLook(const Player &player) const {
+        if (keepForGood) {
+            return chosen::at(playerCharacter());
+        }
+        if (keepOnMissionRestart && wasMissionRunning_ && player && player.model() == restartOwnModel_) {
+            return restartLook_;
+        }
+        return {};
+    }
 
     /* A change by this page may give the player a new body as well, which has the right model already.
      * And somebody whom they took over keeps their looks. */
@@ -426,29 +524,34 @@ class ModelKeeper {
         body_ = now;
     }
 
-    static void wearChosen() {
-        const Look look = chosen::at(playerCharacter());
+    void wearChosen() const {
+        const Look look = nextLook(Player::current());
         if (look.model != 0) {
             worn = {};
-            playAs(look.model, look.variant);
+            playAs(look.model, look.variant, true);
         }
     }
 
     Body body_;
+    Look restartLook_;
+    uint64_t restartOwnModel_ = 0;
     bool isNew_ = false; /* the game made it, and nobody changed it since */
     bool isWaiting_ = false;
+    bool wasLoading_ = false;
+    bool wasMissionRunning_ = false;
     uint32_t waitStart_ = 0;
 };
 
 ModelKeeper modelKeeper;
 
-/* The game always dresses the player as their own character, such as in a shop, at a closet or on the way out of a
- * home. Puts the other model on again after that, and keeps the new clothes for the way back. */
+/* The game always dresses the player as their own character, such as in a shop, at a closet, on a mission restart, or
+ * on the way out of a home. Puts the other model on again after that. */
 class DressKeeper {
   public:
     void update() {
-        constexpr uint32_t framesBetween = 15;
-        constexpr uint32_t settleFrames = 60;
+        constexpr uint32_t framesBetween = 10;
+        constexpr uint32_t settleFrames = 20;
+        constexpr uint32_t captureWaitFrames = 15;
         if (frameNumber() % framesBetween != 0) {
             return;
         }
@@ -458,14 +561,50 @@ class DressKeeper {
         }
         if (isBusy()) {
             dressedAt_ = frameNumber();
-        } else if (!ownParts.isWorn()) {
+            return;
+        }
+        if (dresser.changes() != lastDresserChanges_) {
+            lastDresserChanges_ = dresser.changes();
+            if (keepClothes && (!targetParts.isRemembered() || targetParts.isWorn())) {
+                rememberGarments();
+            }
+        }
+        if (bodyShapeChanges() != lastBodyChanges_) {
+            lastBodyChanges_ = bodyShapeChanges();
+            needsCapture_ = true;
+        }
+        if (needsCapture_) {
+            if (frameNumber() - changedAt >= captureWaitFrames) {
+                targetParts.remember();
+                needsCapture_ = false;
+                wasAnother_ = true;
+                dressedAt_ = frameNumber();
+            }
+            return;
+        }
+        const bool wasReplaced = targetParts.isRemembered() ? !targetParts.isWorn() : ownParts.isWorn();
+        if (!wasReplaced) {
             wasAnother_ = true;
             dressedAt_ = frameNumber();
         } else if (wasAnother_ && frameNumber() - dressedAt_ >= settleFrames) {
             wasAnother_ = false;
-            rememberClothes();
-            wear(worn.model, worn.variant);
+            if (!keepClothes) {
+                rememberClothes();
+            }
+            wear(worn.model, worn.variant, true);
         }
+    }
+
+    void expectTarget() {
+        needsCapture_ = true;
+        lastDresserChanges_ = dresser.changes();
+        lastBodyChanges_ = bodyShapeChanges();
+        targetParts.forget();
+    }
+
+    void clearTarget() {
+        needsCapture_ = false;
+        targetParts.forget();
     }
 
     void reset() { *this = {}; }
@@ -473,16 +612,28 @@ class DressKeeper {
   private:
     static bool isBusy() {
         const Player player = Player::current();
-        return loading || isBodyLoading() || hasDied || isInAnotherBody() || !player || !player.isAlive() ||
-               player.vehicle() ||
+        return loading || isBodyLoading() || hasDied || isInAnotherBody() || dressing || Clothes::isChanging() ||
+               dresser.isWaiting() || isChangingBody() || !player || !player.isAlive() ||
+               (needsWholeBody(worn.model) && player.vehicle()) ||
                (menu::natives::playerHasControl.isKnown() && !menu::natives::playerHasControl.call<bool>(0));
     }
 
     bool wasAnother_ = false; /* since the last change */
+    bool needsCapture_ = false;
     uint32_t dressedAt_ = 0;
+    uint32_t lastDresserChanges_ = 0;
+    uint32_t lastBodyChanges_ = 0;
 };
 
 DressKeeper dressKeeper;
+
+void requestTargetCapture() {
+    dressKeeper.expectTarget();
+}
+
+void resetTargetCapture() {
+    dressKeeper.clearTarget();
+}
 
 /* The player gets their own body back when they switch the whole bodies off. "Disable all mods" does not tell, so this
  * looks at the switch in every frame. */
@@ -529,18 +680,36 @@ void frame() {
 void reset() {
     isStopping = false;
     loading = {};
+    dressing.cancel();
     ownModel = 0;
     worn = {};
     changedAt = 0;
+    isAutoWear = false;
     weaponKeeper.forget();
     modelKeeper.reset();
     dressKeeper.reset();
     swapSwitch.reset();
     ownParts.forget();
+    targetParts.forget();
     hasDied = false;
     diedAs = 0;
     afterReturn = {};
 }
+
+constexpr Events events = {
+    .playStarted = [] { modelKeeper.onPlayStarted(); },
+    .playEnded =
+        [] {
+            if (loading) {
+                loading.release();
+                loading = {};
+            }
+            dressing.cancel();
+            hasDied = false;
+            diedAs = 0;
+            modelKeeper.onPlayEnded();
+        },
+};
 
 void chooseRandom() {
     playAs(randomModel(peopleGroups[randomBelow(modelGroups)]), 0);
@@ -566,8 +735,10 @@ void goBack() {
         showProblem(reason);
     } else if (isCancelled && !hasOtherModel()) {
         chosen::put(playerCharacter(), {});
+        modelKeeper.clearRestart();
         showHelp("The change is cancelled.");
     } else {
+        modelKeeper.clearRestart();
         bringBack();
     }
 }
@@ -766,6 +937,8 @@ Page outfitsPage = {.title = "Ready-made outfits", .opened = openOutfits};
 
 const Setting settings[] = {
     {"swap_body", swapsBody, false},
+    {"keep_clothes", keepClothes, true},
+    {"keep_on_mission_restart", keepOnMissionRestart, true},
     {"favourite_models", favourites::numbers},
     {"last_characters", lastCharacters.numbers()},
     {"keep_weapons", keepWeapons, true},
@@ -814,6 +987,12 @@ constexpr Item modelOptionItems[] = {
     Toggle("Swap the whole body", swapsBody)
         .needs(playAsWholeNeeds)
         .about("Your own body stays behind. Switch it off before a mission or to change between Jason and Lucia"),
+    Toggle("Keep my clothes", keepClothes)
+        .needs(needs<outfitNeeds, Clothes::needs>)
+        .about("Keeps your clothes on when you change to another character with the same body"),
+    Toggle("Keep on mission restart", keepOnMissionRestart)
+        .needs(modelNeeds)
+        .about("Keeps your chosen character if restarting a mission resets you back to your own"),
     Toggle("Keep my weapons in a new body", keepWeapons)
         .needs(needs<carriedNeeds, Inventory::weaponNeeds>)
         .about("Gives back the weapons that a new body does not have"),
@@ -837,7 +1016,11 @@ bool isPlayerNew() {
     return modelKeeper.isNew() && !isInAnotherBody();
 }
 
-const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame, .stop = stop};
+bool isChangingModel() {
+    return static_cast<bool>(loading) || static_cast<bool>(dressing) || isBodyLoading();
+}
+
+const Feature modelFeature = {.settings = settings, .init = reset, .frame = frame, .events = &events, .stop = stop};
 
 const Rows bodyAndOutfitRows = bodyAndOutfitItems;
 const Rows resetOutfitRows = resetOutfitItems;

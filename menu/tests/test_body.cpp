@@ -843,3 +843,38 @@ TEST(disablingAllModsGivesTheBodyBackToTheGame) {
     CHECK(test::game.saved.find("muscle_rating_lucia=0\n") != std::string::npos);
     CHECK(test::game.saved.find("fat_rating_lucia=0\n") != std::string::npos);
 }
+
+TEST(togglesTheBblBodyPreset) {
+    constexpr uint32_t buttGroup = 0xc3f0ff7d;
+    constexpr uint32_t bblButt = 0x2aa94b1d;
+    constexpr uint32_t normalButt = 0xe3a5b95a;
+    constexpr uint32_t breastGroup = 0xe52a2d00;
+    constexpr uint32_t bblBreast = 0x452ea98b;
+    constexpr uint32_t normalBreast = 0xf952674d;
+    startBody();
+    addPart(bblButt, buttGroup);
+    addPart(normalButt, buttGroup);
+    addPart(bblBreast, breastGroup);
+    addPart(normalBreast, breastGroup);
+    worn.push_back(normalButt);
+    worn.push_back(normalBreast);
+    test::openMenu();
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Body shape"));
+
+    CHECK(rows::choose("BBL body"));
+    test::frames(5);
+    CHECK(wears(bblButt) && wears(bblBreast));
+    CHECK(!wears(normalButt) && !wears(normalBreast));
+
+    /* If another swap drops the parts, BBL body restores them while the toggle stays on. */
+    worn = {shirt, wideBuild, normalButt, normalBreast};
+    test::frames(40);
+    CHECK(wears(bblButt) && wears(bblBreast));
+
+    /* Toggling off returns to the body parts from before. */
+    CHECK(rows::choose("BBL body"));
+    test::frames(5);
+    CHECK(wears(normalButt) && wears(normalBreast));
+    CHECK(!wears(bblButt) && !wears(bblBreast));
+}

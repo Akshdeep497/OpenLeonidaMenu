@@ -1,6 +1,8 @@
 #include "check.hpp"
 #include "core/outfit_abi.hpp"
+#include "fake_missions.hpp"
 #include "fake_natives.hpp"
+#include "fake_wardrobe.hpp"
 #include "recorded.hpp"
 #include "rows.hpp"
 
@@ -316,4 +318,80 @@ TEST(theNextBuildFindsTheOwnModel) {
     CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Leaving);
     test::frames(300);
     CHECK(test::game.host.shared->leave.stage == LeaveBox::Stage::Gone);
+}
+
+TEST(wearsSameBodyModelInsideAVehicleAfterLoading) {
+    static uint64_t vehicleHandle;
+    playAsAbel();
+    vehicleHandle = 99;
+    test::put(natives::pedVehicle, +[](NativeContext *context) { context->result[0].u = vehicleHandle; });
+    loadAs(jason);
+    test::frames(320);
+    CHECK_EQUAL(model(), abel);
+    vehicleHandle = 0;
+    playAsMyself();
+}
+
+TEST(keepsTheModelOnMissionRestart) {
+    openWithFavourite(abel);
+    FakeMissions missions;
+    const uint32_t prologue = missions.add("Prologue", FakeMissions::story, FakeMissions::open);
+    missions.setState(prologue, 1);
+    CHECK(rows::choose("Favourite characters"));
+    CHECK(rows::choose("Abel"));
+    test::frames(130);
+    CHECK_EQUAL(model(), abel);
+
+    loadAs(jason);
+    test::frames(80);
+    CHECK_EQUAL(model(), abel);
+}
+
+TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
+    using Native = void (*)(NativeContext *);
+    constexpr uint32_t luciaHair = 10;
+    constexpr uint32_t tee = 20;
+    constexpr uint32_t chinos = 30;
+    constexpr uint32_t npcHair = 40;
+    constexpr uint32_t npcTop = 50;
+    constexpr uint32_t npcSkirt = 60;
+    static ol::test::FakeWardrobe *wardrobePtr = nullptr;
+    static Native wardrobeDress = nullptr;
+    static Native wardrobeLoaded = nullptr;
+    openWithFavourite(abel);
+    ol::test::FakeWardrobe wardrobe;
+    wardrobe.sell(luciaHair, ClothesSlot::Hair, 0);
+    wardrobe.sell(tee, ClothesSlot::TShirts, ol::test::FakeWardrobe::men);
+    wardrobe.sell(chinos, ClothesSlot::Trousers, ol::test::FakeWardrobe::men);
+    wardrobe.sell(npcHair, ClothesSlot::Hair, 0);
+    wardrobe.sell(npcTop, ClothesSlot::TShirts, ol::test::FakeWardrobe::men);
+    wardrobe.sell(npcSkirt, ClothesSlot::Skirts, ol::test::FakeWardrobe::women);
+    wardrobe.wear({luciaHair, tee, chinos});
+    wardrobePtr = &wardrobe;
+    wardrobeDress = reinterpret_cast<Native>(test::game.host.offsets[natives::pedWear.index]);
+    wardrobeLoaded = reinterpret_cast<Native>(test::game.host.offsets[natives::outfitLoaded.index]);
+    test::put(
+        natives::outfitLoaded, +[](NativeContext *context) {
+            if (context->args[0].u == abel) {
+                context->result[0].u = 1;
+                return;
+            }
+            wardrobeLoaded(context);
+        });
+    test::put(
+        natives::pedWear, +[](NativeContext *context) {
+            if (context->args[2].u == abel) {
+                wardrobePtr->wear({npcHair, npcTop, npcSkirt});
+                become(abel);
+                test::put(natives::pedWear, wardrobeDress);
+                test::put(natives::outfitLoaded, wardrobeLoaded);
+                return;
+            }
+            wardrobeDress(context);
+        });
+    CHECK(rows::choose("Favourite characters"));
+    CHECK(rows::choose("Abel"));
+    test::frames(50);
+    const std::vector<uint32_t> expected = {npcHair, tee, chinos};
+    CHECK(wardrobe.worn() == expected);
 }

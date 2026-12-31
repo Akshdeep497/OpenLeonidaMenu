@@ -4,6 +4,7 @@
 #include "common/saved_list.hpp"
 #include "common/shapes.hpp"
 #include "self/body_sliders.hpp"
+#include "self/dresser.hpp"
 #include "self/model.hpp"
 
 using namespace ol;
@@ -147,6 +148,42 @@ int32_t normalValue(int32_t group) {
     return groups[group].size() == bothWays ? middle : 0;
 }
 
+/* What the row of this group has to be for a part. It stays the values[group] when the game does not have it. */
+int32_t valueOfPart(int32_t group, uint32_t part) {
+    for (int32_t value = ranges[group].min; value <= ranges[group].max; value++) {
+        if (part != 0 && partAt(group, value) == part) {
+            return value;
+        }
+    }
+    return values[group];
+}
+
+struct PresetPart {
+    BodyPart part;
+    uint32_t id;
+};
+
+/* From Save Garage code:
+ * SGBODY1-2aa94b1d.9187134f.53f9a174.452ea98b.e0b6a8d3.07168619.4ad6ac1f.28f2d850.39eafc9b.e9c38bc1.d19dc1cf.10ab62cb.4a2ef8e4.614a7a97.6f1721d8.f2a89be2.c275d7b4.78dbdd55.
+ */
+constexpr PresetPart bblParts[] = {
+    {BodyPart::ButtVolume, 0x2aa94b1d},        {BodyPart::ChestHeight, 0x9187134f},
+    {BodyPart::BreastLift, 0x53f9a174},        {BodyPart::BreastSize, 0x452ea98b},
+    {BodyPart::BackMuscle, 0xe0b6a8d3},        {BodyPart::BellyMuscle, 0x07168619},
+    {BodyPart::ButtMuscle, 0x4ad6ac1f},        {BodyPart::CalfMuscle, 0x28f2d850},
+    {BodyPart::HipMuscle, 0x39eafc9b},         {BodyPart::LoveHandlesMuscle, 0xe9c38bc1},
+    {BodyPart::ThighMuscle, 0xd19dc1cf},       {BodyPart::ThighWidth, 0x10ab62cb},
+    {BodyPart::BellyFat, 0x4a2ef8e4},          {BodyPart::ButtFat, 0x614a7a97},
+    {BodyPart::CalfFat, 0x6f1721d8},           {BodyPart::HipFat, 0xf2a89be2},
+    {BodyPart::LoveHandlesFat, 0xc275d7b4},    {BodyPart::ThighFat, 0x78dbdd55},
+};
+
+bool bblBody;
+bool hasBeforeBbl;
+int32_t beforeBbl[bodyParts];
+Outfit lastBblOutfit;
+uint32_t bblCheckAt;
+
 /* Keeps the builds for the same body as the one that is worn. */
 void filterBuilds(const PartList::Parts &worn) {
     constexpr uint32_t bodyProperty = 0xfa177698; /* which bodies a build is for */
@@ -215,11 +252,15 @@ class BodyChanger {
 
     [[nodiscard]] bool isBusy() const { return isLoading_ || changed_ != 0; }
 
+    [[nodiscard]] uint32_t changes() const { return changes_; }
+
     void update() {
         if (isLoading_) {
             finish();
         } else if (changed_ != 0) {
-            start();
+            if (!isChangingModel() && !Clothes::isChanging() && !dresser.isWaiting()) {
+                start();
+            }
         } else if (isUnsaved_ && frameNumber() - wornSince_ >= saveFrames) {
             save();
         }
@@ -268,6 +309,8 @@ class BodyChanger {
         if (Player::current() == player_) {
             if (body_.isLoaded()) {
                 player_.wearEdited(body_);
+                changes_++;
+                lastBblOutfit = body_;
                 wornSince_ = frameNumber();
                 isUnsaved_ = !hasOtherModel(); /* the body of somebody else does not belong into the story */
             } else if (frameNumber() - loadStart_ < loadFrames) {
@@ -293,6 +336,7 @@ class BodyChanger {
     }
 
     uint64_t changed_ = 0; /* one bit for each group */
+    uint32_t changes_ = 0;
     Player player_;
     PartList list_;
     Outfit body_;
@@ -308,8 +352,65 @@ void changePart(const Item &item) {
     changer.change(static_cast<int32_t>(item.number().value - values));
 }
 
+bool canReadBody();
+
+bool applyBblParts() {
+    bool isChanged = false;
+    for (const PresetPart &entry : bblParts) {
+        const int32_t group = static_cast<int32_t>(entry.part);
+        if (groups[group].isEmpty()) {
+            continue;
+        }
+        const int32_t value = valueOfPart(group, entry.id);
+        if (value != values[group]) {
+            values[group] = value;
+            changer.change(group);
+            isChanged = true;
+        }
+    }
+    return isChanged;
+}
+
+void toggleBbl() {
+    if (bblBody) {
+        if (!canReadBody()) {
+            bblBody = false;
+            return;
+        }
+        if (!hasBeforeBbl) {
+            for (int32_t i = 0; i < bodyParts; i++) {
+                beforeBbl[i] = values[i];
+            }
+            hasBeforeBbl = true;
+        }
+        if (!applyBblParts() && addresses::personLook.isKnown()) {
+            lastBblOutfit = Player::current().outfit();
+        }
+        return;
+    }
+    if (canReadBody()) {
+        for (const PresetPart &entry : bblParts) {
+            const int32_t group = static_cast<int32_t>(entry.part);
+            if (groups[group].isEmpty()) {
+                continue;
+            }
+            const int32_t raw = hasBeforeBbl ? beforeBbl[group] : normalValue(group);
+            const int32_t target = clamp(raw, ranges[group].min, ranges[group].max);
+            if (target != values[group]) {
+                values[group] = target;
+                changer.change(group);
+            }
+        }
+    }
+    hasBeforeBbl = false;
+    lastBblOutfit = {};
+}
+
 void resetBody() {
     bodyNow = {};
+    bblBody = false;
+    hasBeforeBbl = false;
+    lastBblOutfit = {};
     for (int32_t i = 0; i < bodyParts; i++) {
         if (!groups[i].isEmpty() && values[i] != normalValue(i)) {
             values[i] = normalValue(i);
@@ -351,7 +452,7 @@ class SavedBody {
 
     void use() const {
         for (int32_t i = 0; i < bodyParts; i++) {
-            const int32_t value = valueOf(i, numbers_[firstPart + i]);
+            const int32_t value = valueOfPart(i, numbers_[firstPart + i]);
             if (value != values[i]) {
                 values[i] = value;
                 changer.change(i);
@@ -373,16 +474,6 @@ class SavedBody {
     static constexpr int32_t fat = firstSlider + bodySliderCount;
     static constexpr int32_t muscle = fat + 1;
     static constexpr int32_t size = muscle + 1;
-
-    /* What the row of this group has to be for a part. It stays the same for a part the game does not have. */
-    static int32_t valueOf(int32_t group, uint32_t part) {
-        for (int32_t value = ranges[group].min; value <= ranges[group].max; value++) {
-            if (part != 0 && partAt(group, value) == part) {
-                return value;
-            }
-        }
-        return values[group];
-    }
 
     uint32_t numbers_[size + 1] = {};
 };
@@ -447,9 +538,9 @@ const Setting settings[] = {
     {"body10", savedBodies[9].numbers()}, {"body_name1", bodies.name(0)},      {"body_name2", bodies.name(1)},
     {"body_name3", bodies.name(2)},       {"body_name4", bodies.name(3)},      {"body_name5", bodies.name(4)},
     {"body_name6", bodies.name(5)},       {"body_name7", bodies.name(6)},      {"body_name8", bodies.name(7)},
-    {"body_name9", bodies.name(8)},       {"body_name10", bodies.name(9)},
+    {"body_name9", bodies.name(8)},       {"body_name10", bodies.name(9)},     {"bbl_body", bblBody, false},
 };
-static_assert(count(settings) == count(savedBodies) * 2, "two settings for each body");
+static_assert(count(settings) == (count(savedBodies) * 2) + 1, "two settings for each body plus BBL toggle");
 
 /* --- The page -------------------------------------------------------------------------------- */
 
@@ -501,9 +592,15 @@ constexpr Item lostItem =
 
 constexpr Item savedBodiesItem =
     Submenu("Saved bodies", savedBodiesPage).about("Up to 10 bodies, kept in the settings of the menu");
+constexpr Item bblItem =
+    Toggle("BBL body", bblBody)
+        .onChange(toggleBbl)
+        .needs(partNeeds)
+        .about("Sets chest, waist, hip, butt, thigh, calf and muscle parts to the saved BBL body preset");
 
 constexpr Item partItems[] = {
     controlsItem,
+    bblItem,
     savedBodiesItem,
     resetItem,
     savedItem,
@@ -562,6 +659,7 @@ constexpr Item partItems[] = {
 
 constexpr Item sliderItems[] = {
     controlsItem,
+    bblItem,
     savedBodiesItem,
     resetItem,
     lostItem,
@@ -629,13 +727,54 @@ void openPage(const Page & /*page*/) {
 
 void reset() {
     changer = {};
+    hasBeforeBbl = false;
+    lastBblOutfit = {};
+    bblCheckAt = 0;
     for (IntRange &range : ranges) {
         range = {};
     }
 }
 
+void keepBblBody() {
+    constexpr uint32_t retryFrames = 30;
+    if (!bblBody || !isPlayerCharacter() || changer.isBusy() || !areKnown(bodyNeeds) || isChangingModel() ||
+        Clothes::isChanging() || dresser.isWaiting()) {
+        return;
+    }
+    if (addresses::personLook.isKnown()) {
+        const Outfit current = Player::current().outfit();
+        if (!current || !current.isLoaded() || current == lastBblOutfit) {
+            return;
+        }
+        readBody();
+        if (!applyBblParts()) {
+            lastBblOutfit = current;
+        }
+    } else if (frameNumber() - bblCheckAt >= retryFrames) {
+        bblCheckAt = frameNumber();
+        readBody();
+        applyBblParts();
+    }
+}
+
 } // namespace
 
-const Feature bodyShapeFeature = {.settings = settings, .init = reset, .frame = [] { changer.update(); }};
+bool isChangingBody() {
+    return changer.isBusy();
+}
+
+uint32_t bodyShapeChanges() {
+    return changer.changes();
+}
+
+const Feature bodyShapeFeature = {
+    .settings = settings,
+    .init = reset,
+    .frame =
+        [] {
+            changer.update();
+            keepBblBody();
+        },
+};
 
 Page bodyShapePage = {.title = "Body shape", .items = partItems, .opened = openPage};

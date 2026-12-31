@@ -717,6 +717,92 @@ SavedOutfit outfits[20];
 
 SavedOutfit remembered;
 
+bool isKeptHairOrFace(const ClothesPiece &piece) {
+    return !isGarment(piece.slot) && !isFromStory(piece) && LentTies::numberOf(piece) == 0 &&
+           piece.slot != ClothesSlot::Wigs && piece.slot != ClothesSlot::HairAccessories;
+}
+
+bool isBodyGarment(const ClothesPiece &piece) {
+    return piece.slot != ClothesSlot::None && piece.slot != ClothesSlot::Wigs &&
+           piece.slot != ClothesSlot::HairAccessories;
+}
+
+/* Only clothes and accessories (preserving the model's head, hair and make-up). */
+class RememberedGarments {
+  public:
+    void clear() {
+        pieces_.clear();
+        hasSaved_ = false;
+        madeFor_ = MadeFor::Anyone;
+    }
+
+    [[nodiscard]] bool isSaved() const { return hasSaved_; }
+
+    void save() {
+        clear();
+        static ClothesPiece room[mostClothesOnPerson];
+        madeFor_ = Dresser::clothes().madeFor();
+        for (const ClothesPiece &piece : Dresser::clothes().garments(room)) {
+            if (isBodyGarment(piece)) {
+                pieces_.add(piece);
+            }
+        }
+        hasSaved_ = true;
+    }
+
+    void load(bool restoreHairAndFace) const {
+        if (!hasSaved_) {
+            return;
+        }
+        const MadeFor targetFit = Dresser::clothes().madeFor();
+        if (madeFor_ != MadeFor::Anyone && targetFit != MadeFor::Anyone && madeFor_ != targetFit) {
+            return;
+        }
+        if (restoreHairAndFace && !remembered.isEmpty()) {
+            const MadeFor lookFit = remembered.madeFor();
+            if (lookFit == MadeFor::Anyone || targetFit == MadeFor::Anyone || lookFit == targetFit) {
+                for (const ClothesPiece &piece : wornPieces(isInWardrobe)) {
+                    if (isKeptHairOrFace(piece)) {
+                        dresser.takeOff(piece.slot);
+                    }
+                }
+                remembered.visitPieces([](const ClothesPiece &piece) {
+                    if (isKeptHairOrFace(piece)) {
+                        dresser.putOn(piece);
+                    }
+                });
+            }
+        }
+        if (pieces_.isEmpty() && !allowPartialNudity) {
+            return;
+        }
+        static ClothesPiece room[mostClothesOnPerson];
+        for (const ClothesPiece &piece : Dresser::clothes().garments(room)) {
+            if (isBodyGarment(piece)) {
+                dresser.takeOff(piece.slot);
+            }
+        }
+        for (const ClothesPiece &saved : pieces_) {
+            const int32_t tie = LentTies::numberOf(saved);
+            ClothesPiece piece = tie > 0 ? LentTies::at(tie) : pieceOf(saved.id);
+            if (piece) {
+                if (tie == 0 && saved.style != 0) {
+                    piece.style = saved.style;
+                }
+                dresser.putOn(piece);
+            }
+        }
+        lock.renew();
+    }
+
+  private:
+    FixedList<ClothesPiece, mostClothesOnPerson> pieces_;
+    MadeFor madeFor_ = MadeFor::Anyone;
+    bool hasSaved_ = false;
+};
+
+RememberedGarments rememberedGarments;
+
 void wearOutfit(const SavedOutfit &outfit) {
     if (outfit.madeFor() != Dresser::clothes().madeFor()) {
         showProblem("This outfit does not fit this character.");
@@ -984,6 +1070,7 @@ void init() {
     randomOthers.forget();
     lentTies.forget();
     tieChoice.forget();
+    rememberedGarments.clear();
     for (int32_t i = 0; i < count(groups); i++) {
         groupPages[i] = {.title = groups[i].label, .items = noClothes, .opened = openGroup};
     }
@@ -1011,6 +1098,22 @@ void wearRememberedClothes() {
         remembered.load();
         lock.renew();
     }
+}
+
+void rememberGarments() {
+    rememberedGarments.save();
+}
+
+void wearRememberedGarments(bool restoreHairAndFace) {
+    rememberedGarments.load(restoreHairAndFace);
+}
+
+bool hasRememberedGarments() {
+    return rememberedGarments.isSaved();
+}
+
+void forgetRememberedGarments() {
+    rememberedGarments.clear();
 }
 
 const Feature wardrobeFeature = {
