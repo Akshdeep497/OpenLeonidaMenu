@@ -878,3 +878,59 @@ TEST(togglesTheBblBodyPreset) {
     CHECK(wears(normalButt) && wears(normalBreast));
     CHECK(!wears(bblButt) && !wears(bblBreast));
 }
+
+TEST(restoresEachCharactersOriginalPartByIdAcrossReloads) {
+    constexpr uint32_t group = 0xc3f0ff7d;
+    constexpr uint32_t preset = 0x2aa94b1d;
+    constexpr uint32_t original = 0x13572468;
+    constexpr uint32_t other = 0x24681357;
+    startBody();
+    addPart(preset, group);
+    addPart(original, group);
+    addPart(other, group);
+    worn.push_back(original);
+    test::openMenu();
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Body shape"));
+    CHECK(rows::choose("BBL body"));
+    test::frames(5);
+    CHECK(wears(preset));
+    test::press(test::openCombo);
+    const std::string saved = test::game.saved;
+    CHECK(saved.find("bbl_before_lucia=") != std::string::npos);
+
+    startBody(saved.c_str(), FakeShapes::jason);
+    addPart(other, group);
+    addPart(preset, group);
+    addPart(original, group);
+    worn.push_back(other);
+    test::frames(45);
+    CHECK(wears(preset));
+    test::openMenu();
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Body shape"));
+    CHECK(rows::choose("BBL body"));
+    test::frames(5);
+    CHECK(wears(other) && !wears(original) && !wears(preset));
+
+    makePerson(FakeShapes::lucia);
+    worn = {shirt, wideBuild, preset};
+    test::frames(45);
+    CHECK(wears(original) && !wears(other) && !wears(preset));
+    CHECK_EQUAL(openLists, 0);
+}
+
+TEST(disablingALegacyPresetWithoutASnapshotDoesNotInventDefaults) {
+    startBody("bbl_body=1\n");
+    constexpr uint32_t preset = 0x2aa94b1d;
+    addPart(preset, 0xc3f0ff7d);
+    addPart(0xe3a5b95a, 0xc3f0ff7d);
+    worn.push_back(preset);
+    test::openMenu();
+    CHECK(rows::choose("Clothes & looks"));
+    CHECK(rows::choose("Body shape"));
+    CHECK(rows::choose("BBL body"));
+    test::frames(40);
+    CHECK(wears(preset));
+    CHECK_EQUAL(Wear::count, 0);
+}

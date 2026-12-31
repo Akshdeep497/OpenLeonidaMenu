@@ -11,4 +11,4 @@ DEFAULT_THEME := Dusk Compact
 # A file on the web with only the newest version in it, which the menu asks for each time it is loaded, unless the player
 # switched that off. Ours has the version of the latest release. In a fork, make it a file of your own, or remove the
 # line: then it never asks.
-UPDATE_URL := https://raw.githubusercontent.com/jamesst20/OpenLeonidaMenu/payloads/VERSION
+UPDATE_URL :=

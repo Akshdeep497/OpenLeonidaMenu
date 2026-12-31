@@ -179,8 +179,10 @@ constexpr PresetPart bblParts[] = {
 };
 
 bool bblBody;
-bool hasBeforeBbl;
-int32_t beforeBbl[bodyParts];
+// Keep actual part IDs, not slider positions. The parts table can change between versions.
+uint32_t beforeBbl[characterCount][bodyParts];
+uint32_t observedParts[bodyParts];
+int32_t lastBblCharacter = noCharacter;
 Outfit lastBblOutfit;
 uint32_t bblCheckAt;
 
@@ -228,6 +230,7 @@ void readBody() {
             groups[i].clear();
         }
         const int32_t parts = groups[i].size();
+        observedParts[i] = 0;
         if (parts == 0) {
             values[i] = 0;
             ranges[i] = {};
@@ -238,6 +241,7 @@ void readBody() {
         for (int32_t value = ranges[i].min; value <= ranges[i].max; value++) {
             if (worn.has(partAt(i, value))) {
                 values[i] = value;
+                observedParts[i] = partAt(i, value);
             }
         }
     }
@@ -248,7 +252,14 @@ void readBody() {
 /* Puts the changed parts on together, and saves the body a moment after the last change. */
 class BodyChanger {
   public:
-    void change(int32_t group) { changed_ |= bitOf(group); }
+    void change(int32_t group) {
+        const int32_t character = playerCharacter();
+        if (character != queuedFor_) {
+            changed_ = 0;
+            queuedFor_ = character;
+        }
+        changed_ |= bitOf(group);
+    }
 
     [[nodiscard]] bool isBusy() const { return isLoading_ || changed_ != 0; }
 
@@ -275,6 +286,13 @@ class BodyChanger {
     void start() {
         const uint64_t changed = changed_;
         changed_ = 0;
+        if (queuedFor_ != playerCharacter()) {
+            return;
+        }
+        if (queuedFor_ != loadingFor_) {
+            isUnsaved_ = false;
+        }
+        loadingFor_ = queuedFor_;
         player_ = Player::current();
         list_ = isPlayerCharacter() ? PartList::open() : PartList();
         if (!list_) {
@@ -306,11 +324,11 @@ class BodyChanger {
     }
 
     void finish() {
-        if (Player::current() == player_) {
+        if (Player::current() == player_ && playerCharacter() == loadingFor_) {
             if (body_.isLoaded()) {
                 player_.wearEdited(body_);
                 changes_++;
-                lastBblOutfit = body_;
+                lastBblOutfit = {};
                 wornSince_ = frameNumber();
                 isUnsaved_ = !hasOtherModel(); /* the body of somebody else does not belong into the story */
             } else if (frameNumber() - loadStart_ < loadFrames) {
@@ -325,7 +343,8 @@ class BodyChanger {
 
     void save() {
         isUnsaved_ = false;
-        const PartList list = Player::current() == player_ ? PartList::open() : PartList();
+        const PartList list =
+            Player::current() == player_ && playerCharacter() == loadingFor_ ? PartList::open() : PartList();
         if (!list) {
             return;
         }
@@ -336,6 +355,8 @@ class BodyChanger {
     }
 
     uint64_t changed_ = 0; /* one bit for each group */
+    int32_t queuedFor_ = noCharacter;
+    int32_t loadingFor_ = noCharacter;
     uint32_t changes_ = 0;
     Player player_;
     PartList list_;
@@ -354,15 +375,33 @@ void changePart(const Item &item) {
 
 bool canReadBody();
 
-bool applyBblParts() {
+bool hasBblSnapshot(int32_t character) {
+    for (const uint32_t id : beforeBbl[character]) {
+        if (id != 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool applyBblParts(int32_t character) {
     bool isChanged = false;
     for (const PresetPart &entry : bblParts) {
         const int32_t group = static_cast<int32_t>(entry.part);
-        if (groups[group].isEmpty()) {
+        if (groups[group].isEmpty() || observedParts[group] == 0) {
             continue;
         }
-        const int32_t value = valueOfPart(group, entry.id);
+        uint32_t &previous = beforeBbl[character][group];
+        if (!bblBody && observedParts[group] != entry.id) {
+            // The original has already returned, or a new selection superseded the preset.
+            previous = 0;
+            continue;
+        }
+        const int32_t value = valueOfPart(group, bblBody ? entry.id : previous);
         if (value != values[group]) {
+            if (bblBody && previous == 0) {
+                previous = observedParts[group];
+            }
             values[group] = value;
             changer.change(group);
             isChanged = true;
@@ -372,44 +411,24 @@ bool applyBblParts() {
 }
 
 void toggleBbl() {
-    if (bblBody) {
-        if (!canReadBody()) {
-            bblBody = false;
-            return;
-        }
-        if (!hasBeforeBbl) {
-            for (int32_t i = 0; i < bodyParts; i++) {
-                beforeBbl[i] = values[i];
-            }
-            hasBeforeBbl = true;
-        }
-        if (!applyBblParts() && addresses::personLook.isKnown()) {
-            lastBblOutfit = Player::current().outfit();
-        }
+    lastBblOutfit = {};
+    const int32_t character = playerCharacter();
+    if (character == noCharacter || changer.isBusy() || isChangingModel() || !canReadBody()) {
+        bblBody = !bblBody;
         return;
     }
-    if (canReadBody()) {
-        for (const PresetPart &entry : bblParts) {
-            const int32_t group = static_cast<int32_t>(entry.part);
-            if (groups[group].isEmpty()) {
-                continue;
-            }
-            const int32_t raw = hasBeforeBbl ? beforeBbl[group] : normalValue(group);
-            const int32_t target = clamp(raw, ranges[group].min, ranges[group].max);
-            if (target != values[group]) {
-                values[group] = target;
-                changer.change(group);
-            }
-        }
-    }
-    hasBeforeBbl = false;
-    lastBblOutfit = {};
+    applyBblParts(character);
 }
 
 void resetBody() {
     bodyNow = {};
     bblBody = false;
-    hasBeforeBbl = false;
+    const int32_t character = playerCharacter();
+    if (character != noCharacter) {
+        for (uint32_t &id : beforeBbl[character]) {
+            id = 0;
+        }
+    }
     lastBblOutfit = {};
     for (int32_t i = 0; i < bodyParts; i++) {
         if (!groups[i].isEmpty() && values[i] != normalValue(i)) {
@@ -539,8 +558,9 @@ const Setting settings[] = {
     {"body_name3", bodies.name(2)},       {"body_name4", bodies.name(3)},      {"body_name5", bodies.name(4)},
     {"body_name6", bodies.name(5)},       {"body_name7", bodies.name(6)},      {"body_name8", bodies.name(7)},
     {"body_name9", bodies.name(8)},       {"body_name10", bodies.name(9)},     {"bbl_body", bblBody, false},
+    {"bbl_before_lucia", beforeBbl[0]},   {"bbl_before_jason", beforeBbl[1]},
 };
-static_assert(count(settings) == (count(savedBodies) * 2) + 1, "two settings for each body plus BBL toggle");
+static_assert(count(settings) == (count(savedBodies) * 2) + 1 + characterCount);
 
 /* --- The page -------------------------------------------------------------------------------- */
 
@@ -727,7 +747,7 @@ void openPage(const Page & /*page*/) {
 
 void reset() {
     changer = {};
-    hasBeforeBbl = false;
+    lastBblCharacter = noCharacter;
     lastBblOutfit = {};
     bblCheckAt = 0;
     for (IntRange &range : ranges) {
@@ -737,23 +757,30 @@ void reset() {
 
 void keepBblBody() {
     constexpr uint32_t retryFrames = 30;
-    if (!bblBody || !isPlayerCharacter() || changer.isBusy() || !areKnown(bodyNeeds) || isChangingModel() ||
-        Clothes::isChanging() || dresser.isWaiting()) {
+    const int32_t character = playerCharacter();
+    if (lastBblCharacter != character) {
+        lastBblCharacter = character;
+        lastBblOutfit = {};
+    }
+    if (character == noCharacter || (!bblBody && !hasBblSnapshot(character)) || changer.isBusy() ||
+        !areKnown(partNeeds) || isChangingModel() || Clothes::isChanging() || dresser.isWaiting()) {
         return;
     }
     if (addresses::personLook.isKnown()) {
         const Outfit current = Player::current().outfit();
-        if (!current || !current.isLoaded() || current == lastBblOutfit) {
+        if (!current || !current.isLoaded() || (bblBody && current == lastBblOutfit) ||
+            (!bblBody && frameNumber() - bblCheckAt < retryFrames)) {
             return;
         }
+        bblCheckAt = frameNumber();
         readBody();
-        if (!applyBblParts()) {
+        if (!applyBblParts(character)) {
             lastBblOutfit = current;
         }
     } else if (frameNumber() - bblCheckAt >= retryFrames) {
         bblCheckAt = frameNumber();
         readBody();
-        applyBblParts();
+        applyBblParts(character);
     }
 }
 

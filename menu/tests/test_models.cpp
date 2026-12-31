@@ -353,7 +353,21 @@ TEST(keepsTheModelOnMissionRestart) {
     CHECK_EQUAL(model(), abel);
 }
 
-TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
+TEST(aFinishedMissionDoesNotRestoreAModelOnAnOrdinaryLoad) {
+    openWithFavourite(abel);
+    FakeMissions missions;
+    const uint32_t prologue = missions.add("Prologue", FakeMissions::story, FakeMissions::open);
+    missions.setState(prologue, 1);
+    CHECK(rows::choose("Favourite characters"));
+    CHECK(rows::choose("Abel"));
+    test::frames(130);
+    loadAs(jason);
+    missions.setState(prologue, -1);
+    test::frames(400);
+    CHECK_EQUAL(model(), jason);
+}
+
+static void checkGarmentSwap(bool replacePlayer) {
     using Native = void (*)(NativeContext *);
     constexpr uint32_t luciaHair = 10;
     constexpr uint32_t tee = 20;
@@ -397,7 +411,21 @@ TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
         });
     CHECK(rows::choose("Favourite characters"));
     CHECK(rows::choose("Abel"));
+    test::frames(5);
+    CHECK_EQUAL(model(), abel);
+    if (replacePlayer) {
+        become(otherCharacter);
+    }
     test::frames(50);
-    const std::vector<uint32_t> expected = {tee, chinos, npcHair};
-    CHECK(wardrobe.worn() == expected);
+    const std::vector<uint32_t> kept = {tee, chinos, npcHair};
+    const std::vector<uint32_t> untouched = {npcHair, npcTop, npcSkirt};
+    CHECK(wardrobe.worn() == (replacePlayer ? untouched : kept));
+}
+
+TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
+    checkGarmentSwap(false);
+}
+
+TEST(delayedGarmentsLeaveAReplacementPlayerAlone) {
+    checkGarmentSwap(true);
 }

@@ -228,10 +228,19 @@ void wearOnOwnBody() {
     worn = isReturning ? Look() : wanted;
     changedAt = frameNumber();
     dressing.cancel();
+    // A new swap cancels the task. A script can also replace the player without going through this page.
+    const auto stillWearing = [person = wearer, object = wearer.object(), model = wearer.model()] {
+        const Player current = Player::current();
+        return current && current == person && current.object() == object && current.model() == model && !loading &&
+               !isInAnotherBody() && !isBodyLoading();
+    };
     if (isReturning) {
         resetTargetCapture();
         chosen::put(characterOf(ownModel), {});
-        dressing = Scheduler::later({.frames = 31}, [] {
+        dressing = Scheduler::later({.frames = 31}, [stillWearing] {
+            if (!stillWearing()) {
+                return;
+            }
             if (keepClothes && hasRememberedGarments()) {
                 wearRememberedGarments(true);
             } else {
@@ -241,7 +250,11 @@ void wearOnOwnBody() {
     } else {
         requestTargetCapture();
         if (keepSameClothes && hasRememberedGarments()) {
-            dressing = Scheduler::later({.frames = 31}, [] { wearRememberedGarments(false); });
+            dressing = Scheduler::later({.frames = 31}, [stillWearing] {
+                if (keepClothes && stillWearing()) {
+                    wearRememberedGarments(false);
+                }
+            });
         }
     }
 }
@@ -421,7 +434,7 @@ class ModelKeeper {
                 if (keepForGood) {
                     chosen::put(characterOf(characterModel()), {.model = player.model()});
                 }
-                if (keepOnMissionRestart && !isNew_) {
+                if (keepOnMissionRestart) {
                     restartLook_ = {.model = player.model()};
                     restartOwnModel_ = characterModel();
                 }
@@ -444,8 +457,8 @@ class ModelKeeper {
                 }
             }
         }
-        if (!isNew_ && hasOtherModel() && keepOnMissionRestart && frameNumber() % missionPollFrames == 0 &&
-            areKnown(needs<missionNeeds>)) {
+        if ((!isNew_ || isPlayingAsPerson()) && hasOtherModel() && keepOnMissionRestart &&
+            frameNumber() % missionPollFrames == 0 && areKnown(needs<missionNeeds>)) {
             wasMissionRunning_ = isAnyMissionRunning();
         }
         if (!isKeeping()) {
@@ -469,9 +482,9 @@ class ModelKeeper {
     void onPlayEnded() {
         wasLoading_ = true;
         changedAt = 0;
-        if (areKnown(needs<missionNeeds>) && hasOtherModel() && keepOnMissionRestart) {
-            wasMissionRunning_ = wasMissionRunning_ || isAnyMissionRunning();
-        }
+        // Do not carry an earlier mission into a regular save load.
+        wasMissionRunning_ = keepOnMissionRestart && hasOtherModel() && areKnown(needs<missionNeeds>) &&
+                             isAnyMissionRunning();
     }
 
     void onPlayStarted() {
@@ -480,7 +493,7 @@ class ModelKeeper {
         }
         wasLoading_ = false;
         const Player player = Player::current();
-        if (!isNew_ && !isWaiting_ && !isInAnotherBody() && nextLook(player).model != 0 && isKeeping()) {
+        if (!isWaiting_ && !isInAnotherBody() && nextLook(player).model != 0 && isKeeping()) {
             isNew_ = true;
             isWaiting_ = true;
             waitStart_ = frameNumber();
@@ -543,9 +556,12 @@ class ModelKeeper {
         body_ = now;
     }
 
-    void wearChosen() const {
+    void wearChosen() {
         const Look look = nextLook(Player::current());
-        if (look.model != 0) {
+        // A mission can end between the last poll and the player being recreated.
+        const bool restore = keepForGood || (areKnown(needs<missionNeeds>) && isAnyMissionRunning());
+        clearRestart();
+        if (restore && look.model != 0) {
             worn = {};
             playAs(look.model, look.variant, true);
         }
@@ -571,6 +587,7 @@ class DressKeeper {
         constexpr uint32_t framesBetween = 15;
         constexpr uint32_t settleFrames = 60;
         constexpr uint32_t captureWaitFrames = 15;
+        constexpr uint32_t captureTimeoutFrames = 180;
         if (frameNumber() % framesBetween != 0) {
             return;
         }
@@ -591,13 +608,22 @@ class DressKeeper {
         if (bodyShapeChanges() != lastBodyChanges_) {
             lastBodyChanges_ = bodyShapeChanges();
             needsCapture_ = true;
+            captureStarted_ = frameNumber();
         }
         if (needsCapture_) {
-            if (frameNumber() - changedAt >= captureWaitFrames && (!ownParts.isRemembered() || !ownParts.isWorn())) {
+            const uint32_t waited = frameNumber() - captureStarted_;
+            if (waited >= captureWaitFrames && (!ownParts.isRemembered() || !ownParts.isWorn())) {
                 targetParts.remember();
-                needsCapture_ = false;
-                wasAnother_ = true;
-                dressedAt_ = frameNumber();
+                if (targetParts.isRemembered()) {
+                    needsCapture_ = false;
+                    wasAnother_ = true;
+                    dressedAt_ = frameNumber();
+                }
+            }
+            if (needsCapture_ && waited >= captureTimeoutFrames) {
+                // Fall back to detecting the original body. Never re-arm on a failed wear.
+                clearTarget();
+                wasAnother_ = false;
             }
             return;
         }
@@ -616,6 +642,7 @@ class DressKeeper {
 
     void expectTarget() {
         needsCapture_ = true;
+        captureStarted_ = frameNumber();
         lastDresserChanges_ = dresser.changes();
         lastBodyChanges_ = bodyShapeChanges();
         targetParts.forget();
@@ -639,6 +666,7 @@ class DressKeeper {
 
     bool wasAnother_ = false; /* since the last change */
     bool needsCapture_ = false;
+    uint32_t captureStarted_ = 0;
     uint32_t dressedAt_ = 0;
     uint32_t lastDresserChanges_ = 0;
     uint32_t lastBodyChanges_ = 0;

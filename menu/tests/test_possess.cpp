@@ -1,4 +1,5 @@
 #include "check.hpp"
+#include "fake_missions.hpp"
 #include "fake_street.hpp"
 #include "fake_wardrobe.hpp"
 #include "rows.hpp"
@@ -807,6 +808,19 @@ TEST(swapsTheBodyAgainAfterLoading) {
     CHECK_EQUAL(Become::count, before + 1);
     CHECK_EQUAL(Wear::count, 0);
     CHECK(rows::choose("Always play as this character"));
+}
+
+TEST(firstWholeBodySurvivesMissionRestartWithoutAlwaysPlayingAsIt) {
+    playAsFirstMan();
+    FakeMissions missions;
+    const uint32_t prologue = missions.add("Prologue", FakeMissions::story, FakeMissions::open);
+    missions.setState(prologue, 1);
+    test::frames(130);
+    const int32_t before = Become::count;
+    makePlayerAnew();
+    test::frames(100);
+    CHECK_EQUAL(Become::count, before + 1);
+    CHECK_EQUAL(Wear::count, 0);
 }
 
 TEST(anOutfitForAMadeBodyLeavesTheOwnOneAlone) {
