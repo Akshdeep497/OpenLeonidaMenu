@@ -164,6 +164,13 @@ class FakeWardrobe {
         add(id, slot);
     }
 
+    /* The clothes that belong to a model, as its first outfit. */
+    void setOutfitOf(uint64_t model, const std::vector<uint32_t> &ids) {
+        modelOutfits_[model << 32U] = styled(ids);
+        test::put(addresses::outfitFind, findOutfit);
+        countLoads();
+    }
+
     /* Another way to wear a piece that is worn. */
     void restyle(uint32_t id, uint32_t style) {
         std::ranges::find(player_.pieces, id, &StyledPiece::id)->style = style;
@@ -552,7 +559,8 @@ class FakeWardrobe {
                 const Lender *const lender = lenderOf(id);
                 context->result[0].u = id == gameOutfitId || (id & ownOutfitId) == ownOutfitId ||
                                        (current_->isLoaded && id == outfitId) ||
-                                       (lender && lender->loads > 0 && current_->canLend);
+                                       (lender && lender->loads > 0 && current_->canLend) ||
+                                       (current_->isLoaded && current_->modelOutfits_.contains(id));
             });
         test::put(natives::pedWear, dress);
     }
@@ -645,6 +653,8 @@ class FakeWardrobe {
             });
         } else if (&wearer != &current_->player_ && outfit == ownOutfitId + context->args[0].u) {
             wearer.pieces = wearer.own;
+        } else if (current_->modelOutfits_.contains(outfit)) {
+            wearer.pieces = current_->modelOutfits_[outfit];
         } else {
             return;
         }
@@ -676,6 +686,7 @@ class FakeWardrobe {
     Table table_ = {};
     std::vector<uint32_t> onlyInOutfit_;
     std::vector<Lender> lenders_;
+    std::map<uint64_t, std::vector<StyledPiece>> modelOutfits_; /* by outfit */
     Draft drafts_[2] = {};
     alignas(8) uint8_t catalog_[0x120] = {};
     const void *catalogPointer_ = catalog_;
