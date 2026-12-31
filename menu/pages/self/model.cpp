@@ -430,7 +430,7 @@ class ModelKeeper {
             }
         }
         if (!isNew_ && !isInAnotherBody() && isWearingAnother() && keepOnMissionRestart &&
-            frameNumber() % missionPollFrames == 0 && areKnown(missionNeeds)) {
+            frameNumber() % missionPollFrames == 0 && areKnown(needs<missionNeeds>)) {
             wasMissionRunning_ = isAnyMissionRunning();
         }
         if (!isWaiting_) {
@@ -450,7 +450,7 @@ class ModelKeeper {
     void onPlayEnded() {
         wasLoading_ = true;
         changedAt = 0;
-        if (areKnown(missionNeeds) && isWearingAnother() && keepOnMissionRestart) {
+        if (areKnown(needs<missionNeeds>) && isWearingAnother() && keepOnMissionRestart) {
             wasMissionRunning_ = wasMissionRunning_ || isAnyMissionRunning();
         }
     }
