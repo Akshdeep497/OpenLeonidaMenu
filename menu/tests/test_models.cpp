@@ -398,6 +398,6 @@ TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
     CHECK(rows::choose("Favourite characters"));
     CHECK(rows::choose("Abel"));
     test::frames(50);
-    const std::vector<uint32_t> expected = {npcHair, tee, chinos};
+    const std::vector<uint32_t> expected = {tee, chinos, npcHair};
     CHECK(wardrobe.worn() == expected);
 }

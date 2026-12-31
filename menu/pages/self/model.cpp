@@ -215,12 +215,13 @@ void wearOnOwnBody() {
     }
     const bool keepSameClothes = keepClothes && wanted.variant == 0 && (isNewBody || isAutoWear);
     if (isReturning) {
-        if (keepClothes && (!targetParts.isRemembered() || targetParts.isWorn())) {
+        if (keepClothes && hasRememberedGarments() && !dressing &&
+            (!targetParts.isRemembered() || targetParts.isWorn())) {
             rememberGarments();
         }
     } else if (!keepSameClothes) {
         forgetRememberedGarments();
-    } else if (!isAutoWear || !hasRememberedGarments()) {
+    } else if (!dressing && (!isAutoWear || !hasRememberedGarments())) {
         rememberGarments();
     }
     wearer.wear(loading);
@@ -405,33 +406,51 @@ class ModelKeeper {
         constexpr uint32_t missionPollFrames = 30;
         const Player player = Player::current();
         noticeBody(player);
-        if (!isKeeping()) {
+        if (!keepForGood) {
             chosen::clear();
-            restartLook_ = {};
-            restartOwnModel_ = 0;
+        }
+        if (!keepOnMissionRestart) {
+            clearRestart();
+        }
+        if (!keepForGood && !keepOnMissionRestart) {
             isWaiting_ = false;
             return;
         }
         if (isInAnotherBody()) {
             if (isPlayingAsPerson()) {
-                chosen::put(characterOf(characterModel()), {.model = player.model()});
+                if (keepForGood) {
+                    chosen::put(characterOf(characterModel()), {.model = player.model()});
+                }
+                if (keepOnMissionRestart && !isNew_) {
+                    restartLook_ = {.model = player.model()};
+                    restartOwnModel_ = characterModel();
+                }
+            } else if (!isNew_) {
+                clearRestart();
             }
-        } else if (worn.model != 0 && !isNew_) {
-            const Look keep = worn.model == ownModel ? Look() : worn;
-            if (keepForGood) {
-                chosen::put(characterOf(ownModel), keep);
+        } else if (!isNew_) {
+            if (worn.model != 0) {
+                const Look keep = worn.model == ownModel ? Look() : worn;
+                if (keepForGood) {
+                    chosen::put(characterOf(ownModel), keep);
+                }
             }
-            if (worn.model != ownModel) {
-                restartLook_ = worn;
-                restartOwnModel_ = ownModel;
-            } else {
-                restartLook_ = {};
-                restartOwnModel_ = 0;
+            if (keepOnMissionRestart) {
+                if (worn.model != 0 && worn.model != ownModel) {
+                    restartLook_ = worn;
+                    restartOwnModel_ = ownModel;
+                } else {
+                    clearRestart();
+                }
             }
         }
-        if (!isNew_ && !isInAnotherBody() && isWearingAnother() && keepOnMissionRestart &&
-            frameNumber() % missionPollFrames == 0 && areKnown(needs<missionNeeds>)) {
+        if (!isNew_ && hasOtherModel() && keepOnMissionRestart && frameNumber() % missionPollFrames == 0 &&
+            areKnown(needs<missionNeeds>)) {
             wasMissionRunning_ = isAnyMissionRunning();
+        }
+        if (!isKeeping()) {
+            isWaiting_ = false;
+            return;
         }
         if (!isWaiting_) {
             return;
@@ -450,7 +469,7 @@ class ModelKeeper {
     void onPlayEnded() {
         wasLoading_ = true;
         changedAt = 0;
-        if (areKnown(needs<missionNeeds>) && isWearingAnother() && keepOnMissionRestart) {
+        if (areKnown(needs<missionNeeds>) && hasOtherModel() && keepOnMissionRestart) {
             wasMissionRunning_ = wasMissionRunning_ || isAnyMissionRunning();
         }
     }
@@ -549,8 +568,8 @@ ModelKeeper modelKeeper;
 class DressKeeper {
   public:
     void update() {
-        constexpr uint32_t framesBetween = 10;
-        constexpr uint32_t settleFrames = 20;
+        constexpr uint32_t framesBetween = 15;
+        constexpr uint32_t settleFrames = 60;
         constexpr uint32_t captureWaitFrames = 15;
         if (frameNumber() % framesBetween != 0) {
             return;
@@ -574,7 +593,7 @@ class DressKeeper {
             needsCapture_ = true;
         }
         if (needsCapture_) {
-            if (frameNumber() - changedAt >= captureWaitFrames) {
+            if (frameNumber() - changedAt >= captureWaitFrames && (!ownParts.isRemembered() || !ownParts.isWorn())) {
                 targetParts.remember();
                 needsCapture_ = false;
                 wasAnother_ = true;
