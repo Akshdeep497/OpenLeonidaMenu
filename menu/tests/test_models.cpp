@@ -321,14 +321,20 @@ TEST(theNextBuildFindsTheOwnModel) {
 }
 
 TEST(wearsSameBodyModelInsideAVehicleAfterLoading) {
+    alignas(8) static uint8_t fakeVehicle[0x40];
     static uint64_t vehicleHandle;
     playAsAbel();
     vehicleHandle = 99;
     test::put(natives::pedVehicle, +[](NativeContext *context) { context->result[0].u = vehicleHandle; });
     loadAs(jason);
+    test::put(
+        addresses::entityObject, +[](const Handle *entity) {
+            return entity->lo == 99 ? reinterpret_cast<uintptr_t>(fakeVehicle) : fake::entityObject(entity);
+        });
     test::frames(320);
     CHECK_EQUAL(model(), abel);
     vehicleHandle = 0;
+    test::put(addresses::entityObject, fake::entityObject);
     playAsMyself();
 }
 
@@ -360,10 +366,10 @@ TEST(keepsGarmentsAcrossSameBodyModelSwaps) {
     static Native wardrobeLoaded = nullptr;
     openWithFavourite(abel);
     ol::test::FakeWardrobe wardrobe;
-    wardrobe.sell(luciaHair, ClothesSlot::Hair, 0);
+    wardrobe.add(luciaHair, ClothesSlot::Hair);
     wardrobe.sell(tee, ClothesSlot::TShirts, ol::test::FakeWardrobe::men);
     wardrobe.sell(chinos, ClothesSlot::Trousers, ol::test::FakeWardrobe::men);
-    wardrobe.sell(npcHair, ClothesSlot::Hair, 0);
+    wardrobe.add(npcHair, ClothesSlot::Hair);
     wardrobe.sell(npcTop, ClothesSlot::TShirts, ol::test::FakeWardrobe::men);
     wardrobe.sell(npcSkirt, ClothesSlot::Skirts, ol::test::FakeWardrobe::women);
     wardrobe.wear({luciaHair, tee, chinos});

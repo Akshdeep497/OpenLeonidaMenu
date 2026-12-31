@@ -750,13 +750,13 @@ class RememberedGarments {
         hasSaved_ = true;
     }
 
-    void load(bool restoreHairAndFace) const {
+    bool load(bool restoreHairAndFace) const {
         if (!hasSaved_) {
-            return;
+            return false;
         }
         const MadeFor targetFit = Dresser::clothes().madeFor();
         if (madeFor_ != MadeFor::Anyone && targetFit != MadeFor::Anyone && madeFor_ != targetFit) {
-            return;
+            return false;
         }
         if (restoreHairAndFace && !remembered.isEmpty()) {
             const MadeFor lookFit = remembered.madeFor();
@@ -774,7 +774,7 @@ class RememberedGarments {
             }
         }
         if (pieces_.isEmpty() && !allowPartialNudity) {
-            return;
+            return restoreHairAndFace && !remembered.isEmpty();
         }
         static ClothesPiece room[mostClothesOnPerson];
         for (const ClothesPiece &piece : Dresser::clothes().garments(room)) {
@@ -792,7 +792,7 @@ class RememberedGarments {
                 dresser.putOn(piece);
             }
         }
-        lock.renew();
+        return true;
     }
 
   private:
@@ -1105,7 +1105,9 @@ void rememberGarments() {
 }
 
 void wearRememberedGarments(bool restoreHairAndFace) {
-    rememberedGarments.load(restoreHairAndFace);
+    if (rememberedGarments.load(restoreHairAndFace)) {
+        lock.renew();
+    }
 }
 
 bool hasRememberedGarments() {
